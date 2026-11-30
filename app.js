@@ -18,7 +18,7 @@ async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast
 /* payout explanation: open the one under the clicked ⓘ, close the others; only classes change */
 function calcTip(btn,on){const box=btn.closest(".calc3");if(!box)return;
   box.querySelectorAll(".cinfo").forEach(b=>{const o=on&&b===btn;b.classList.toggle("on",o);b.setAttribute("aria-expanded",o);const x=box.querySelector("#cx-"+b.dataset.k);if(x)x.classList.toggle("on",o);});}
-function closeAll(){S.quote=null;stopCam();dstopCam();S.dscan=null;S.bulk=null;S.kvx=null;S.fdrawer=null;S.drawer=null;S.modal=null;S.sheet=null;S.form=null;S.formErr="";S.confirm=null;S.queryOpen=false;S.done=null;}
+function closeAll(){S.quote=null;S.mail=null;stopCam();dstopCam();S.dscan=null;S.bulk=null;S.kvx=null;S.fdrawer=null;S.drawer=null;S.modal=null;S.sheet=null;S.form=null;S.formErr="";S.confirm=null;S.queryOpen=false;S.done=null;}
 const startView=v=>{S.from=null;S.kid=null;S.wid=null;S.tid=null;S.mid=null;S.cmpBack=null;
   if(v==="rechnungen"){S.rtab="kred";S.filter="pruefen";S.ffilter="open";}
   if(v==="handwerker")S.kfilter="";if(v==="budget")S.bfilter="";if(v==="ausschreibungen"){S.tfilter="open";}if(v==="profil")S.pfilter="refs";};
@@ -65,10 +65,15 @@ document.addEventListener("click",e=>{
     case "q-offer":S.quote=id;S.qDraft=null;openForm("q-offer",id,el.dataset.c);break;
     case "q-rec":{const q=QT(id);if(!q)break;q.rec=q.rec===el.dataset.c?null:el.dataset.c;saveData();render();renderOverlay();break;}
     case "q-pdf":{const q=QT(id);if(q)quotePDF(q);break;}
-    case "q-send":{const q=QT(id);if(!q)break;q.sentBH=iso(TODAY);saveData();qMailBH(q);quotePDF(q);render();renderOverlay();toast(L("PDF erstellt und E-Mail geöffnet: bitte das PDF anhängen und senden.","PDF created and email opened: please attach the PDF and send."));break;}
+    case "q-send":{const q=QT(id);if(!q)break;mailOpen(mailBH(q));break;}
+    case "q-yes":S.quote=id;openForm("q-award",id,el.dataset.c);break;
+    case "q-no":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailAbs(q,f));break;}
+    case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
+    case "q-wvpdf":{const q=QT(id);if(q&&q.award)contractPDF(q);break;}
+    case "mail-go":mailGo(el.dataset.v);break;
+    case "mail-att":{const m=S.mail;if(m&&m.att){m.att.make();m.attDone=1;}break;}
+    case "mail-x":{const b=S.mail&&S.mail.back;S.mail=null;if(b&&QT(b))S.quote=b;renderOverlay();break;}
     case "q-award":S.quote=id;openForm("q-award",id);break;
-    case "q-inform":S.quote=id;openForm("q-inform",id);break;
-    case "q-mail":{const q=QT(id),f=QFIRM(q,el.dataset.c);if(!f)break;qMailFirm(q,f);f.informed=iso(TODAY);saveData();renderOverlay();if(q.firms.every(x=>x.informed))toast(L("Alle Firmen informiert","All firms informed"));break;}
     case "q-contract":{const q=QT(id),w=q&&W(q.w);if(!w)break;closeAll();D.pid=w.pid;S.kid=w.k;S.wid=null;S.ktab="konto";go("handwerker");S.kid=w.k;render();break;}
     case "mail-mode":D.firm.mailMode=el.dataset.v;saveData();render();toast(L("Gespeichert","Saved"));break;
     case "ptoggle":S.projOpen=!S.projOpen;renderChrome();break;

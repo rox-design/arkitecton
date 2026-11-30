@@ -1499,9 +1499,12 @@ button.bgroup:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .qkpi small{font-size:.8125rem}
 .qhead{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);padding:0 56px 8px 50px}
 .qlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.qc{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;background:var(--raise);padding:4px 4px 4px 0}
+.qc{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--raise);padding:4px 4px 4px 0}
+.qtop{display:flex;align-items:center;gap:8px}
+.qacts{display:flex;flex-wrap:wrap;gap:8px;padding:2px 52px 10px 50px}
+.qacts .btn{min-width:96px}
 .qc.on{border:2px solid var(--ink);padding:3px 3px 3px 0}
-.qc.off{opacity:.55}
+.qc.off .qtop{opacity:.55}
 .qpick{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 4px 8px 14px;border-radius:12px}
 button.qpick{cursor:pointer}
 button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -1527,11 +1530,10 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-width:480px){
   .qhead{padding:0 56px 8px 14px}.qhead span:first-child{visibility:hidden}
   .qrk{display:none}
-  .qc .qup{order:3}
-  .qc:has(.qup){flex-wrap:wrap;padding-bottom:10px}
-  .qc:has(.qup) .qpick{flex-basis:calc(100% - 52px)}
-  .qc:has(.qup) .qup{margin-left:14px}
+  .qacts{padding:2px 10px 10px 14px}
+  .qacts .btn{flex:1}
 }
+
 /* Projekt einrichten */
 .setup .sprog{height:8px;border-radius:999px;background:var(--hover);overflow:hidden;margin:4px 0 10px}
 .setup .sprog i{display:block;height:100%;background:var(--ink);border-radius:999px}
@@ -1575,3 +1577,10 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .qrfirst{gap:8px}
 .qrfirst .btn{align-self:flex-start}
 .qfew{margin:12px 0 0;color:var(--warn);font-size:.875rem}
+/* Mail */
+.msheet .f textarea{min-height:200px;font:inherit;line-height:1.5;resize:vertical}
+.matt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:6px;overflow-wrap:anywhere}
+.mfoot{align-items:center}
+.mfoot .mvia{margin-right:auto;color:var(--muted);font-size:.875rem}
+@media (max-width:480px){.mfoot .mvia{flex-basis:100%}.mfoot{flex-wrap:wrap}.mfoot .btn{flex:1 1 104px;padding:0 10px}.qfoot{flex-direction:column-reverse}.qfoot .btn{width:100%}}
+.matt .btn{flex:none;white-space:nowrap}

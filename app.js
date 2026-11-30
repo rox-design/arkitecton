@@ -35,7 +35,7 @@ document.addEventListener("dragover",e=>{if(S.modal&&S.modal.step===1&&!S.modal.
 document.addEventListener("dragleave",e=>{const sh=e.target.closest&&e.target.closest(".sheet");if(sh&&!sh.contains(e.relatedTarget))sh.classList.remove("drop");});
 document.addEventListener("drop",e=>{if(!(S.modal&&S.modal.step===1&&!S.modal.batch))return;const sh=e.target.closest&&e.target.closest(".sheet");if(!sh)return;e.preventDefault();sh.classList.remove("drop");const fs=[...((e.dataTransfer&&e.dataTransfer.files)||[])];if(fs.length>1)onScanFiles(fs);else if(fs[0])onScanFile(fs[0]);});
 document.addEventListener("click",e=>{
-  if(S.pop&&!e.target.closest("#pop")&&!e.target.closest('[data-act="nmore"],[data-act="pmore"]'))closePop();
+  if(S.pop&&!e.target.closest("#pop")&&!e.target.closest('[data-act="nmore"],[data-act="pmore"],[data-act="pswitch"]'))closePop();
   const el=e.target.closest("[data-act]");if(!el)return;
   if(el.closest("#pop")&&!["pask","nmore","pmore"].includes(el.dataset.act)){S.pop=null;S.pconfirm=null;renderPop();}
   const a=el.dataset.act,id=el.dataset.id;
@@ -47,6 +47,9 @@ document.addEventListener("click",e=>{
     case "theme-set":setTheme(el.dataset.v);render();toast(L("Gespeichert","Saved"));break;
     case "dmore":{if(matchMedia("(max-width:820px)").matches){closeAll();S.sheet="doc:"+el.dataset.id;renderOverlay();return;}const r=el.getBoundingClientRect();S.pconfirm=null;S.pop={kind:"doc",key:el.dataset.id,rect:r,kb:e.detail===0};renderPop();return;}
     case "nmore":case "pmore":{const r=el.getBoundingClientRect();S.pconfirm=null;S.pop={kind:a==="nmore"?"nav":"proj",key:a==="nmore"?el.dataset.v:id,rect:r,kb:e.detail===0};renderPop();return;}
+    /* draft «kopf»: the project name opens the list of projects right below it; on the phone as a sheet */
+    case "pswitch":{if(matchMedia("(max-width:820px)").matches){closeAll();S.sheet="projects";render();return;}
+      if(S.pop&&S.pop.kind==="switch"){closePop();render();return;}S.pconfirm=null;S.pop={kind:"switch",key:"",rect:el.getBoundingClientRect(),kb:e.detail===0};renderPop();el.setAttribute("aria-expanded","true");return;}
     case "ptoggle":S.projOpen=!S.projOpen;renderChrome();break;
     case "pfav":{const p=D.projects.find(x=>x.id===id);if(p){p.fav=!p.fav;closePop();render();toast(p.fav?L("Zu Favoriten hinzugefügt","Added to favourites"):L("Aus Favoriten entfernt","Removed from favourites"));}break;}
     case "pask":S.pconfirm=id;renderPop();return;

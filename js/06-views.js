@@ -407,6 +407,8 @@ function popItems(kind,key){
     handwerker:[im(L("Handwerkerliste importieren","Import contractor list"),"contractors"),it(L("Handwerkerliste","Contractor list")+xl,"x-contractors")],
     budget:[it(L("Kostenstand für die Bauherrschaft (PDF)","Cost status for the client (PDF)"),"cost-pdf"),it(L("Bauabrechnung (PDF)","Construction account (PDF)"),"final-pdf"),it(L("Budget nach BKP","Budget by BKP")+xl,"x-budget")],
     ausschreibungen:[it(L("Verfahrensliste","Procedure list")+xl,"x-tenders"),it(L("Referenzliste","Reference list")+xl,"x-refs")]})[key]||[];
+  /* draft: the project switch under the project name */
+  if(kind==="switch")return activeProjects().map(x=>Object.assign(it((x.id===D.pid?"✓  ":"")+x.name+(x.place?" · "+x.place:""),"pick-project",`data-id="${x.id}"`),{cur:x.id===D.pid})).concat([Object.assign(it(L("＋ Neues Projekt","＋ New project"),"form-project"),{sep:true}),it(L("Alle Projekte","All projects"),"nav",'data-v="projekte"')]);
   if(kind==="doc"){const d=DOCS().find(x=>x.id===key);if(!d)return [];return [it(L("Öffnen","Open"),"doc-open",`data-id="${d.id}"`),it(d.scope==="tender"||d.scope==="firm"?L("Gültigkeit bearbeiten","Edit validity"):L("Bearbeiten","Edit"),"form",`data-f="docvalid" data-id="${d.id}"`),Object.assign(it(L("Löschen","Delete"),"doc-del",`data-id="${d.id}"`),{danger:true})];}
   if(kind==="nav"&&key===S.view){const on=pageActs();return navList.filter(x=>!on.has(itemKey(x)));}
   if(kind==="nav")return navList;
@@ -419,9 +421,11 @@ function renderPop(){let el=document.getElementById("pop");if(!el){el=document.c
   const P0=S.pop;if(!P0){el.className="";el.innerHTML="";return;}
   const items=popItems(P0.kind,P0.key);
   const foot=(P0.kind==="proj"||(P0.kind==="nav"&&P0.key==="uebersicht"))?(()=>{const p=D.projects.find(x=>x.id===(P0.kind==="proj"?P0.key:D.pid)),d=p&&lastEdited(p);return d?`<div class="popfoot">${L("Zuletzt geändert am ","Last changed on ")+fdate(d)}</div>`:"";})():"";
-  el.innerHTML=`<div class="pophead${P0.kind==="doc"?" pdoc":""}">${P0.kind==="proj"?L("Projekt","Project"):P0.kind==="doc"?esc(((DOCS().find(x=>x.id===P0.key))||{}).name||""):vName(P0.key)}</div>`+items.map(x=>x.imp?`<label class="popi" role="menuitem"><span>${esc(x.label)}</span><input type="file" accept=".xlsx,.xls,.csv" data-imp="${x.imp}" aria-label="${esc(x.label)}"></label>`:`<button type="button" class="popi${x.danger?" danger":""}" role="menuitem" data-act="${x.act}" ${x.ex}>${esc(x.label)}</button>`).join("")+foot;
+  el.innerHTML=`<div class="pophead${P0.kind==="doc"?" pdoc":""}">${P0.kind==="switch"?L("Projekt wechseln","Switch project"):P0.kind==="proj"?L("Projekt","Project"):P0.kind==="doc"?esc(((DOCS().find(x=>x.id===P0.key))||{}).name||""):vName(P0.key)}</div>`+items.map(x=>x.imp?`<label class="popi" role="menuitem"><span>${esc(x.label)}</span><input type="file" accept=".xlsx,.xls,.csv" data-imp="${x.imp}" aria-label="${esc(x.label)}"></label>`:`<button type="button" class="popi${x.danger?" danger":""}${x.cur?" cur":""}${x.sep?" sep":""}" role="menuitem" data-act="${x.act}" ${x.ex}>${esc(x.label)}</button>`).join("")+foot;
   el.className="on";const r=P0.rect,w=el.offsetWidth,h=el.offsetHeight;
-  el.style.left=Math.min(innerWidth-w-8,r.right+6)+"px";el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top-6))+"px";
+  el.classList.toggle("psw",P0.kind==="switch");
+  if(P0.kind==="switch"){el.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+"px";el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.bottom+6))+"px";}
+  else{el.style.left=Math.min(innerWidth-w-8,r.right+6)+"px";el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top-6))+"px";}
   const f=el.querySelector(".popi");if(f&&P0.kb)f.focus();}
 function closePop(){if(S.pop){S.pop=null;S.pconfirm=null;renderPop();}}
 /* the office team lives with the office data; tenders and signatures read from it */
@@ -672,6 +676,10 @@ function render(){queueMicrotask(()=>document.querySelectorAll('input[type=file]
   app.style.display="";document.querySelector(".rail").style.display="";document.querySelector(".topbar").style.display="";document.getElementById("tabbar").style.display="";
   renderChrome();swipeHint();
   document.getElementById("main").innerHTML=pNav()+({buero:viewFirm,projekte:viewProjekte,uebersicht:viewOverview,rechnungen:viewInvoices,handwerker:viewContractors,budget:viewBudget,ausschreibungen:viewTenders,profil:viewProfil,einstellungen:viewSettings})[S.view]();
+  /* draft «kopf»: where there is room the overview tiles stand beside the project name; otherwise they stay below the tabs */
+  {const hero=document.querySelector("#main .pnav.kopf .phero");if(KOPF&&S.view==="uebersicht"&&hero&&hero.offsetWidth>=940){const st=document.querySelector("#main .page .stats"),side=hero.querySelector(".pside");if(st&&side){const home=st.parentNode,next=st.nextSibling;side.appendChild(st);side.classList.add("on");
+    /* no cut-off amounts: if a value does not fit beside the name, the tiles go back below the tabs */
+    if([...st.querySelectorAll(".sv,.sl")].some(e=>e.scrollWidth>e.clientWidth+1)){home.insertBefore(st,next);side.classList.remove("on");}}}}
   tilePanel();trimRail();foldSections();renderOverlay();
 }
 /* on the computer a tile does not open a sheet: its content opens right below the tiles (same content as the phone sheet).

@@ -45,7 +45,9 @@ function renderChrome(){
   const navCur=v=>v==="projekte"?(S.view==="projekte"||PVIEWS.includes(S.view)):v==="profil"?(S.view==="profil"||S.view==="einstellungen"):S.view===v;
   const tbd=v=>`<button type="button" data-act="nav" data-v="${v}"${navCur(v)?' aria-current="page"':""}>${navIco(v)}<span>${vName(v)}</span></button>`;
   const fnv=document.getElementById("firmNav");if(fnv)fnv.innerHTML=TABS.map(v=>`<div class="nrow">${tbd(v)}</div>`).join("");
-  document.getElementById("app").classList.add("navd");
+  document.getElementById("app").classList.add("navd");document.getElementById("app").classList.toggle("kopf-d",KOPF);
+  /* draft «kopf-leiste»: the running projects right under «Projekte» in the rail, one click to switch */
+  if(LEISTE&&fnv){const row=fnv.querySelector('.nrow:has(>[data-v="projekte"])');if(row)row.insertAdjacentHTML("afterend",`<div class="nsub" role="list">${activeProjects().map(x=>`<button type="button" role="listitem" class="nsp${x.id===D.pid&&PVIEWS.includes(S.view)?" cur":""}" data-act="pick-project" data-id="${x.id}"${x.id===D.pid&&PVIEWS.includes(S.view)?' aria-current="true"':""}><span>${esc(x.name)}</span></button>`).join("")}<button type="button" class="nsp nadd" data-act="form-project"><span aria-hidden="true">＋</span><span>${L("Neues Projekt","New project")}</span></button></div>`);}
   /* every navigation landmark gets its own name, so screen readers can tell them apart */
   [["firmNav",L("Bereiche","Areas")],["nav",L("Projekt","Project")],["footNav",L("Einstellungen und Ansicht","Settings and view")],["tabbar",L("Bereiche","Areas")]].forEach(([id,l])=>{const e=document.getElementById(id);if(e)e.setAttribute("aria-label",l);});
   /* raised tiles with shadow, full width and the black rail (fest seit 27.11.2026) */
@@ -58,12 +60,18 @@ function renderChrome(){
    They sit outside the page, so they stand exactly in the same place on all four tabs; the tabs stay at the top while scrolling. */
 const pInProj=()=>!!P()&&PVIEWS.includes(S.view);
 const pNav=()=>{if(!pInProj())return "";const p=P();
+  if(KOPF){const sub=[p.place,p.desc].filter(Boolean).join(" · "),more=`<button type="button" class="ib" data-act="sheet" data-k="pmenu" aria-haspopup="dialog" aria-label="${L("Weitere Aktionen","More actions")}" title="${L("Weitere Aktionen","More actions")}">${ico("more")}</button>`;
+    return `<div class="pnav kopf">${draftBar()}<button type="button" class="pback" data-act="nav" data-v="projekte">${BACK_I}${L("Alle Projekte","All projects")}</button><div class="phero"><div class="pmain"><div class="pbrow"><button type="button" class="pswitch" data-act="pswitch" aria-haspopup="menu" aria-expanded="${!!(S.pop&&S.pop.kind==="switch")}" title="${L("Projekt wechseln","Switch project")}"><span class="pn">${esc(p.name)}</span><svg class="cv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${S.kid||S.wid?"":`<span class="pbact">${pAct()}${more}</span>`}</div>${sub?`<div class="pbsub">${esc(sub)}</div>`:""}</div><div class="pside"></div></div></div>
+  <div class="psegw"><nav class="pseg" aria-label="${L("Teile des Projekts","Project parts")}">${PVIEWS.map(v=>{const t=v==="uebersicht"?L("Übersicht","Overview"):vName(v);return `<button type="button" data-act="ptab" data-v="${v}"${S.view===v?' aria-current="page"':""}>${navIco(v)}<span data-t="${t}">${t}</span></button>`;}).join("")}</nav></div>`;}
   return `<div class="pnav"><button type="button" class="pback" data-act="nav" data-v="projekte">${BACK_I}${L("Projekte","Projects")}</button><div class="pbrow"><button type="button" class="pbname" data-act="sheet" data-k="projects" aria-haspopup="dialog" title="${L("Projekt wechseln","Switch project")}">${esc(p.name)}<span class="cv" aria-hidden="true">⌄</span></button>${S.kid||S.wid?"":`<span class="pbact">${pPlus()}<button type="button" class="ib" data-act="sheet" data-k="pmenu" aria-haspopup="dialog" aria-label="${L("Weitere Aktionen","More actions")}" title="${L("Weitere Aktionen","More actions")}">${ico("more")}</button></span>`}</div>${[p.place,p.desc].filter(Boolean).length?`<div class="pbsub">${esc([p.place,p.desc].filter(Boolean).join(" · "))}</div>`:""}</div>
   <div class="psegw"><nav class="pseg" aria-label="${L("Teile des Projekts","Project parts")}">${PVIEWS.map(v=>{const t=v==="uebersicht"?L("Übersicht","Overview"):vName(v);return `<button type="button" data-act="ptab" data-v="${v}"${S.view===v?' aria-current="page"':""}>${navIco(v)}<span data-t="${t}">${t}</span></button>`;}).join("")}</nav></div>`;};
 /* in a project the page header disappears (the tab names the page, actions sit in «···» next to the project name);
    only the invoice switch stays, as content of that page. A contractor's own page keeps its header. */
 /* the grey bar that marks a draft, with the way back to the normal app */
-const DRAFTS=()=>({});
+const DRAFTS=()=>({kopf:L("Projektkopf: Name als Umschalter, Aktion mit Text daneben, Kacheln neben dem Namen","Project head: name as switcher, labelled action beside it, tiles beside the name"),
+  "kopf-leiste":L("Projektkopf wie «kopf», dazu die Projekte in der Leiste links","Project head like «kopf», plus the projects in the bar on the left")});
+/* draft «kopf» and «kopf-leiste»: the project head is where the eye is, the switch between projects is visible */
+const KOPF=DRAFT==="kopf"||DRAFT==="kopf-leiste",LEISTE=DRAFT==="kopf-leiste";
 const draftBar=()=>DRAFTS()[DRAFT]?`<div class="draftbar"><span><b>${L("Entwurf","Draft")}</b> · ${DRAFTS()[DRAFT]}</span><a href="${location.pathname}?entwurf=aus${location.hash}">${L("Entwurf beenden","End draft")}</a></div>`:"";
 const ph=(eyebrow,title,lead,tools)=>{if(!pInProj())return draftBar()+phx(eyebrow,title,lead,tools);
   /* a contractor or contract inside a project keeps its own visible title below the tabs */
@@ -72,12 +80,18 @@ const ph=(eyebrow,title,lead,tools)=>{if(!pInProj())return draftBar()+phx(eyebro
   return seg?`<header class="ph phseg"><h1 class="srh">${title}</h1><div class="tools">${seg}</div></header>`:`<h1 class="srh">${title}</h1>`;};
 /* the main action of the tab as «＋» beside the project name; the overview has none */
 const addRow=()=>"";
+/* draft: the main action says what it does, «＋ Handwerker» instead of a bare «＋» */
+const pAct=()=>{
+  if(S.view==="rechnungen"&&S.rtab!=="deb")return `<button type="button" class="btn addb deskonly" data-act="capture">${navIco("scan")}<span>${L("QR scannen","Scan QR")}</span></button>`;
+  const a=S.view==="rechnungen"?[L("Honorarrechnung","Fee invoice"),'data-act="form" data-f="fee"']:S.view==="handwerker"?[L("Handwerker","Contractor"),'data-act="sheet" data-k="k-add"']:S.view==="budget"?[L("BKP-Position","BKP item"),'data-act="form" data-f="bkp"']:null;
+  return a?`<button type="button" class="btn addb" ${a[1]} aria-label="${esc(a[0]+L(" erfassen"," add"))}"><span aria-hidden="true">＋</span><span class="lb">${a[0]}</span></button>`:"";};
 const pPlus=()=>{
   /* invoices: on the phone the round scan button at the bottom does this, so nothing here; on the computer the scanner symbol, not «＋» */
   if(S.view==="rechnungen"&&S.rtab!=="deb")return `<button type="button" class="ib deskonly" data-act="capture" title="${L("QR scannen: Rechnung als PDF oder Foto","Scan QR: invoice as PDF or photo")}" aria-label="${L("QR scannen","Scan QR")}">${navIco("scan")}</button>`;
   const a=S.view==="rechnungen"?[L("Honorarrechnung erstellen","New fee invoice"),'data-act="form" data-f="fee"']:S.view==="handwerker"?[L("Handwerker erfassen","Add contractor"),'data-act="sheet" data-k="k-add"']:S.view==="budget"?[L("BKP-Position erfassen","Add BKP item"),'data-act="form" data-f="bkp"']:null;
   return a?ib("plus",a[0],a[1]):"";};
-const phx=(eyebrow,title,lead,tools)=>`<header class="ph">${P()&&eyebrow===esc(P().name)?`<button type="button" class="eyebrow pname" data-act="sheet" data-k="projects" aria-haspopup="dialog" title="${L("Projekt wechseln","Switch project")}">${eyebrow}<span class="cv" aria-hidden="true">⌄</span></button>`:`<span class="eyebrow">${eyebrow}</span>`}<h1>${title}</h1>${tools?`<div class="tools">${tools}</div>`:"<span></span>"}${lead?`<p class="lead">${lead}</p>`:""}</header>`;
+const kopfTools=t=>KOPF&&t?String(t).replace(/<button type="button" class="ib" title="([^"]*)" aria-label="[^"]*" ([^>]*)>(<svg[^]*?<\/svg>)<\/button>/g,(m,lab,at,svg)=>svg===ico("plus")?`<button type="button" class="btn addb" ${at}><span aria-hidden="true">＋</span><span class="lb">${lab}</span></button>`:m):t;
+const phx=(eyebrow,title,lead,tools0)=>{const tools=kopfTools(tools0);return `<header class="ph">${P()&&eyebrow===esc(P().name)?`<button type="button" class="eyebrow pname" data-act="sheet" data-k="projects" aria-haspopup="dialog" title="${L("Projekt wechseln","Switch project")}">${eyebrow}<span class="cv" aria-hidden="true">⌄</span></button>`:`<span class="eyebrow">${eyebrow}</span>`}<h1>${title}</h1>${tools?`<div class="tools">${tools}</div>`:"<span></span>"}${lead?`<p class="lead">${lead}</p>`:""}</header>`;};
 const ICO={
 profil:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.7 1.8-2.5 3.2-2.5s2.6.8 3.2 2.5"/><path d="M14.5 10h3.5M14.5 13.5h3.5"/>',
 spark:'<path d="M12 3.5c.5 3.6 1.9 5 5.5 5.5-3.6.5-5 1.9-5.5 5.5-.5-3.6-1.9-5-5.5-5.5 3.6-.5 5-1.9 5.5-5.5Z"/><path d="M18.5 14.5c.2 1.4.8 2 2.2 2.2-1.4.2-2 .8-2.2 2.2-.2-1.4-.8-2-2.2-2.2 1.4-.2 2-.8 2.2-2.2Z"/>',

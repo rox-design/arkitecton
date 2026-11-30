@@ -9,7 +9,7 @@ async def main():
     # without the draft: nothing of the comparison shows up
     ok('Ohne Entwurf keine Offerten-Punkte',await pg.evaluate("go('uebersicht'),!document.querySelector('[data-act=q-open]')"))
     await pg.goto(URL+'?raum=e2e&entwurf=erfassung#uebersicht');await pg.wait_for_timeout(1500)
-    ok('Beispieldaten haben zwei Offertvergleiche',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length).join()")=='421:3,112:2')
+    ok('Beispieldaten haben zwei Offertvergleiche',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length).join()")=='421:3,112:4')
     # calculation as in the office's Excel: discount, then cash discount on the rest, VAT 8.1 %, each to 5 Rappen
     c=await pg.evaluate("qCalc({amount:33850,rabatt:2,skonto:2})")
     ok('Rabatt, Skonto, MWST auf 5 Rappen',c['rab']==677 and c['sko']==663.45 and c['mw']==2633.25 and c['tot']==35142.8,c)
@@ -32,6 +32,19 @@ async def main():
     for i in range(n): await pg.locator('#overlay [data-act=q-mail]').first.click();await pg.wait_for_timeout(200)
     ok('Alle Firmen informiert, Vergleich erledigt',await pg.evaluate(f"qState(QT('{q}')).k")=='done')
     ok('Absage enthält keine Preise',await pg.evaluate(f"(()=>{{const x=QT('{q}'),f=x.firms.find(f=>f.id!==x.award);let u='';const o=openMail;openMail=(a,s,t)=>{{u=s+t}};qMailFirm(x,f);openMail=o;return !/CHF|\\d'\\d{{3}}/.test(u)}})()"))
+    # ask firms through the search field: suggestions first, then typing, then a new firm
+    await pg.evaluate("closeAll()");q2=await pg.evaluate("QUOTES().find(q=>q.bkp==='112').id")
+    ok('Abbruch-Beispiel: 4 Firmen, 3 Offerten da',await pg.evaluate(f"(()=>{{const q=QT('{q2}');return q.firms.length===4&&q.firms.filter(qGot).length===3}})()"))
+    await pg.evaluate(f"S.quote='{q2}';openForm('q-ask','{q2}')");await pg.wait_for_timeout(300)
+    ok('Firmen anfragen: keine lange Liste, sondern ein Suchfeld',await pg.locator('#overlay .pk').count()==0 and await pg.locator('#fQK_q').count()==1)
+    await pg.fill('#fQK_q','fenst');await pg.wait_for_timeout(150)
+    ok('Tippen filtert die Firmen',await pg.locator('#overlay .cbo').first.inner_text()=='Fenster Frei AG')
+    await pg.locator('#overlay .cbo').first.click()
+    await pg.fill('#fQK_q','Spezialabbruch Test AG');await pg.wait_for_timeout(150)
+    await pg.locator('#overlay .cbo.new').click()
+    ok('Gewählte Firmen stehen als Marken über dem Feld',await pg.locator('#overlay .cbc').count()==2)
+    await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
+    ok('Beide angefragt, die neue Firma angelegt',await pg.evaluate(f"QT('{q2}').firms.length===6&&D.contractors.some(k=>k.name==='Spezialabbruch Test AG')"))
     ok('Keine Skriptfehler (Desktop)',not errs,errs)
     await ctx.close()
     for w in (390,320):

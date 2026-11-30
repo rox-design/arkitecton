@@ -68,18 +68,57 @@ function quoteHTML(){
       <div class="qkpi"><div><span>${esc(bud)}</span><b>${chf(av,false)}</b></div>${best?`<div><span>${L("Günstigste","Cheapest")}</span><b>${chf(best.tot,false)}</b><small class="${diff>=0?"l-ok":"l-crit"}">${diff>=0?L(`${nf0.format(diff)} unter Budget`,`${nf0.format(diff)} under budget`):L(`${nf0.format(-diff)} über Budget`,`${nf0.format(-diff)} over budget`)}</small></div>`:""}</div>
       ${q.firms.length?`<div class="qhead"><span>${L("Firma","Firm")}</span><span>${L("Total inkl. MWST","Total incl. VAT")}</span></div><ol class="qlist">${rows}</ol>`
       :`<div class="empty"><span>${L("Noch keine Firma angefragt. Üblich sind 3 bis 5 Offerten.","No firm asked yet. 3 to 5 offers are usual.")}</span></div>`}
+      ${open&&q.firms.length&&q.firms.filter(f=>f.status!=="absage").length<3?`<p class="qfew">${L(`Erst ${q.firms.filter(f=>f.status!=="absage").length} Firmen angefragt. Üblich sind 3 bis 5 Offerten.`,`Only ${q.firms.filter(f=>f.status!=="absage").length} firms asked. 3 to 5 offers are usual.`)}</p>`:""}
       ${q.firms.length&&open?`<button type="button" class="ghost qadd" data-act="q-ask" data-id="${q.id}">${L("＋ Firma anfragen","＋ Ask a firm")}</button>`:""}
       ${st.k==="rec"?`<p class="hint">${L("Eine andere Firma antippen, um sie zu empfehlen.","Tap another firm to recommend it.")}</p>`:""}
     </div>
     <div class="ofoot qfoot">${pdf}${main?`<button type="button" class="btn primary" data-act="${main[0]}" data-id="${q.id}">${main[1]}</button>`:""}</div></div>`;}
 
+/* ---------- search field with suggestions (combobox): instead of long lists of firms ---------- */
+/* items: [{v,l,s,top}]; top = shown before typing (e.g. firms that did this trade). Value: ids, or "new:<name>" for a firm typed in */
+const CBX={};
+function cbx(id,items,cur,o={}){CBX[id]={items,o};const vals=o.multi?(cur||[]):(cur?[cur]:[]);
+  return `<div class="cbx${o.multi?" multi":""}" data-for="${id}"><div class="cbsel">${vals.map(v=>cbChip(id,v)).join("")}</div>
+    <input type="search" class="cbin" id="${id}_q" role="combobox" aria-expanded="false" aria-controls="${id}_l" aria-autocomplete="list" autocomplete="off" placeholder="${esc(o.ph||L("Name suchen","Search name"))}"${!o.multi&&vals.length?" hidden":""}>
+    <div class="cbl" id="${id}_l" role="listbox" hidden></div></div><input type="hidden" id="${id}" value="${esc(vals.join(","))}">`;}
+function cbLabel(id,v){if(String(v).startsWith("new:"))return {l:v.slice(4),s:L("neu","new")};const it=(CBX[id]||{items:[]}).items.find(x=>x.v===v);return it||{l:v,s:""};}
+function cbChip(id,v){const it=cbLabel(id,v);return `<span class="cbc"><span>${esc(it.l)}${it.s?`<small>${esc(it.s)}</small>`:""}</span><button type="button" class="cbx-rm" data-act="cb-rm" data-for="${id}" data-v="${esc(v)}" aria-label="${esc(it.l)+L(" entfernen"," remove")}">×</button></span>`;}
+function cbRender(inp){const box=inp.closest(".cbx"),id=box.dataset.for,c=CBX[id];if(!c)return;const fold=x=>String(x||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+  const q=inp.value.trim(),have=document.getElementById(id).value.split(",").filter(Boolean),free=c.items.filter(x=>!have.includes(x.v));
+  const opt=x=>`<button type="button" class="cbo" role="option" data-act="cb-pick" data-for="${id}" data-v="${esc(x.v)}"><span>${esc(x.l)}</span>${x.s?`<small>${esc(x.s)}</small>`:""}</button>`;
+  const exact=c.items.some(x=>fold(x.l)===fold(q));let h="";
+  if(q)h=free.filter(x=>fold(x.l).includes(fold(q))).slice(0,8).map(opt).join("");
+  else{const top=free.filter(x=>x.top),rest=free.filter(x=>!x.top);
+    if(top.length&&c.o.topLabel)h+=`<div class="cbh">${esc(c.o.topLabel)}</div>`;h+=top.map(opt).join("");
+    if(rest.length&&top.length)h+=`<div class="cbh">${L("Alle weiteren Firmen","All other firms")}</div>`;h+=rest.map(opt).join("");}
+  if(q.length>=3&&c.o.allowNew&&!exact)h+=`<button type="button" class="cbo new" role="option" data-act="cb-pick" data-for="${id}" data-v="${esc("new:"+q)}"><span>＋ «${esc(q)}» ${L("neu erfassen","as new firm")}</span></button>`;
+  if(!h&&q)h=`<div class="cbh">${L("Keine Firma gefunden","No firm found")}</div>`;
+  const l=box.querySelector(".cbl"),was=l.hidden;l.innerHTML=h;l.hidden=!h;inp.setAttribute("aria-expanded",String(!!h));if(h&&was)requestAnimationFrame(()=>{const r=l.getBoundingClientRect();if(r.bottom>innerHeight-90)inp.scrollIntoView({block:"start",behavior:"smooth"});});}
+function cbSet(id,v,add){const box=document.querySelector(`.cbx[data-for="${id}"]`),hid=document.getElementById(id);if(!box||!hid)return;const c=CBX[id]||{o:{}};
+  let vals=hid.value.split(",").filter(Boolean);
+  if(add){vals=c.o.multi?vals.concat(vals.includes(v)?[]:[v]):[v];}else vals=vals.filter(x=>x!==v);
+  hid.value=vals.join(",");box.querySelector(".cbsel").innerHTML=vals.map(x=>cbChip(id,x)).join("");
+  const inp=box.querySelector(".cbin");inp.value="";box.querySelector(".cbl").hidden=true;inp.setAttribute("aria-expanded","false");
+  inp.hidden=!c.o.multi&&vals.length>0;if(!inp.hidden&&!add)inp.focus();else if(!inp.hidden&&c.o.multi)inp.focus();
+  hid.dispatchEvent(new Event("change",{bubbles:true}));}
+document.addEventListener("input",e=>{if(e.target.classList&&e.target.classList.contains("cbin"))cbRender(e.target);});
+document.addEventListener("focusin",e=>{if(e.target.classList&&e.target.classList.contains("cbin"))cbRender(e.target);});
+document.addEventListener("click",e=>{document.querySelectorAll(".cbx").forEach(b=>{if(!b.contains(e.target)){const l=b.querySelector(".cbl");if(l&&!l.hidden){l.hidden=true;b.querySelector(".cbin").setAttribute("aria-expanded","false");}}});});
+document.addEventListener("keydown",e=>{const t=e.target;if(!(t.classList&&t.classList.contains("cbin")))return;
+  if(e.key==="Enter"){e.preventDefault();const o=t.closest(".cbx").querySelector(".cbo");if(o)o.click();}
+  else if(e.key==="Escape"){const l=t.closest(".cbx").querySelector(".cbl");if(!l.hidden){e.stopPropagation();l.hidden=true;}}
+  else if(e.key==="ArrowDown"){const o=t.closest(".cbx").querySelector(".cbo");if(o){e.preventDefault();o.focus();}}},true);
+document.addEventListener("keydown",e=>{const t=e.target;if(!(t.classList&&t.classList.contains("cbo")))return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const n=e.key==="ArrowDown"?t.nextElementSibling:t.previousElementSibling;if(n&&n.classList.contains("cbo"))n.focus();else if(e.key==="ArrowUp")t.closest(".cbx").querySelector(".cbin").focus();}});
+/* the firms for a search field: those that did this trade (or have a contract here) come first */
+function firmItems(bkp,except){const did=new Set(D.contracts.filter(w=>String(w.bkp).slice(0,2)===String(bkp).slice(0,2)).map(w=>w.k));
+  return D.contractors.filter(k=>!(except||[]).includes(k.id)).map(k=>{const w=D.contracts.find(x=>x.k===k.id&&String(x.bkp).slice(0,2)===String(bkp).slice(0,2));
+    return {v:k.id,l:k.name,s:[w?"BKP "+w.bkp:"",k.staff?k.staff+" "+L("Mitarbeiter","staff"):""].filter(Boolean).join(" · "),top:did.has(k.id)};}).sort((a,b)=>(b.top?1:0)-(a.top?1:0)||a.l.localeCompare(b.l));}
+
 /* ---------- forms of the comparison, the combined contract form and the simpler entries ---------- */
 const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
 const pkLab=(t,auto)=>`<span class="l">${t}${auto?` <span class="auto">${auto}</span>`:""}</span>`;
 const more=(t,body,open)=>`<details class="fmore wide"${open?" open":""}><summary>${t}</summary><div class="fields">${body}</div></details>`;
-/* firms from the office, those that already did this trade first */
-function firmsFor(bkp,except){const did=new Set(D.contracts.filter(w=>String(w.bkp).slice(0,2)===String(bkp).slice(0,2)).map(w=>w.k));
-  return D.contractors.filter(k=>!(except||[]).includes(k.id)).sort((a,b)=>(did.has(b.id)?1:0)-(did.has(a.id)?1:0)||a.name.localeCompare(b.name));}
 const fctx=t=>`<p class="fctx wide">${t}</p>`;
 function erfFormDef(F){
   const p=P();
@@ -90,24 +129,23 @@ function erfFormDef(F){
   if(F.f==="invoice"&&!F.rep){const ws=PC();if(!ws.length)return null;
     const sel=F.id&&CW(F.id)?F.id:ws[0].k,w0=CW(sel),n=D.invoices.filter(i=>i.w===(w0&&w0.id)&&i.type==="akonto"&&live(i)).length+1;
     return {title:L("Rechnung erfassen","Add invoice"),save:L("Rechnung erfassen","Add invoice"),
-      body:`<div class="f wide">${pkLab(L("Handwerker","Contractor"),L("mit Werkvertrag in diesem Projekt","with a contract in this project"))}${pks("fK",ws.map(w=>[w.k,esc((K(w.k)||{}).name||""),"BKP "+esc(w.bkp)]),sel)}</div>`
+      body:`<div class="f wide qrfirst"><button type="button" class="btn" data-act="capture">${L("QR-Rechnung hochladen oder scannen","Upload or scan a QR bill")}</button><span class="hint">${L("Firma, Betrag und Referenz liest arkitecton aus dem QR-Code. Ohne QR-Code hier von Hand:","arkitecton reads firm, amount and reference from the QR code. Without a QR code, enter it here:")}</span></div>`
+        +`<div class="f wide"><label for="fK_q">${L("Handwerker","Contractor")}</label>${cbx("fK",ws.map(w=>({v:w.k,l:(K(w.k)||{}).name||"",s:"BKP "+w.bkp,top:true})),F.id&&CW(F.id)?F.id:"",{ph:L("Handwerker mit Werkvertrag suchen","Search a contractor with a contract"),topLabel:L("Mit Werkvertrag in diesem Projekt","With a contract in this project")})}</div>`
         +`<div class="f wide">${pkLab(L("Art","Type"),L(`nächste: Akonto ${n}`,`next: progress ${n}`))}${pks("fType",[["akonto","Akonto "+n],["schluss",L("Schlussrechnung","Final invoice")],["regie",L("Regie","Time & materials")]],"akonto")}</div>`
         +fld("fAmt",L("Betrag CHF","Amount CHF"),"",{mode:"decimal",req:true,wide:true,ph:"0.00"})
         
         +more(L(`Datum heute, fällig in ${SET().term} Tagen · Nummer, Referenz`,`Dated today, due in ${SET().term} days · number, reference`),fld("fDate",L("Datum","Date"),iso(TODAY),{type:"date"})+fld("fDue",L("Fällig am","Due"),addDays(iso(TODAY),SET().term),{type:"date"})+fld("fNo",L("Rechnungsnummer","Invoice number"),"")+fld("fRef",L("Referenz","Reference"),"",{wide:true}))};}
   if(F.f==="e-wkv"){const rows=budgetRows().filter(r=>r.none),pre=F.id||((rows.find(r=>r.kv>0)||rows[0]||{}).b||{}).bkp||"";
-    const fs=firmsFor(pre).slice(0,6),k0=F.k||"";
+    const k0=F.k||"";
     return {title:L("Werkvertrag erfassen","Add contract"),save:L("Werkvertrag speichern","Save contract"),
       body:`<div class="f wide">${pkLab(L("Arbeitsgattung","Trade"),rows.length?L("noch nicht vergeben","not awarded yet"):"")}${rows.length?pks("fBkp",rows.slice(0,8).map(r=>[r.b.bkp,esc(r.b.bkp+" "+tx(r.b)),r.kv?"KV "+chf(r.kv,false):""]),pre):`<input type="hidden" id="fBkp" value="">`}</div>`
-        +`<div class="f wide">${pkLab(L("Firma","Firm"),L("aus Ihrem Büro","from your office"))}${pks("fKid",fs.map(k=>[k.id,esc(k.name),k.staff?k.staff+" "+L("Mitarbeiter","staff"):""]).concat([["new",L("＋ Neue Firma","＋ New firm")]]),k0||(fs[0]?"":"new"))}</div>`
-        +`<div class="wide fwhen" data-when="fKid=new"${(k0||(fs[0]?"":"new"))==="new"?"":" hidden"}>`+fld("fNewName",L("Name der neuen Firma","Name of the new firm"),"",{wide:true,hint:L("Adresse und IBAN übernimmt arkitecton aus der ersten QR-Rechnung dieser Firma.","arkitecton takes address and IBAN from this firm's first QR bill.")})+`</div>`
+        +`<div class="f wide"><label for="fKid_q">${L("Firma","Firm")}</label>${cbx("fKid",firmItems(pre),k0||"",{allowNew:true,ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one"),topLabel:L("Haben diese Arbeit schon für Sie gemacht","Did this work for you before")})}<span class="hint">${L("Eine neue Firma: Adresse und IBAN übernimmt arkitecton aus ihrer ersten QR-Rechnung.","A new firm: arkitecton takes address and IBAN from its first QR bill.")}</span></div>`
         +fld("fSum",L("Werkvertragssumme CHF","Contract sum CHF"),F.sum||"",{mode:"decimal",req:true,wide:true})
         +`<div class="f wide">${pkLab(L("Rückbehalt","Retention"))}${pks("fRet",[["0","0 %"],["5","5 %"],["10","10 %"]],String(SET().ret||0),{sm:true})}</div>`
         +more(L("Weitere Angaben: andere BKP, Adresse, IBAN, E-Mail, Mitarbeiter","More: other BKP, address, IBAN, email, staff"),`<div class="f wide"><label for="fBkpO">${L("Andere BKP-Position","Other BKP item")}</label><select id="fBkpO"><option value="">${L("wie oben gewählt","as chosen above")}</option>${bkpOptions("")}</select></div>`+fld("fStreet",L("Strasse","Street"),"",{wide:true})+fld("fZip",L("PLZ","ZIP"),"",{mode:"numeric"})+fld("fCity",L("Ort","City"),"")+fld("fIban","IBAN","",{wide:true})+fld("fEmail",L("E-Mail","Email"),"",{type:"email"})+fld("fStaff",L("Anzahl Mitarbeiter","Number of staff"),"",{mode:"numeric"}))};}
-  if(F.f==="q-ask"){const q=QT(F.id);if(!q)return null;const fs=firmsFor(q.bkp,q.firms.map(f=>f.k)).slice(0,10);
+  if(F.f==="q-ask"){const q=QT(F.id);if(!q)return null;const n=q.firms.filter(f=>f.status!=="absage").length;
     return {title:L("Firmen anfragen","Ask firms"),save:L("Anfragen","Ask"),
-      body:fctx(esc(qName(q)))+`<div class="f wide">${pkLab(L("Firmen","Firms"),L("aus Ihrem Büro, mehrere wählbar","from your office, several possible"))}${fs.length?pks("fQK",fs.map(k=>[k.id,esc(k.name),k.staff?k.staff+" "+L("Mitarbeiter","staff"):""]),[],{multi:true}):`<input type="hidden" id="fQK" value="">`}</div>`
-        +fld("fQNew",L("Neue Firma (Name)","New firm (name)"),"",{wide:true,hint:L("Üblich sind 3 bis 5 Offerten. Die Firmen erscheinen als «angefragt»; ihre Offerten laden Sie hoch, sobald sie da sind.","3 to 5 offers are usual. The firms show as «asked»; upload their offers once they arrive.")})};}
+      body:fctx(esc(qName(q)))+`<div class="f wide"><label for="fQK_q">${L("Firmen","Firms")}${n<3?` <span class="auto">${L(`noch ${3-n} bis ${5-n} für 3 bis 5 Offerten`,`${3-n} to ${5-n} more for 3 to 5 offers`)}</span>`:""}</label>${cbx("fQK",firmItems(q.bkp,q.firms.map(f=>f.k)),[],{multi:true,allowNew:true,ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one"),topLabel:L("Haben diese Arbeit schon für Sie gemacht","Did this work for you before")})}</div>`};}
   if(F.f==="q-offer"){const q=QT(F.id),f=QFIRM(q,F.w);if(!f)return null;const k=K(f.k)||{},dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{},src=dr.found||{};
     const v=(key,def)=>dr[key]!=null?dr[key]:f[key]!=null?f[key]:def,tag=key=>src[key]?` <span class="auto">${L("erkannt","recognised")}</span>`:dr.read&&key==="amount"?` <span class="auto warn">${L("bitte prüfen","please check")}</span>`:"";
     const rab=v("rabatt",0),sko=v("skonto",0);
@@ -137,16 +175,16 @@ function erfSubmit(F,fail,backTo){
   if(F.f==="e-wkv"){
     let bkp=val("fBkpO")||val("fBkp");if(!bkp)return fail(L("Arbeitsgattung wählen.","Choose the trade."));
     const sum=num(val("fSum"));if(!(sum>0))return fail(L("Werkvertragssumme eingeben.","Enter the contract sum."),"fSum");
-    let kid=val("fKid");const nn=val("fNewName");
-    if((!kid||kid==="new")&&!nn)return fail(L("Firma wählen oder Namen der neuen Firma eingeben.","Choose a firm or enter the new firm's name."),"fNewName");
+    let kid=val("fKid");let nn=val("fNewName");if(kid.startsWith("new:")){nn=kid.slice(4);kid="new";}
+    if((!kid||kid==="new")&&!nn)return fail(L("Firma suchen und wählen oder neue eingeben.","Search and choose a firm or type a new one."),"fKid_q");
     snap();
     if(!kid||kid==="new"){const k={id:newId("k"),name:nn,street:val("fStreet"),zip:val("fZip"),city:val("fCity"),iban:val("fIban"),email:val("fEmail"),phone:""};const st=num(val("fStaff"));if(st>0)k.staff=Math.round(st);D.contractors.push(k);kid=k.id;}
     else{const k=K(kid);[["street","fStreet"],["zip","fZip"],["city","fCity"],["iban","fIban"],["email","fEmail"]].forEach(([a,b])=>{if(val(b))k[a]=val(b);});const st=num(val("fStaff"));if(st>0)k.staff=Math.round(st);}
     ensureBkp(bkp);const w={id:newId("w"),pid:D.pid,k:kid,bkp,sum:r2(sum),ret:+val("fRet")||0};D.contracts.push(w);
     closeAll();S.kid=kid;S.wid=null;S.ktab="konto";go("handwerker");S.kid=kid;saveData();render();return toast(L("Werkvertrag gespeichert","Contract saved"),0,0,1);}
   const q=QT(F.id);if(!q)return;
-  if(F.f==="q-ask"){const ids=val("fQK").split(",").filter(Boolean),nn=val("fQNew");if(!ids.length&&!nn)return fail(L("Mindestens eine Firma wählen oder eine neue eintragen.","Choose at least one firm or enter a new one."));
-    snap();if(nn){const k={id:newId("k"),name:nn,street:"",zip:"",city:"",iban:"",email:"",phone:""};D.contractors.push(k);ids.push(k.id);}
+  if(F.f==="q-ask"){let ids=val("fQK").split(",").filter(Boolean);if(!ids.length)return fail(L("Mindestens eine Firma suchen und wählen oder eine neue eingeben.","Search and choose at least one firm or type a new one."),"fQK_q");
+    snap();ids=ids.map(v=>{if(!v.startsWith("new:"))return v;const k={id:newId("k"),name:v.slice(4),street:"",zip:"",city:"",iban:"",email:"",phone:""};D.contractors.push(k);return k.id;});
     ids.forEach(k=>{if(!q.firms.some(f=>f.k===k))q.firms.push({id:newId("qf"),k,status:"angefragt",asked:iso(TODAY)});});
     S.form=null;S.quote=q.id;saveData();render();renderOverlay();return toast(ids.length+L(" Firmen angefragt"," firms asked"));}
   if(F.f==="q-offer"){const f=QFIRM(q,F.w);if(!f)return;const declined=(document.getElementById("fQX")||{}).checked,a=num(val("fQA"));
@@ -251,5 +289,11 @@ function seedQuotes(){if(!D.example||QUOTES().length)return;const p1=D.projects.
     {id:newId("qf"),k:m.id,status:"erhalten",asked:d(30),date:d(15),amount:31900,rabatt:0,skonto:0,mwst:8.1,note:L("kleiner Betrieb, Termin knapp","small firm, tight schedule")}]});
   QUOTES().push({id:newId("q"),pid:"p1",bkp:"112",rec:null,sentBH:null,award:null,firms:[
     {id:newId("qf"),k:h.id,status:"erhalten",asked:d(20),date:d(6),amount:16400,rabatt:3,skonto:0,mwst:8.1},
-    {id:newId("qf"),k:s.id,status:"angefragt",asked:d(20)}]});}
+    {id:newId("qf"),k:s.id,status:"angefragt",asked:d(20)}]});seedQuotes2();}
+/* the demolition comparison as it is usually done: four firms asked, three offers in, one outstanding */
+function seedQuotes2(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");if(!q||q.award||q.firms.length>=4)return;
+  const d=n=>addDays(iso(TODAY),-n),add=(name,staff,slug,o)=>{let k=D.contractors.find(x=>x.name===name);if(!k){k={id:newId("k"),name,street:"",zip:"",city:"",iban:"",email:k_mail(slug),phone:"",staff};D.contractors.push(k);}
+    if(!q.firms.some(f=>f.k===k.id))q.firms.push(Object.assign({id:newId("qf"),k:k.id,asked:d(20)},o));};
+  add("Demontage Keller GmbH",6,"demontage-keller",{status:"erhalten",date:d(4),amount:17900,rabatt:2,skonto:2,mwst:8.1});
+  add("Brunner Rückbau AG",15,"brunner-rueckbau",{status:"erhalten",date:d(3),amount:18800,rabatt:0,skonto:3,mwst:8.1});}
 const k_mail=s=>"offerten@"+s+".example";

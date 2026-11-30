@@ -256,7 +256,7 @@ async function quotePDF(q){
     if(rec){doc.setFillColor(235,245,238);doc.rect(19,y-4.6,259,7,"F");}
     T(x.tot!=null?String(i+1):"·",C[0],y);T(fit(qFirmName(f)+(f.status==="absage"?L(" (abgesagt)"," (declined)"):""),68),C[1],y);T(k.staff||"–",C[2],y,{align:"right"});
     if(x.tot!=null){T(nf2.format(x.a),C[3],y,{align:"right"});T((+f.rabatt||0)+" % · "+nf2.format(x.rab),C[4],y,{align:"right"});T((+f.skonto||0)+" % · "+nf2.format(x.sko),C[5],y,{align:"right"});T(nf2.format(x.mw),C[6],y,{align:"right"});font(9,true);T(nf2.format(x.tot),C[7],y,{align:"right"});font(9,rec);const d=r2(av-x.tot);if(d<0)doc.setTextColor(180,40,30);T((d>=0?"+ ":"- ")+nf2.format(Math.abs(d)),C[8],y,{align:"right"});gray(0);}
-    else{gray(1);T(f.status==="absage"?L("keine Offerte","no offer"):L("Offerte ausstehend","offer outstanding"),C[3],y,{align:"right"});gray(0);}
+    else{gray(1);T(f.status==="absage"||qOut(f)?"–":L("ausstehend","outstanding"),C[3],y,{align:"right"});gray(0);}
     y+=7.5;if(f.note){font(7.5);gray(1);T(fit(f.note,120),C[1],y-3);gray(0);y+=2;}});
   doc.line(20,y-3,277,y-3);y+=4;font(7.5);gray(1);T(L("Rabatt auf die Offerte, Skonto auf den Betrag nach Rabatt, MWST auf den Nettobetrag; jeweils auf 5 Rappen gerundet. Beträge in CHF.","Discount on the offer, cash discount on the amount after discount, VAT on the net; each rounded to 5 Rappen. Amounts in CHF."),20,y);gray(0);y+=10;
   const r=q.rec&&got.find(x=>x.f.id===q.rec);

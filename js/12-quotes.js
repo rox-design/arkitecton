@@ -261,21 +261,25 @@ async function quotePDF(q){
 /* every email goes through one sheet: recipient, subject and text are ready and can be changed; it opens in Gmail, Outlook or the
    mail program, whichever the office uses (remembered). With the server, the same sheet sends directly from the office address. */
 function mailOpen(m){m.back=m.back||S.quote||null;S.mail=m;renderOverlay();}
-const MAILVIA=[["google","Gmail"],["ms","Outlook"],["app",L("Mailprogramm","Mail app")]];
-function mailHTML(){const m=S.mail;if(!m)return "";const mode=(D.firm||{}).mailMode,via=mode?MAILVIA.slice().sort((a,b)=>(b[0]===mode)-(a[0]===mode)):MAILVIA;
+const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||"").split("\n").filter(x=>x.trim()&&!/^Guten Tag|^Hello/.test(x))[0]||"";
   return `<div class="scrim" data-act="mail-x"></div><div class="sheet msheet" role="dialog" aria-modal="true" aria-labelledby="mT">
     <div class="ohead"><div><h2 id="mT">${esc(m.title)}</h2><div class="sub">${esc(m.ctx||"")}</div></div><button type="button" class="x" data-act="mail-x" aria-label="${L("Schliessen","Close")}">×</button></div>
-    <div class="obody"><div class="fields">
-      ${fld("mTo",L("An","To"),m.to||"",{type:"email",wide:true,ph:L("E-Mail-Adresse eintragen","Enter the email address")})}
-      ${fld("mSub",L("Betreff","Subject"),m.subject,{wide:true})}
-      <div class="f wide"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div>
-      ${m.note?`<p class="hint wide mnote">${esc(m.note)}</p>`:""}
-      ${m.att?`<div class="f wide"><span class="l">${L("Anhang","Attachment")}</span><div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><span class="hint">${L("Gmail und Outlook nehmen keinen Anhang aus einem Link an: arkitecton lädt das PDF beim Öffnen herunter, Sie hängen es an. Mit dem Server geht der Anhang automatisch mit.","Gmail and Outlook do not take attachments from a link: arkitecton downloads the PDF when opening, you attach it. With the server it goes along automatically.")}</span></div>`:""}
-    </div></div>
-    <div class="ofoot mfoot"><span class="mvia">${L("Öffnen in","Open in")}</span>${via.map(([v,l],i)=>`<button type="button" class="btn${mode?(i===0?" primary":""):""}" data-act="mail-go" data-v="${v}">${l}</button>`).join("")}</div></div>`;}
+    <div class="obody">
+      <details class="mtext"><summary><b>${esc(m.subject)}</b><span>${esc(first)}</span><em>${L("Text bearbeiten","Edit text")}</em></summary>
+        <div class="f"><label for="mSub">${L("Betreff","Subject")}</label><input id="mSub" value="${esc(m.subject)}"></div>
+        <div class="f"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div></details>
+      ${m.note?`<p class="hint mnote">${esc(m.note)}</p>`:""}
+      ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF beim Senden herunter, Sie hängen es an. Mit dem Server geht es automatisch mit.","arkitecton downloads the PDF when sending, you attach it. With the server it goes along automatically.")}</p>`:""}
+      <div class="msend">
+        <button type="button" class="btn mgmail" data-act="mail-go" data-v="google">${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
+        <div class="mor" aria-hidden="true">${L("oder","or")}</div>
+        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="email" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse eingeben","Enter email address")}"></div>
+        <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Senden","Send")}</button>
+      </div>
+    </div></div>`;}
 function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val("mSub"),bo=val("mBody"),e=encodeURIComponent;
   if(v==="google")window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(bo)}`,"_blank","noopener");
-  else if(v==="ms")window.open(`https://outlook.office.com/mail/deeplink/compose?to=${e(to)}&subject=${e(su)}&body=${e(bo)}`,"_blank","noopener");
   else{const a=document.createElement("a");a.href="mailto:"+e(to).replace(/%40/g,"@")+"?subject="+e(su)+"&body="+e(bo);document.body.appendChild(a);a.click();a.remove();}
   D.firm=D.firm||{};D.firm.mailMode=v;
   /* an address typed here is kept with the firm, so the next email has it */

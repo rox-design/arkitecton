@@ -359,9 +359,8 @@ function viewSettings(){
       ${rowI(L("Mahnungen","Reminders"),L("1., 2. und 3. Mahnung, in Tagen ab Rechnungsdatum.","1st, 2nd and 3rd reminder, in days from the invoice date."),`<div class="setrem">${num("rem0",st.rem[0],"",L("1. Mahnung","1st reminder"))}${num("rem1",st.rem[1],"",L("2. Mahnung","2nd reminder"))}${num("rem2",st.rem[2],L("Tage","days"),L("3. Mahnung","3rd reminder"))}</div>`)}
       <div class="ferr" id="setErr" role="alert"></div>
     </section>
-    ${ERF?`<section><div class="sh"><h2>${L("Offerten und E-Mails","Offers and emails")}</h2></div>
+    ${ERF?`<section><div class="sh"><h2>${L("Offerten","Offers")}</h2></div>
       ${rowI(L("Offertvergleich ab","Offer comparison from"),L("Für Arbeiten ab diesem Betrag schlägt arkitecton vor, Offerten einzuholen (Devisieren). Üblich sind CHF 1'000.","For work from this amount arkitecton suggests asking for offers. CHF 1,000 is usual."),num("quoteMin",qQMIN(),"CHF",L("Offertvergleich ab","Offer comparison from")))}
-      ${rowI(L("E-Mails senden über","Send emails via"),L("Zusagen, Werkverträge, Absagen und der Offertvergleich öffnen sich fertig geschrieben hier. arkitecton merkt sich Ihre Wahl beim ersten Senden. Mit dem Server gehen die Mails direkt ab der Adresse Ihres Büros.","Awards, contracts, rejections and the comparison open ready-written here. arkitecton remembers your choice the first time you send. With the server, emails go out directly from your office address."),seg("mail-mode",(D.firm||{}).mailMode||"",[["google","Gmail"],["ms","Outlook"],["app",L("Mailprogramm","Mail app")]]))}
     </section>`:""}
     <section><div class="sh"><h2>${L("BKP-Liste","BKP list")}</h2></div>
       ${(()=>{const own=D.bkpList||[],inf=D.bkpListInfo||{},sub=own.filter(o=>o[0].includes(".")).length;

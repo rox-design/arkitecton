@@ -20,7 +20,7 @@ async def main():
     ok('Empfehlung gesetzt',await pg.evaluate(f"!!QT('{q}').rec"))
     await pg.evaluate("window.open=(u)=>{window.__op=(window.__op||[]).concat([u]);return null}")
     await pg.click('#overlay [data-act=q-send]');await pg.wait_for_timeout(300)
-    ok('Mail an die Bauherrschaft fertig geschrieben, mit Gmail, Outlook, Mailprogramm',await pg.locator('#overlay [data-act=mail-go]').count()==3 and 'Offertvergleich' in await pg.input_value('#mSub'))
+    ok('Mail wie eine Anmeldung: Mit Gmail senden, oder Adresse und Senden',await pg.locator('#overlay [data-act=mail-go]').count()==2 and await pg.locator('#overlay .mor').count()==1 and 'Offertvergleich' in await pg.input_value('#mSub'))
     async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
     ok('PDF für die Bauherrschaft',(await d.value).suggested_filename.endswith('.pdf'))
     ok('Gmail geöffnet, Wahl gemerkt, Versand vermerkt',await pg.evaluate(f"window.__op.some(u=>String(u).startsWith('https://mail.google.com/'))&&D.firm.mailMode==='google'&&!!QT('{q}').sentBH"))

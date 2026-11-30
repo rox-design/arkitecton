@@ -35,7 +35,7 @@ document.addEventListener("dragover",e=>{if(S.modal&&S.modal.step===1&&!S.modal.
 document.addEventListener("dragleave",e=>{const sh=e.target.closest&&e.target.closest(".sheet");if(sh&&!sh.contains(e.relatedTarget))sh.classList.remove("drop");});
 document.addEventListener("drop",e=>{if(!(S.modal&&S.modal.step===1&&!S.modal.batch))return;const sh=e.target.closest&&e.target.closest(".sheet");if(!sh)return;e.preventDefault();sh.classList.remove("drop");const fs=[...((e.dataTransfer&&e.dataTransfer.files)||[])];if(fs.length>1)onScanFiles(fs);else if(fs[0])onScanFile(fs[0]);});
 document.addEventListener("click",e=>{
-  if(S.pop&&!e.target.closest("#pop")&&!e.target.closest('[data-act="nmore"],[data-act="pmore"],[data-act="pswitch"]'))closePop();
+  if(S.pop&&!e.target.closest("#pop")&&!e.target.closest('[data-act="nmore"],[data-act="pmore"],[data-act="pswitch"],[data-act="q-more"]'))closePop();
   const el=e.target.closest("[data-act]");if(!el)return;
   if(el.closest("#pop")&&!["pask","nmore","pmore"].includes(el.dataset.act)){S.pop=null;S.pconfirm=null;renderPop();}
   const a=el.dataset.act,id=el.dataset.id;
@@ -62,6 +62,8 @@ document.addEventListener("click",e=>{
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;
     case "q-ask":S.quote=id;openForm("q-ask",id);break;
+    case "q-more":{if(S.pop&&S.pop.key===id+"|"+el.dataset.c){closePop();return;}S.pconfirm=null;S.pop={kind:"qfirm",key:id+"|"+el.dataset.c,rect:el.getBoundingClientRect(),kb:e.detail===0};renderPop();return;}
+    case "q-rm":{const [qid,fid]=id.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)break;snap();q.firms=q.firms.filter(x=>x.id!==fid);if(q.rec===fid)q.rec=null;saveData();S.quote=qid;renderOverlay();render();toast(qFirmName(f)+L(" aus dem Vergleich entfernt"," removed from the comparison"),0,0,1);break;}
     case "q-offer":S.quote=id;S.qDraft=null;openForm("q-offer",id,el.dataset.c);break;
     case "q-rec":{const q=QT(id);if(!q)break;q.rec=q.rec===el.dataset.c?null:el.dataset.c;saveData();render();renderOverlay();break;}
     case "q-pdf":{const q=QT(id);if(q)quotePDF(q);break;}

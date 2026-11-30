@@ -1624,3 +1624,4 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .mtext>summary::after,details.mtext[open]>summary::after{content:none;display:none}
 .matt>span{overflow-wrap:break-word;min-width:0}
 .matt{overflow-wrap:normal}@media (max-width:360px){.matt{flex-direction:column;align-items:stretch}.matt .btn{align-self:flex-start}}
+@media (max-width:820px){#pop.qf.on{display:block!important}#pop.qf .popi{min-height:44px;font-size:1rem}}

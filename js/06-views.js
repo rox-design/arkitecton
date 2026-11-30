@@ -414,6 +414,8 @@ function popItems(kind,key){
     ausschreibungen:[it(L("Verfahrensliste","Procedure list")+xl,"x-tenders"),it(L("Referenzliste","Reference list")+xl,"x-refs")]})[key]||[];
   /* draft: the project switch under the project name */
   if(kind==="switch")return activeProjects().map(x=>Object.assign(it((x.id===D.pid?"✓  ":"")+x.name+(x.place?" · "+x.place:""),"pick-project",`data-id="${x.id}"`),{cur:x.id===D.pid})).concat([Object.assign(it(L("＋ Neues Projekt","＋ New project"),"form-project"),{sep:true}),it(L("Alle Projekte","All projects"),"nav",'data-v="projekte"')]);
+  if(kind==="qfirm"){const [qid,fid]=key.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)return [];
+    return [it(qGot(f)?L("Offerte ändern","Edit offer"):L("Offerte erfassen","Enter offer"),"q-offer",`data-id="${qid}" data-c="${fid}"`),Object.assign(it(L("Aus dem Vergleich entfernen","Remove from comparison"),"q-rm",`data-id="${qid}|${fid}"`),{danger:true})];}
   if(kind==="doc"){const d=DOCS().find(x=>x.id===key);if(!d)return [];return [it(L("Öffnen","Open"),"doc-open",`data-id="${d.id}"`),it(d.scope==="tender"||d.scope==="firm"?L("Gültigkeit bearbeiten","Edit validity"):L("Bearbeiten","Edit"),"form",`data-f="docvalid" data-id="${d.id}"`),Object.assign(it(L("Löschen","Delete"),"doc-del",`data-id="${d.id}"`),{danger:true})];}
   if(kind==="nav"&&key===S.view){const on=pageActs();return navList.filter(x=>!on.has(itemKey(x)));}
   if(kind==="nav")return navList;
@@ -426,10 +428,11 @@ function renderPop(){let el=document.getElementById("pop");if(!el){el=document.c
   const P0=S.pop;if(!P0){el.className="";el.innerHTML="";return;}
   const items=popItems(P0.kind,P0.key);
   const foot=(P0.kind==="proj"||(P0.kind==="nav"&&P0.key==="uebersicht"))?(()=>{const p=D.projects.find(x=>x.id===(P0.kind==="proj"?P0.key:D.pid)),d=p&&lastEdited(p);return d?`<div class="popfoot">${L("Zuletzt geändert am ","Last changed on ")+fdate(d)}</div>`:"";})():"";
-  el.innerHTML=`<div class="pophead${P0.kind==="doc"?" pdoc":""}">${P0.kind==="switch"?L("Projekt wechseln","Switch project"):P0.kind==="proj"?L("Projekt","Project"):P0.kind==="doc"?esc(((DOCS().find(x=>x.id===P0.key))||{}).name||""):vName(P0.key)}</div>`+items.map(x=>x.imp?`<label class="popi" role="menuitem"><span>${esc(x.label)}</span><input type="file" accept=".xlsx,.xls,.csv" data-imp="${x.imp}" aria-label="${esc(x.label)}"></label>`:`<button type="button" class="popi${x.danger?" danger":""}${x.cur?" cur":""}${x.sep?" sep":""}" role="menuitem" data-act="${x.act}" ${x.ex}>${esc(x.label)}</button>`).join("")+foot;
-  el.className="on";const r=P0.rect,w=el.offsetWidth,h=el.offsetHeight;
-  el.classList.toggle("psw",P0.kind==="switch");
-  if(P0.kind==="switch"){el.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+"px";el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.bottom+6))+"px";}
+  el.innerHTML=`<div class="pophead${P0.kind==="doc"?" pdoc":""}">${P0.kind==="switch"?L("Projekt wechseln","Switch project"):P0.kind==="proj"?L("Projekt","Project"):P0.kind==="doc"?esc(((DOCS().find(x=>x.id===P0.key))||{}).name||""):P0.kind==="qfirm"?esc((()=>{const [a,b]=P0.key.split("|"),q=QT(a),f=q&&QFIRM(q,b);return f?qFirmName(f):"";})()):vName(P0.key)}</div>`+items.map(x=>x.imp?`<label class="popi" role="menuitem"><span>${esc(x.label)}</span><input type="file" accept=".xlsx,.xls,.csv" data-imp="${x.imp}" aria-label="${esc(x.label)}"></label>`:`<button type="button" class="popi${x.danger?" danger":""}${x.cur?" cur":""}${x.sep?" sep":""}" role="menuitem" data-act="${x.act}" ${x.ex}>${esc(x.label)}</button>`).join("")+foot;
+  el.className="on"+(P0.kind==="qfirm"?" qf":"");const r=P0.rect,w=el.offsetWidth,h=el.offsetHeight;
+  el.classList.toggle("psw",P0.kind==="switch");el.classList.toggle("qf",P0.kind==="qfirm");
+  if(P0.kind==="qfirm"){el.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";el.style.top=(r.bottom+4+h>innerHeight-8?Math.max(8,r.top-h-4):r.bottom+4)+"px";}
+  else if(P0.kind==="switch"){el.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+"px";el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.bottom+6))+"px";}
   else{el.style.left=Math.min(innerWidth-w-8,r.right+6)+"px";el.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top-6))+"px";}
   const f=el.querySelector(".popi");if(f&&P0.kb)f.focus();}
 function closePop(){if(S.pop){S.pop=null;S.pconfirm=null;renderPop();}}

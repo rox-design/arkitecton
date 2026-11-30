@@ -48,10 +48,10 @@ function quoteHTML(){
   const rows=rk.map((x,i)=>{const f=x.f,k=K(f.k)||{},has=x.tot!=null,off=qOut(f),isRec=q.rec===f.id,isAw=q.award===f.id,pick=has&&open&&!off,sent=qSent(f);
     const st=isAw&&q.wsent?L("Werkvertrag gesendet am ","contract sent on ")+fdate(q.wsent):sent&&!isAw?L("Absage gesendet am ","rejection sent on ")+fdate(sent):f.status==="absage"?L("hat abgesagt","declined"):has?L("Offerte vom ","offer of ")+(f.date?fdate(f.date):""):L("angefragt am ","asked on ")+(f.asked?fdate(f.asked):"");
     const meta=[k.staff?k.staff+" "+L("Mitarbeiter","staff"):"",st].filter(Boolean).join(" · ");
-    const cmp=!has?"":best&&x.f===best.f?L("günstigste","cheapest"):"+ "+nf1((x.tot/best.tot-1)*100)+" %";
+    const dv=has&&av?(x.tot/av-1)*100:null,cmp=dv==null?"":(dv>0?L(`${nf1(dv)} % über KV`,`${nf1(dv)} % over estimate`):L(`${nf1(-dv)} % unter KV`,`${nf1(-dv)} % under estimate`));
     const tag=isAw?`<span class="qtag aw">${L("Zusage","Awarded")}</span>`:isRec?`<span class="qtag">${L("Empfehlung","Recommended")}</span>`:"";
     const main=`<span class="qrk" aria-hidden="true">${has&&!off?i+1:""}</span><span class="qm"><span class="qnm">${esc(qFirmName(f))}${tag}</span><small>${esc(meta)}</small></span>`
-      +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b><small>${esc(cmp)}</small></span>`:"");
+      +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small></span>`:"");
     const body=pick?`<button type="button" class="qpick" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}" aria-label="${esc(qFirmName(f)+L(" als Empfehlung markieren"," mark as recommended"))}">${main}</button>`:`<div class="qpick">${main}</div>`;
     const b=(act,t,pri)=>`<button type="button" class="btn sm${pri?" primary":""}" data-act="${act}" data-id="${q.id}" data-c="${f.id}">${t}</button>`;
     let acts="";

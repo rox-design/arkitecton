@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>arkitecton · Entwurf Erfassung und Offertvergleich</title>
+<style>
+@font-face{font-family:"Instrument Sans";font-display:swap;font-weight:400 700;src:url(../fonts/instrument-sans-latin-standard-normal.woff2) format("woff2")}
+:root{--bg:#fafaf8;--raise:#fff;--soft:#f3f3ef;--ink:#141414;--muted:#66665f;--faint:#8a8a83;--line:#e6e6e1;--line2:#d9d9d3;--ok:#2f7d4f;--warn:#9a5c00;--crit:#c8321c;--mark:#e03a1e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1280px;margin:0 auto;padding:48px 40px 96px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap}
+h1{font-size:2.25rem;font-weight:500;letter-spacing:-.02em;margin:0}
+.lead{color:var(--muted);max-width:46em;margin:12px 0 0}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 0}
+.toc a{padding:8px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);font-size:.875rem;background:var(--raise)}
+section{margin-top:72px}
+.eb{display:inline-flex;align-items:center;gap:8px;font-size:.75rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.eb i{width:8px;height:8px;background:var(--mark);display:block}
+h2{font-size:1.75rem;font-weight:500;letter-spacing:-.02em;margin:10px 0 6px}
+.why{color:var(--muted);margin:0 0 22px;max-width:52em}
+.cmp{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}
+.cmp span{font-size:.8125rem;padding:5px 12px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
+.cmp span.n{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:28px;align-items:start}
+.cap{font-size:.8125rem;color:var(--muted);margin:0 0 8px}
+.grid>*{min-width:0}
+.pdf td,.pdf th{white-space:normal}
+/* the sheet mockup, as the app shows it */
+.sheet{background:var(--raise);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px -28px rgba(0,0,0,.28);padding:24px 26px 22px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.sh b{font-size:1.125rem;font-weight:500}
+.sh .x{color:var(--muted);font-size:1.25rem}
+.lab{font-size:.8125rem;color:var(--muted);margin:16px 0 6px;display:flex;gap:8px;align-items:center}
+.lab .auto{font-size:.6875rem;color:var(--ok);letter-spacing:.02em}
+.inp{border-bottom:1px solid var(--line2);padding:6px 0 8px;min-height:36px}
+.inp.typed{border-bottom:2px solid var(--ink)}
+.inp .ph{color:var(--faint)}
+.val{padding:6px 0 8px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.val a{color:var(--muted);font-size:.8125rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border:1px solid var(--line2);border-radius:12px;font-size:.9375rem;background:var(--raise);display:flex;flex-direction:column;line-height:1.25}
+.chip small{color:var(--muted);font-size:.75rem}
+.chip.on{border:2px solid var(--ink);padding:7px 13px;background:var(--soft)}
+.chip.add{border-style:dashed;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.seg span{padding:8px 16px;font-size:.9375rem;border-left:1px solid var(--line2)}
+.seg span:first-child{border-left:0}
+.seg span.on{background:var(--ink);color:#fff}
+.more{margin-top:16px;padding:10px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.875rem;display:flex;justify-content:space-between}
+.hint{font-size:.8125rem;color:var(--muted);margin:10px 0 0}
+.btn{display:flex;justify-content:center;align-items:center;min-height:48px;margin-top:20px;border-radius:999px;background:var(--ink);color:#fff;font-weight:500}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line2)}
+.res{margin-top:16px;background:var(--soft);border-radius:12px;padding:12px 14px;font-size:.9375rem}
+.res div{display:flex;justify-content:space-between}
+.res .t{font-weight:600;border-top:1px solid var(--line2);margin-top:6px;padding-top:6px}
+/* setup progress */
+.prog{height:8px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0 14px}
+.prog i{display:block;height:100%;width:20%;background:var(--ink)}
+.step{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.step .c{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);flex:none;display:grid;place-items:center;font-size:.75rem}
+.step.done .c{background:var(--ink);border-color:var(--ink);color:#fff}
+.step.done span{color:var(--muted);text-decoration:line-through}
+.step.now{font-weight:500}
+.step em{margin-left:auto;font-style:normal;font-size:.8125rem;color:var(--muted)}
+/* offer comparison */
+.oc{background:var(--raise);border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px -28px rgba(0,0,0,.22);padding:24px 26px;overflow-x:auto}
+.och{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.och b{font-size:1.25rem;font-weight:500}
+.avail{text-align:right}
+.avail .big{font-size:1.5rem}
+.avail small{display:block;color:var(--muted);font-size:.8125rem}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-size:.9375rem;min-width:760px}
+th{font-size:.75rem;color:var(--muted);font-weight:500;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line2)}
+th:first-child,th:nth-child(2),td:first-child,td:nth-child(2){text-align:left}
+td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr.best td{background:color-mix(in srgb,var(--ok) 7%,transparent)}
+.rk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:.8125rem}
+tr.best .rk{background:var(--ok);color:#fff}
+.st{font-size:.75rem;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.st.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.plus{color:var(--ok)}.minus{color:var(--crit)}
+.tag{display:inline-block;font-size:.6875rem;padding:2px 8px;border-radius:999px;background:var(--ok);color:#fff;margin-left:8px}
+.ocf{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.ocf .btn{margin:0;padding:0 22px}
+.note{margin-top:14px;font-size:.8125rem;color:var(--muted)}
+/* next step card */
+.ns{background:var(--raise);border:1px solid var(--line);border-radius:16px;padding:18px 22px}
+.ns .k{font-size:.75rem;letter-spacing:.1em;color:var(--muted)}
+.ns .r{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ns .r:last-child{border:0}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.ns .r em{margin-left:auto;font-style:normal;color:var(--muted);font-size:.875rem}
+.pdf{background:#fff;border:1px solid var(--line);box-shadow:0 18px 40px -22px rgba(0,0,0,.3);padding:28px 30px;font-size:.8125rem;aspect-ratio:1/1.414;max-width:460px}
+.pdf h4{margin:18px 0 4px;font-size:1.05rem;font-weight:600}
+.pdf table{min-width:0;font-size:.75rem;margin-top:12px}
+.pdf td,.pdf th{padding:6px 6px}
+.pdf .rec{margin-top:16px;padding:10px 12px;border:1px solid var(--ok);border-radius:8px}
+.pdf .sig{display:flex;gap:30px;margin-top:40px}
+.pdf .sig div{flex:1;border-top:1px solid #333;padding-top:6px;color:var(--muted)}
+@media (max-width:400px){.seg span{padding:8px 10px}.sheet{padding:20px 18px}.pdf{padding:18px 14px;aspect-ratio:auto}.pdf table{font-size:.6875rem}.pdf td,.pdf th{padding:5px 3px}}
+@media (max-width:640px){.wrap{padding:28px 18px 64px}h1{font-size:1.75rem}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>Entwurf: Erfassung und Offertvergleich</h1><span class="cap">Version 30.11.2026 · nur Ansicht, noch nicht in der App</span></div>
+<p class="lead">Grundsatz: Was arkitecton weiss, steht schon drin. Was eine Auswahl ist, wird zum Antippen. Eintippen nur, was niemand wissen kann. Nach dem Speichern folgt immer der nächste Schritt. Alle Firmen und Beträge sind erfunden.</p>
+<nav class="toc"><a href="#projekt">1 Projekt</a><a href="#handwerker">2 Handwerker und Werkvertrag</a><a href="#rechnung">3 Rechnung ohne QR</a><a href="#honorar">4 Honorarrechnung</a><a href="#offerten">5 Offertvergleich</a><a href="#weitere">6 BKP, Ausschreibung, Person</a></nav>
+
+<section id="projekt">
+<span class="eb"><i></i>Erfassung 1</span>
+<h2>Projekt anlegen</h2>
+<p class="why">Nur der Name wird getippt. Den Ort erkennt arkitecton aus dem Namen. Die Bauherrschaft wird einmal pro Projekt eingetragen, nicht aus einer Liste gewählt. Danach zeigt das Projekt seinen Einrichtungsstand statt «Alles erledigt».</p>
+<div class="cmp"><span>Vorher: 6 Klicks · 3 Eingaben</span><span class="n">Nachher: 2 Klicks · 1 Eingabe</span></div>
+<div class="grid">
+<div><p class="cap">Formular</p><div class="sheet"><div class="sh"><b>Neues Projekt</b><span class="x">×</span></div>
+<div class="lab">Projektname</div><div class="inp typed">MFH Zugerstrasse 5, Zug</div>
+<div class="lab">Ort <span class="auto">aus dem Namen erkannt</span></div><div class="val"><span>Zug</span><a>ändern</a></div>
+<div class="more"><span>Weitere Angaben: Bauherrschaft, Beschreibung</span><span>⌄</span></div>
+<div class="btn">Projekt anlegen</div></div></div>
+<div><p class="cap">Danach: Einrichtung mit Fortschritt (nie bei 0)</p><div class="sheet"><div class="sh"><b>MFH Zugerstrasse 5 einrichten</b><span class="x">1 von 5</span></div>
+<div class="prog"><i></i></div>
+<div class="step done"><span class="c">✓</span><span>Projekt angelegt</span></div>
+<div class="step now"><span class="c">2</span><span>Kostenvoranschlag hochladen</span><em>Excel oder CSV</em></div>
+<div class="step"><span class="c">3</span><span>Offerten einholen</span><em>ab CHF 1'000</em></div>
+<div class="step"><span class="c">4</span><span>Werkverträge erfassen</span></div>
+<div class="step"><span class="c">5</span><span>Erste Rechnung</span></div>
+<div class="btn">Kostenvoranschlag hochladen</div></div></div>
+</div>
+</section>
+
+<section id="handwerker">
+<span class="eb"><i></i>Erfassung 2</span>
+<h2>Handwerker und Werkvertrag in einem Schritt</h2>
+<p class="why">Die noch nicht vergebenen BKP-Positionen aus dem Kostenvoranschlag stehen als Karten bereit. Firmen aus dem Büro mit diesem BKP werden vorgeschlagen. Adresse und IBAN übernimmt arkitecton aus der ersten QR-Rechnung, die Firmensuche im Handelsregister ist vorbereitet.</p>
+<div class="cmp"><span>Vorher: 8 Klicks · 5 Eingaben</span><span class="n">Nachher: 3 Klicks · 1 Eingabe</span></div>
+<div class="grid">
+<div><div class="sheet"><div class="sh"><b>Werkvertrag erfassen</b><span class="x">×</span></div>
+<div class="lab">Arbeitsgattung <span class="auto">noch nicht vergeben</span></div>
+<div class="chips"><span class="chip">271 Gipserarbeiten<small>KV CHF 92'000</small></span><span class="chip on">285 Malerarbeiten<small>KV CHF 10'500</small></span><span class="chip">281 Bodenbeläge<small>KV CHF 102'000</small></span><span class="chip add">Andere BKP</span></div>
+<div class="lab">Firma <span class="auto">aus Ihrem Büro, BKP 285</span></div>
+<div class="chips"><span class="chip on">Malerei Brand AG</span><span class="chip">Farbwerk Keller GmbH</span><span class="chip add">＋ Neue Firma</span></div>
+<div class="lab">Werkvertragssumme CHF</div><div class="inp typed">7'907.20</div>
+<div class="lab">Rückbehalt</div><div class="seg"><span class="on">0 %</span><span>5 %</span><span>10 %</span></div>
+<div class="more"><span>Weitere Angaben: Adresse, IBAN, E-Mail, Offerte (PDF)</span><span>⌄</span></div>
+<div class="btn">Werkvertrag speichern</div></div></div>
+<div><p class="cap">Neue Firma: nur der Name, Rest folgt aus der ersten Rechnung</p><div class="sheet"><div class="sh"><b>Neue Firma</b><span class="x">×</span></div>
+<div class="lab">Firmenname</div><div class="inp typed">Atelier Rossi Maler</div>
+<div class="hint">Mit dem Server: Vorschläge aus dem Handelsregister (UID, Adresse) beim Tippen. Ohne Treffer bleibt es beim Namen.</div>
+<div class="hint">Adresse und IBAN fehlen noch: arkitecton übernimmt sie aus der ersten QR-Rechnung dieser Firma und fragt nur nach, wenn sie fehlen.</div>
+<div class="btn">Übernehmen</div></div></div>
+</div>
+</section>
+
+<section id="rechnung">
+<span class="eb"><i></i>Erfassung 3</span>
+<h2>Rechnung ohne QR-Code</h2>
+<p class="why">Handwerker mit Werkvertrag als Karten, die Art ist vorgewählt (die nächste Akontozahlung), Datum und Frist stehen schon da. Getippt wird nur der Betrag.</p>
+<div class="cmp"><span>Vorher: 5 Felder leer</span><span class="n">Nachher: 2 Klicks · 1 Eingabe</span></div>
+<div class="grid"><div><div class="sheet"><div class="sh"><b>Rechnung erfassen</b><span class="x">×</span></div>
+<div class="lab">Handwerker <span class="auto">mit Werkvertrag in diesem Projekt</span></div>
+<div class="chips"><span class="chip">Keller Bau AG<small>BKP 211</small></span><span class="chip on">Fenster Frei AG<small>BKP 221</small></span><span class="chip">Elektro Brunner AG<small>BKP 230</small></span><span class="chip add">Alle</span></div>
+<div class="lab">Art <span class="auto">nächste nach Akonto 1</span></div><div class="seg"><span class="on">Akonto 2</span><span>Schlussrechnung</span><span>Regie</span></div>
+<div class="lab">Betrag CHF</div><div class="inp typed">24'000.00</div>
+<div class="lab">Datum und Frist</div><div class="val"><span>Heute, 30.11.2026 · zahlbar in 30 Tagen</span><a>ändern</a></div>
+<div class="more"><span>Weitere Angaben: Rechnungsnummer, Referenz, PDF</span><span>⌄</span></div>
+<div class="btn">Rechnung erfassen</div></div></div>
+<div><p class="cap">Danach statt Sackgasse</p><div class="ns"><div class="k">NÄCHSTER SCHRITT</div><div class="r"><span class="dot"></span><span>Rechnung Fenster Frei AG prüfen</span><em>jetzt</em></div><div class="r"><span class="dot"></span><span>Nächste Rechnung erfassen</span><em>Scanner oder ohne QR</em></div></div></div></div>
+</section>
+
+<section id="honorar">
+<span class="eb"><i></i>Erfassung 4</span>
+<h2>Honorarrechnung: alles vorausgefüllt</h2>
+<p class="why">Nummer, Datum, Bauherrschaft aus dem Projekt, Bezeichnung und Ansatz aus der letzten Honorarrechnung. Meist genügt ein Klick.</p>
+<div class="cmp"><span>Vorher: 8 Klicks · 3 Eingaben</span><span class="n">Nachher: 2 Klicks · 0 Eingaben</span></div>
+<div class="grid"><div><div class="sheet"><div class="sh"><b>Honorarrechnung 2026-020</b><span class="x">×</span></div>
+<div class="val"><span>An Familie Graf, Rebhalde 5, 8820 Wädenswil</span><a>aus Projekt</a></div>
+<div class="val"><span>Datum heute · zahlbar in 30 Tagen</span><a>ändern</a></div>
+<div class="lab">Position <span class="auto">wie Oktober</span></div>
+<div class="val"><span>Honorar Bauleitung November</span><span>1 × 8'500.00</span></div>
+<div class="res"><div><span>Zwischentotal</span><span>8'500.00</span></div><div><span>MWST 8,1 %</span><span>688.50</span></div><div class="t"><span>Total CHF</span><span>9'188.50</span></div></div>
+<div class="more"><span>Position ändern oder hinzufügen</span><span>⌄</span></div>
+<div class="btn">Erstellen (PDF mit QR-Einzahlungsschein)</div></div></div></div>
+</section>
+
+<section id="offerten">
+<span class="eb"><i></i>Neu</span>
+<h2>Offertvergleich für die Bauherrschaft (Devisieren)</h2>
+<p class="why">Pro BKP-Position werden 3 bis 5 Firmen angefragt. arkitecton rechnet Rabatt, Skonto und MWST mit Rundung auf 5 Rappen, sortiert nach Netto und zeigt die Differenz zum verfügbaren Betrag (KV plus Nachträge). Es gibt keine Formeln, die eine Zeile vergessen können. Empfehlen erstellt das PDF für die Bauherrschaft, der Zuschlag den Werkvertrag.</p>
+<div class="cmp"><span>Heute: ein Excel-Blatt pro BKP, Formeln von Hand</span><span class="n">Nachher: Betrag und Rabatt eintippen, Rest rechnet arkitecton</span></div>
+<div class="oc">
+<div class="och"><div><span class="eb"><i></i>Budget · Offertvergleich</span><br><b>285 Malerarbeiten</b><div class="hint">3 von 3 Offerten erhalten · angefragt am 06.10.2026</div></div>
+<div class="avail"><span class="big">CHF 10'500</span><small>verfügbar: KV 10'000 + Nachtrag Mieterwunsch 500</small></div></div>
+<table><thead><tr><th>Rang</th><th>Firma</th><th>Offerte</th><th>Rabatt</th><th>Skonto</th><th>MWST 8,1 %</th><th>Netto</th><th>zur günstigsten</th><th>zum Verfügbaren</th></tr></thead><tbody>
+<tr class="best"><td><span class="rk">1</span></td><td>Malerei Brand AG <span class="tag">empfohlen</span><br><span class="st ok">Offerte 14.10. · Abgebot</span></td><td>7'464.00</td><td>2 % · 149.30</td><td>0 %</td><td>592.50</td><td><b>7'907.20</b></td><td>günstigste</td><td class="plus">+ 2'592.80</td></tr>
+<tr><td><span class="rk">2</span></td><td>Farbwerk Keller GmbH<br><span class="st ok">Offerte 24.10. · Abgebot</span></td><td>7'546.00</td><td>0 %</td><td>0 %</td><td>611.25</td><td>8'157.25</td><td>+ 3,2 %</td><td class="plus">+ 2'342.75</td></tr>
+<tr><td><span class="rk">3</span></td><td>Atelier Rossi Maler<br><span class="st ok">Offerte 17.10.</span></td><td>11'578.00</td><td>2 % · 231.55</td><td>2 % · 226.95</td><td>900.70</td><td>12'020.20</td><td>+ 52,0 %</td><td class="minus">− 1'520.20</td></tr>
+</tbody></table>
+<div class="ocf"><span class="btn">Vergleich für die Bauherrschaft (PDF)</span><span class="btn sec">＋ Firma anfragen</span><span class="btn sec">Zuschlag erfassen</span></div>
+<p class="note">Zuschlag: Die Bauherrschaft entscheidet, ein Klick auf «Zuschlag erfassen» legt den Werkvertrag mit CHF 7'907.20 an; die anderen Firmen stehen auf «nicht berücksichtigt».</p>
+</div>
+<div class="grid" style="margin-top:28px">
+<div><p class="cap">Offerte eintragen: Betrag tippen, Rest antippen</p><div class="sheet"><div class="sh"><b>Offerte · Atelier Rossi Maler</b><span class="x">×</span></div>
+<div class="lab">Offertbetrag CHF (ohne MWST)</div><div class="inp typed">11'578.00</div>
+<div class="lab">Rabatt</div><div class="seg"><span>0 %</span><span class="on">2 %</span><span>3 %</span><span>5 %</span><span>…</span></div>
+<div class="lab">Skonto</div><div class="seg"><span>0 %</span><span class="on">2 %</span><span>…</span></div>
+<div class="res"><div><span>Rabatt 2 %</span><span>− 231.55</span></div><div><span>Skonto 2 %</span><span>− 226.95</span></div><div><span>MWST 8,1 %</span><span>900.70</span></div><div class="t"><span>Netto CHF</span><span>12'020.20</span></div></div>
+<div class="more"><span>Weitere Angaben: Offerte als PDF, Leistungszeilen, Bemerkung</span><span>⌄</span></div>
+<div class="btn">Offerte speichern</div></div></div>
+<div><p class="cap">PDF für die Bauherrschaft</p><div class="pdf"><b>Beispiel Architekten GmbH</b><br>Zugerstrasse 18 · 8820 Wädenswil
+<h4>Offertvergleich BKP 285 Malerarbeiten</h4><span>MFH Seestrasse 12 · Stand 30.11.2026 · verfügbar CHF 10'500</span>
+<table><thead><tr><th>Firma</th><th>Offerte</th><th>Rabatt/Skonto</th><th>Netto inkl. MWST</th></tr></thead><tbody><tr><td>Malerei Brand AG</td><td>7'464.00</td><td>− 149.30</td><td><b>7'907.20</b></td></tr><tr><td>Farbwerk Keller GmbH</td><td>7'546.00</td><td>0.00</td><td>8'157.25</td></tr><tr><td>Atelier Rossi Maler</td><td>11'578.00</td><td>− 458.50</td><td>12'020.20</td></tr></tbody></table>
+<div class="rec"><b>Empfehlung zur Vergabe:</b> Malerei Brand AG, CHF 7'907.20 inkl. MWST. Günstigste Offerte, Reserve zum Budget CHF 2'592.80.</div>
+<div class="sig"><div>Architekt, Datum</div><div>Bauherrschaft: Zuschlag erteilt</div></div></div></div>
+</div>
+<div class="grid" style="margin-top:28px"><div><p class="cap">Ab CHF 1'000 als nächster Schritt (Schwelle im Büroprofil einstellbar)</p><div class="ns"><div class="k">NÄCHSTER SCHRITT</div><div class="r"><span class="dot"></span><span>281 Bodenbeläge: Offerten einholen</span><em>KV CHF 102'000</em></div><div class="r"><span class="dot"></span><span>285 Malerarbeiten: Vergleich an die Bauherrschaft</span><em>3 von 3 Offerten</em></div></div></div></div>
+</section>
+
+<section id="weitere">
+<span class="eb"><i></i>Erfassung 5 bis 7</span>
+<h2>BKP-Position, Ausschreibung, Person</h2>
+<div class="grid">
+<div><div class="sheet"><div class="sh"><b>BKP-Position</b><span class="x">×</span></div><div class="lab">BKP suchen</div><div class="inp typed">mal</div>
+<div class="chips" style="margin-top:10px"><span class="chip on">285 Malerarbeiten</span><span class="chip">285.1 Innere Malerarbeiten</span><span class="chip">227 Äussere Oberflächenbehandlung</span></div>
+<div class="lab">Kostenvoranschlag CHF</div><div class="inp typed">10'000</div><div class="btn">Position erfassen</div></div></div>
+<div><div class="sheet"><div class="sh"><b>Ausschreibung</b><span class="x">×</span></div><div class="lab">Link von simap.ch</div><div class="inp typed">simap.ch/project/12345</div>
+<div class="hint">Titel, Auftraggeber, Verfahren und Fristen füllen sich aus dem Link. Mit dem Server automatisch; bis dahin trägt man Titel und Eingabefrist selbst ein.</div><div class="btn">Ausschreibung erfassen</div></div></div>
+<div><div class="sheet"><div class="sh"><b>Person im Team</b><span class="x">×</span></div><div class="lab">Name</div><div class="inp typed">Lea Hofmann</div>
+<div class="lab">Rolle</div><div class="chips"><span class="chip on">Architekt</span><span class="chip">Projektleiter</span><span class="chip">Bauleiter</span><span class="chip">Zeichner</span></div>
+<div class="more"><span>Weitere Angaben: Ausbildung, Berufsjahre, Unterschrift</span><span>⌄</span></div><div class="btn">Person erfassen</div></div></div>
+</div>
+</section>
+</div>
+</body>
+</html>

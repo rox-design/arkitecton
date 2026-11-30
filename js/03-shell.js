@@ -68,7 +68,7 @@ const pNav=()=>{if(!pInProj())return "";const p=P();
 /* in a project the page header disappears (the tab names the page, actions sit in «···» next to the project name);
    only the invoice switch stays, as content of that page. A contractor's own page keeps its header. */
 /* the grey bar that marks a draft, with the way back to the normal app */
-const DRAFTS=()=>({erfassung:L("Erfassung: vorausgefüllt, antippen statt tippen, Offertvergleich für die Bauherrschaft","Entry: prefilled, tap instead of type, offer comparison for the client"),kopf:L("Projektkopf: Name als Umschalter, Aktion mit Text daneben, Kacheln neben dem Namen","Project head: name as switcher, labelled action beside it, tiles beside the name"),
+const DRAFTS=()=>({kopf:L("Projektkopf: Name als Umschalter, Aktion mit Text daneben, Kacheln neben dem Namen","Project head: name as switcher, labelled action beside it, tiles beside the name"),
   "kopf-leiste":L("Projektkopf wie «kopf», dazu die Projekte in der Leiste links","Project head like «kopf», plus the projects in the bar on the left")});
 /* draft «kopf» and «kopf-leiste»: the project head is where the eye is, the switch between projects is visible */
 const KOPF=DRAFT==="kopf"||DRAFT==="kopf-leiste",LEISTE=DRAFT==="kopf-leiste";

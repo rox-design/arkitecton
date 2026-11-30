@@ -1,4 +1,4 @@
-/* arkitecton · Offertvergleich (Devisieren) und vereinfachte Erfassung. Entwurf «erfassung» (?entwurf=erfassung).
+/* arkitecton · Offertvergleich (Devisieren) und vereinfachte Erfassung. Aus dem Entwurf «erfassung», übernommen am 30.11.2026.
    Offertvergleich: pro BKP-Position mehrere Firmen anfragen, Offerten hochladen oder eintragen, arkitecton rechnet
    Rabatt, Skonto, MWST (gerundet auf 5 Rappen) und reiht sie; PDF für die Bauherrschaft, Zuspruch legt den Werkvertrag an,
    Zusage und Absage per E-Mail. Daten: D.quotes, bereit für die Synchronisierung über den Server. */
@@ -38,7 +38,8 @@ function quoteTasks(){if(!ERF||!P())return [];const out=[];
   budgetRows().forEach(r=>{const b=r.b,q=QOF(D.pid,b.bkp);
     if(q){const s=qState(q);if(s.k!=="done")out.push({act:"q-open",ex:`data-id="${q.id}"`,c:s.c==="n"?"n":"warn",title:esc("BKP "+b.bkp+" "+tx(b)),meta:esc(s.t),label:""});return;}
     if(r.none&&qWorkBkp(b.bkp)&&r.kv>=qQMIN())out.push({act:"q-new",ex:`data-id="${esc(b.bkp)}"`,c:"warn",title:esc("BKP "+b.bkp+" "+tx(b)),meta:L("Offerten einholen","Ask for offers"),label:"KV "+chf(r.kv,false)});});
-  return out;}
+  /* running comparisons first: they wait on the architect, new ones can wait */
+  return out.filter(t=>t.act==="q-open").concat(out.filter(t=>t.act!=="q-open"));}
 
 /* ---------- the comparison sheet ---------- */
 function quoteHTML(){

@@ -7,8 +7,7 @@ async def main():
     b=await p.chromium.launch()
     ctx,pg,errs=await start(b,width=1440)
     # without the draft: nothing of the comparison shows up
-    ok('Ohne Entwurf keine Offerten-Punkte',await pg.evaluate("go('uebersicht'),!document.querySelector('[data-act=q-open]')"))
-    await pg.goto(URL+'?raum=e2e&entwurf=erfassung#uebersicht');await pg.wait_for_timeout(1500)
+    await pg.goto(URL+'?raum=e2e#uebersicht');await pg.wait_for_timeout(1500)
     ok('Beispieldaten haben zwei Offertvergleiche',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length).join()")=='421:3,112:4')
     # calculation as in the office's Excel: discount, then cash discount on the rest, VAT 8.1 %, each to 5 Rappen
     c=await pg.evaluate("qCalc({amount:33850,rabatt:2,skonto:2})")
@@ -57,7 +56,7 @@ async def main():
     await ctx.close()
     for w in (390,320):
       ctx,pg,errs=await start(b,mobile=True,width=w)
-      await pg.goto(URL+'?raum=e2e&entwurf=erfassung#uebersicht');await pg.wait_for_timeout(1500)
+      await pg.goto(URL+'?raum=e2e#uebersicht');await pg.wait_for_timeout(1500)
       for js,name in (("S.quote=QUOTES()[0].id;renderOverlay()",'Vergleich'),("(()=>{const q=QUOTES()[0];S.quote=q.id;openForm('q-offer',q.id,q.firms[0].id)})()",'Offerte'),("openForm('e-wkv')",'Werkvertrag'),("openForm('project')",'Neues Projekt')):
         await pg.evaluate("closeAll()");await pg.evaluate(js);await pg.wait_for_timeout(300)
         ok(f'{w}px: {name} ohne seitliches Überlaufen',await pg.evaluate("![...document.querySelectorAll('#overlay *')].some(e=>e.getBoundingClientRect().right>innerWidth+1)"))

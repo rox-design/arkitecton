@@ -1584,3 +1584,4 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .mfoot .mvia{margin-right:auto;color:var(--muted);font-size:.875rem}
 @media (max-width:480px){.mfoot .mvia{flex-basis:100%}.mfoot{flex-wrap:wrap}.mfoot .btn{flex:1 1 104px;padding:0 10px}.qfoot{flex-direction:column-reverse}.qfoot .btn{width:100%}}
 .matt .btn{flex:none;white-space:nowrap}
+@media (max-width:360px){.seg button{padding:7px 10px}}

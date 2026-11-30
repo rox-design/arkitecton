@@ -54,7 +54,8 @@ document.addEventListener("click",e=>{
     case "pk":{const box=el.closest(".pks"),inp=document.getElementById(el.dataset.for);if(!box||!inp)break;
       if(el.dataset.m){const on=el.getAttribute("aria-checked")!=="true";el.setAttribute("aria-checked",on);el.classList.toggle("on",on);inp.value=[...box.querySelectorAll(".pk.on")].map(b=>b.dataset.v).join(",");}
       else{box.querySelectorAll(".pk").forEach(b=>{const on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});inp.value=el.dataset.v;}
-      if(el.dataset.for==="fKid"){const n=document.getElementById("fNewName");if(n){n.closest(".f").hidden=el.dataset.v!=="new";if(el.dataset.v==="new")n.focus();}}
+      document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=e.dataset.when!==inp.id+"="+inp.value;});
+      if(el.dataset.for==="fKid"&&el.dataset.v==="new"){const n=document.getElementById("fNewName");if(n)n.focus();}
       if(/^fQ[RS]$/.test(el.dataset.for))qCalcUpdate();return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}

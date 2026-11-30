@@ -39,47 +39,48 @@ function quoteTasks(){if(!ERF||!P())return [];const out=[];
 
 /* ---------- the comparison sheet ---------- */
 function quoteHTML(){
-  const q=QT(S.quote);if(!q)return "";const av=qAvail(q),rk=qRanked(q),best=rk.find(x=>x.tot!=null),st=qState(q);
-  const pct=v=>(v>0?"+ ":"")+nf1(v)+" %";
-  const rows=rk.map((x,i)=>{const f=x.f,k=K(f.k)||{},has=x.tot!=null,isRec=q.rec===f.id,isAw=q.award===f.id,diff=has?r2(av-x.tot):null;
-    const stTxt=f.status==="absage"?L("abgesagt","declined"):has?L("Offerte ","Offer ")+(f.date?fdate(f.date):""):L("angefragt ","asked ")+(f.asked?fdate(f.asked):"");
-    return `<div class="qr${isRec?" rec":""}${f.status==="absage"?" off":""}" role="row">
-      <span class="qrk" role="cell">${has?i+1:"·"}</span>
-      <button type="button" class="qfn" role="cell" data-act="q-offer" data-id="${q.id}" data-c="${f.id}"><b>${esc(qFirmName(f))}</b>${isAw?`<span class="qtag aw">${L("Zuspruch","Awarded")}</span>`:isRec?`<span class="qtag">${L("empfohlen","recommended")}</span>`:""}<small>${esc(stTxt)}${k.staff?" · "+k.staff+" "+L("Mitarbeiter","staff"):""}${f.doc?" · PDF":""}</small></button>
-      <span class="qn" role="cell" data-l="${L("Offerte","Offer")}">${has?nf2.format(x.a):"–"}</span>
-      <span class="qn" role="cell" data-l="${L("Rabatt","Discount")}">${has?(+f.rabatt||0)+" %"+(x.rab?" · "+nf2.format(x.rab):""):"–"}</span>
-      <span class="qn" role="cell" data-l="${L("Skonto","Cash disc.")}">${has?(+f.skonto||0)+" %"+(x.sko?" · "+nf2.format(x.sko):""):"–"}</span>
-      <span class="qn" role="cell" data-l="MWST">${has?nf2.format(x.mw):"–"}</span>
-      <span class="qn qt" role="cell" data-l="Netto">${has?nf2.format(x.tot):"–"}</span>
-      <span class="qn" role="cell" data-l="${L("zur günstigsten","vs. cheapest")}">${has?(best&&x.f===best.f?L("günstigste","cheapest"):pct((x.tot/best.tot-1)*100)):"–"}</span>
-      <span class="qn ${diff==null?"":diff>=0?"l-ok":"l-crit"}" role="cell" data-l="${L("zum Budget","vs. budget")}">${diff==null?"–":(diff>=0?"+ ":"− ")+nf2.format(Math.abs(diff))}</span>
-      <span class="qa" role="cell">${has&&!q.award&&f.status!=="absage"?`<button type="button" class="btn sm${isRec?" primary":""}" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}">${isRec?L("Empfohlen","Recommended"):L("Empfehlen","Recommend")}</button>`:!has&&f.status!=="absage"?`<label class="btn sm">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`:""}</span></div>`;}).join("");
-  /* the one main action, following the state (paved path) */
-  const main={ask:`<button type="button" class="btn primary" data-act="q-ask" data-id="${q.id}">${L("Firmen anfragen","Ask firms")}</button>`,
-    wait:`<button type="button" class="btn primary" data-act="q-ask" data-id="${q.id}">${L("Weitere Firma anfragen","Ask another firm")}</button>`,
-    rec:`<span class="hint">${L("Firma mit «Empfehlen» wählen, dann geht der Vergleich an die Bauherrschaft.","Pick a firm with «Recommend», then the comparison goes to the client.")}</span>`,
-    send:`<button type="button" class="btn primary" data-act="q-send" data-id="${q.id}">${L("Vergleich an die Bauherrschaft (PDF und E-Mail)","Comparison to the client (PDF and email)")}</button>`,
-    award:`<button type="button" class="btn primary" data-act="q-award" data-id="${q.id}">${L("Zuspruch eintragen","Record the award")}</button>`,
-    inform:`<button type="button" class="btn primary" data-act="q-inform" data-id="${q.id}">${L("Firmen informieren","Inform the firms")}</button>`,
-    done:q.w?`<button type="button" class="btn primary" data-act="q-contract" data-id="${q.id}">${L("Werkvertrag öffnen","Open contract")}</button>`:""}[st.k];
-  const side=st.k==="send"||st.k==="award"||st.k==="inform"||st.k==="done"?`<button type="button" class="btn" data-act="q-pdf" data-id="${q.id}">${L("PDF","PDF")}</button>`:"";
-  const b=qBudget(q)||{},avTxt=b.kvr!=null&&b.kvr!==""?L(`KV revidiert, ursprünglich CHF ${nf0.format(b.kv||0)}`,`revised estimate, originally CHF ${nf0.format(b.kv||0)}`):L("Kostenvoranschlag","cost estimate");
+  const q=QT(S.quote);if(!q)return "";const av=qAvail(q),rk=qRanked(q),best=rk.find(x=>x.tot!=null),st=qState(q),open=!q.award;
+  /* one card per firm: name and facts left, the one number that decides (total incl. VAT) right; details live in the offer itself */
+  const rows=rk.map((x,i)=>{const f=x.f,k=K(f.k)||{},has=x.tot!=null,off=f.status==="absage",isRec=q.rec===f.id,isAw=q.award===f.id,pick=has&&open&&!off;
+    const meta=[k.staff?k.staff+" "+L("Mitarbeiter","staff"):"",off?L("abgesagt","declined"):has?L("Offerte vom ","offer of ")+(f.date?fdate(f.date):""):L("angefragt am ","asked on ")+(f.asked?fdate(f.asked):"")].filter(Boolean).join(" · ");
+    const cmp=!has?"":best&&x.f===best.f?L("günstigste","cheapest"):"+ "+nf1((x.tot/best.tot-1)*100)+" %";
+    const tag=isAw?`<span class="qtag aw">${L("Zuspruch","Awarded")}</span>`:isRec?`<span class="qtag">${L("Empfehlung","Recommended")}</span>`:"";
+    const main=`<span class="qrk" aria-hidden="true">${has&&!off?i+1:""}</span><span class="qm"><span class="qnm">${esc(qFirmName(f))}${tag}</span><small>${esc(meta)}</small></span>`
+      +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b><small>${esc(cmp)}</small></span>`:"");
+    const body=pick?`<button type="button" class="qpick" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}">${main}</button>`:`<div class="qpick">${main}</div>`;
+    const act=!has&&!off&&open?`<label class="btn sm qup">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`:"";
+    return `<li class="qc${isRec||isAw?" on":""}${off?" off":""}">${body}${act}<button type="button" class="ib qmore" data-act="q-offer" data-id="${q.id}" data-c="${f.id}" aria-label="${esc(L("Offerte von ","Offer of ")+qFirmName(f))}">${ico("more")}</button></li>`;}).join("");
+  const recF=QFIRM(q,q.rec),bestF=best&&best.f,amt=f=>{const t=qCalc(f).tot;return " · CHF "+nf2.format(t);};
+  /* the one main action, always at the bottom, saying what it does */
+  const main={ask:[`q-ask`,L("Firmen anfragen","Ask firms")],
+    wait:[`q-ask`,L("Weitere Firma anfragen","Ask another firm")],
+    rec:bestF?[`q-rec" data-c="${bestF.id}`,esc(qFirmName(bestF))+L(" empfehlen"," recommend")+amt(bestF)]:null,
+    send:[`q-send`,L("Vergleich an die Bauherrschaft senden","Send comparison to the client")],
+    award:[`q-award`,L("Zuspruch eintragen","Record the award")],
+    inform:[`q-inform`,L("Firmen informieren","Inform the firms")],
+    done:q.w?[`q-contract`,L("Werkvertrag öffnen","Open contract")]:null}[st.k];
+  const pdf=["send","award","inform","done"].includes(st.k)?`<button type="button" class="btn" data-act="q-pdf" data-id="${q.id}">PDF</button>`:"";
+  const b=qBudget(q)||{},bud=b.kvr!=null&&b.kvr!==""?L("KV revidiert","revised estimate"):L("Kostenvoranschlag","cost estimate"),diff=best?r2(av-best.tot):null;
   return `<div class="scrim" data-act="close"></div><div class="sheet wide qsheet" role="dialog" aria-modal="true" aria-labelledby="qT">
-    <div class="ohead"><div><h2 id="qT" style="font-size:1.125rem;font-weight:500">${L("Offertvergleich","Offer comparison")} · ${esc(qName(q))}</h2><div class="sub">${dot(st.c==="ok"?"ok":st.c==="n"?"n":"warn")} ${esc(st.t)}</div></div><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
-    <div class="obody"><div class="qav"><span>${L("Verfügbar","Available")}</span><b>${chf(av)}</b><small>${esc(avTxt)}${q.sentBH?" · "+L("an Bauherrschaft am ","sent to client on ")+fdate(q.sentBH):""}</small></div>
-      ${q.firms.length?`<div class="qtab" role="table"><div class="qr qh" role="row"><span role="columnheader">${L("Rang","Rank")}</span><span role="columnheader">${L("Firma","Firm")}</span><span role="columnheader">${L("Offerte","Offer")}</span><span role="columnheader">${L("Rabatt","Discount")}</span><span role="columnheader">${L("Skonto","Cash disc.")}</span><span role="columnheader">MWST</span><span role="columnheader">Netto</span><span role="columnheader">${L("zur günstigsten","vs. cheapest")}</span><span role="columnheader">${L("zum Budget","vs. budget")}</span><span></span></div>${rows}</div>`
-      :`<div class="empty"><span>${L("Noch keine Firma angefragt. Üblich sind 3 bis 5 Offerten; die Firmen aus Ihrem Büro mit dieser Arbeitsgattung stehen zur Auswahl.","No firm asked yet. 3 to 5 offers are usual; the firms in your office with this trade are suggested.")}</span></div>`}
-      ${q.firms.length&&!q.award?`<button type="button" class="ghost qadd" data-act="q-ask" data-id="${q.id}">${L("＋ Firma anfragen","＋ Ask a firm")}</button>`:""}
-      <p class="hint">${L("Netto inkl. MWST, Rabatt und Skonto auf 5 Rappen gerundet. Eine Zeile antippen, um die Offerte einzutragen oder zu ändern.","Net incl. VAT, discount and cash discount rounded to 5 Rappen. Tap a row to enter or change the offer.")}</p></div>
-    <div class="ofoot">${side}${main||""}</div></div>`;}
+    <div class="ohead"><div><h2 id="qT">${L("Offertvergleich","Offer comparison")}</h2><div class="sub">${esc(qName(q))}</div></div><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
+    <div class="obody">
+      <div class="qstate">${dot(st.c==="ok"?"ok":st.c==="n"?"n":"warn")}<span>${esc(st.t)}</span></div>
+      <div class="qkpi"><div><span>${esc(bud)}</span><b>${chf(av,false)}</b></div>${best?`<div><span>${L("Günstigste","Cheapest")}</span><b>${chf(best.tot,false)}</b><small class="${diff>=0?"l-ok":"l-crit"}">${diff>=0?L(`${nf0.format(diff)} unter Budget`,`${nf0.format(diff)} under budget`):L(`${nf0.format(-diff)} über Budget`,`${nf0.format(-diff)} over budget`)}</small></div>`:""}</div>
+      ${q.firms.length?`<div class="qhead"><span>${L("Firma","Firm")}</span><span>${L("Total inkl. MWST","Total incl. VAT")}</span></div><ol class="qlist">${rows}</ol>`
+      :`<div class="empty"><span>${L("Noch keine Firma angefragt. Üblich sind 3 bis 5 Offerten.","No firm asked yet. 3 to 5 offers are usual.")}</span></div>`}
+      ${q.firms.length&&open?`<button type="button" class="ghost qadd" data-act="q-ask" data-id="${q.id}">${L("＋ Firma anfragen","＋ Ask a firm")}</button>`:""}
+      ${st.k==="rec"?`<p class="hint">${L("Eine andere Firma antippen, um sie zu empfehlen.","Tap another firm to recommend it.")}</p>`:""}
+    </div>
+    <div class="ofoot qfoot">${pdf}${main?`<button type="button" class="btn primary" data-act="${main[0]}" data-id="${q.id}">${main[1]}</button>`:""}</div></div>`;}
 
 /* ---------- forms of the comparison, the combined contract form and the simpler entries ---------- */
-const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
+const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
 const pkLab=(t,auto)=>`<span class="l">${t}${auto?` <span class="auto">${auto}</span>`:""}</span>`;
 const more=(t,body,open)=>`<details class="fmore wide"${open?" open":""}><summary>${t}</summary><div class="fields">${body}</div></details>`;
 /* firms from the office, those that already did this trade first */
 function firmsFor(bkp,except){const did=new Set(D.contracts.filter(w=>String(w.bkp).slice(0,2)===String(bkp).slice(0,2)).map(w=>w.k));
   return D.contractors.filter(k=>!(except||[]).includes(k.id)).sort((a,b)=>(did.has(b.id)?1:0)-(did.has(a.id)?1:0)||a.name.localeCompare(b.name));}
+const fctx=t=>`<p class="fctx wide">${t}</p>`;
 function erfFormDef(F){
   const p=P();
   if(F.f==="project"&&!F.id){return {title:L("Neues Projekt","New project"),save:L("Projekt anlegen","Create project"),
@@ -91,47 +92,47 @@ function erfFormDef(F){
     return {title:L("Rechnung erfassen","Add invoice"),save:L("Rechnung erfassen","Add invoice"),
       body:`<div class="f wide">${pkLab(L("Handwerker","Contractor"),L("mit Werkvertrag in diesem Projekt","with a contract in this project"))}${pks("fK",ws.map(w=>[w.k,esc((K(w.k)||{}).name||""),"BKP "+esc(w.bkp)]),sel)}</div>`
         +`<div class="f wide">${pkLab(L("Art","Type"),L(`nächste: Akonto ${n}`,`next: progress ${n}`))}${pks("fType",[["akonto","Akonto "+n],["schluss",L("Schlussrechnung","Final invoice")],["regie",L("Regie","Time & materials")]],"akonto")}</div>`
-        +fld("fAmt",L("Betrag CHF","Amount CHF"),"",{mode:"decimal",req:true,wide:true})
-        +`<div class="f wide fsum"><span>${L("Heute, ","Today, ")+fdate(iso(TODAY))} · ${L("zahlbar in ","payable in ")+SET().term+L(" Tagen"," days")}</span></div>`
-        +more(L("Weitere Angaben: Datum, Frist, Rechnungsnummer, Referenz","More: date, due date, number, reference"),fld("fDate",L("Datum","Date"),iso(TODAY),{type:"date"})+fld("fDue",L("Fällig am","Due"),addDays(iso(TODAY),SET().term),{type:"date"})+fld("fNo",L("Rechnungsnummer","Invoice number"),"")+fld("fRef",L("Referenz","Reference"),"",{wide:true}))};}
+        +fld("fAmt",L("Betrag CHF","Amount CHF"),"",{mode:"decimal",req:true,wide:true,ph:"0.00"})
+        
+        +more(L(`Datum heute, fällig in ${SET().term} Tagen · Nummer, Referenz`,`Dated today, due in ${SET().term} days · number, reference`),fld("fDate",L("Datum","Date"),iso(TODAY),{type:"date"})+fld("fDue",L("Fällig am","Due"),addDays(iso(TODAY),SET().term),{type:"date"})+fld("fNo",L("Rechnungsnummer","Invoice number"),"")+fld("fRef",L("Referenz","Reference"),"",{wide:true}))};}
   if(F.f==="e-wkv"){const rows=budgetRows().filter(r=>r.none),pre=F.id||((rows.find(r=>r.kv>0)||rows[0]||{}).b||{}).bkp||"";
     const fs=firmsFor(pre).slice(0,6),k0=F.k||"";
     return {title:L("Werkvertrag erfassen","Add contract"),save:L("Werkvertrag speichern","Save contract"),
       body:`<div class="f wide">${pkLab(L("Arbeitsgattung","Trade"),rows.length?L("noch nicht vergeben","not awarded yet"):"")}${rows.length?pks("fBkp",rows.slice(0,8).map(r=>[r.b.bkp,esc(r.b.bkp+" "+tx(r.b)),r.kv?"KV "+chf(r.kv,false):""]),pre):`<input type="hidden" id="fBkp" value="">`}</div>`
         +`<div class="f wide">${pkLab(L("Firma","Firm"),L("aus Ihrem Büro","from your office"))}${pks("fKid",fs.map(k=>[k.id,esc(k.name),k.staff?k.staff+" "+L("Mitarbeiter","staff"):""]).concat([["new",L("＋ Neue Firma","＋ New firm")]]),k0||(fs[0]?"":"new"))}</div>`
-        +fld("fNewName",L("Name der neuen Firma","Name of the new firm"),"",{wide:true,hint:L("Adresse und IBAN übernimmt arkitecton aus der ersten QR-Rechnung dieser Firma.","arkitecton takes address and IBAN from this firm's first QR bill.")})
+        +`<div class="wide fwhen" data-when="fKid=new"${(k0||(fs[0]?"":"new"))==="new"?"":" hidden"}>`+fld("fNewName",L("Name der neuen Firma","Name of the new firm"),"",{wide:true,hint:L("Adresse und IBAN übernimmt arkitecton aus der ersten QR-Rechnung dieser Firma.","arkitecton takes address and IBAN from this firm's first QR bill.")})+`</div>`
         +fld("fSum",L("Werkvertragssumme CHF","Contract sum CHF"),F.sum||"",{mode:"decimal",req:true,wide:true})
-        +`<div class="f wide">${pkLab(L("Rückbehalt","Retention"))}${pks("fRet",[["0","0 %"],["5","5 %"],["10","10 %"]],String(SET().ret||0))}</div>`
+        +`<div class="f wide">${pkLab(L("Rückbehalt","Retention"))}${pks("fRet",[["0","0 %"],["5","5 %"],["10","10 %"]],String(SET().ret||0),{sm:true})}</div>`
         +more(L("Weitere Angaben: andere BKP, Adresse, IBAN, E-Mail, Mitarbeiter","More: other BKP, address, IBAN, email, staff"),`<div class="f wide"><label for="fBkpO">${L("Andere BKP-Position","Other BKP item")}</label><select id="fBkpO"><option value="">${L("wie oben gewählt","as chosen above")}</option>${bkpOptions("")}</select></div>`+fld("fStreet",L("Strasse","Street"),"",{wide:true})+fld("fZip",L("PLZ","ZIP"),"",{mode:"numeric"})+fld("fCity",L("Ort","City"),"")+fld("fIban","IBAN","",{wide:true})+fld("fEmail",L("E-Mail","Email"),"",{type:"email"})+fld("fStaff",L("Anzahl Mitarbeiter","Number of staff"),"",{mode:"numeric"}))};}
   if(F.f==="q-ask"){const q=QT(F.id);if(!q)return null;const fs=firmsFor(q.bkp,q.firms.map(f=>f.k)).slice(0,10);
-    return {title:L("Firmen anfragen · ","Ask firms · ")+qName(q),save:L("Anfragen","Ask"),
-      body:`<div class="f wide">${pkLab(L("Firmen","Firms"),L("aus Ihrem Büro, mehrere wählbar","from your office, several possible"))}${fs.length?pks("fQK",fs.map(k=>[k.id,esc(k.name),k.staff?k.staff+" "+L("Mitarbeiter","staff"):""]),[],{multi:true}):`<input type="hidden" id="fQK" value="">`}</div>`
+    return {title:L("Firmen anfragen","Ask firms"),save:L("Anfragen","Ask"),
+      body:fctx(esc(qName(q)))+`<div class="f wide">${pkLab(L("Firmen","Firms"),L("aus Ihrem Büro, mehrere wählbar","from your office, several possible"))}${fs.length?pks("fQK",fs.map(k=>[k.id,esc(k.name),k.staff?k.staff+" "+L("Mitarbeiter","staff"):""]),[],{multi:true}):`<input type="hidden" id="fQK" value="">`}</div>`
         +fld("fQNew",L("Neue Firma (Name)","New firm (name)"),"",{wide:true,hint:L("Üblich sind 3 bis 5 Offerten. Die Firmen erscheinen als «angefragt»; ihre Offerten laden Sie hoch, sobald sie da sind.","3 to 5 offers are usual. The firms show as «asked»; upload their offers once they arrive.")})};}
   if(F.f==="q-offer"){const q=QT(F.id),f=QFIRM(q,F.w);if(!f)return null;const k=K(f.k)||{},dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{},src=dr.found||{};
     const v=(key,def)=>dr[key]!=null?dr[key]:f[key]!=null?f[key]:def,tag=key=>src[key]?` <span class="auto">${L("erkannt","recognised")}</span>`:dr.read&&key==="amount"?` <span class="auto warn">${L("bitte prüfen","please check")}</span>`:"";
     const rab=v("rabatt",0),sko=v("skonto",0);
     return {title:L("Offerte · ","Offer · ")+qFirmName(f),save:L("Offerte speichern","Save offer"),
-      body:(dr.read?`<div class="notice wide"><span class="ic ${dr.ok?"ok":"warn"}" aria-hidden="true">${dr.ok?"✓":"!"}</span><span>${esc(dr.read)}</span></div>`:"")
+      body:fctx(esc(qName(q))+" · "+L("Budget ","budget ")+chf(qAvail(q),false))+(dr.read?`<div class="notice wide"><span class="ic ${dr.ok?"ok":"warn"}" aria-hidden="true">${dr.ok?"✓":"!"}</span><span>${esc(dr.read)}</span></div>`:"")
         +(f.doc||dr.doc?"":`<div class="f wide"><label class="btn">${L("Offerte hochladen: PDF, Excel oder Foto","Upload offer: PDF, Excel or photo")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label></div>`)
         +`<div class="f wide"><label for="fQA">${L("Offertbetrag CHF, ohne MWST","Offer amount CHF, excl. VAT")}${tag("amount")}</label><input id="fQA" inputmode="decimal" autocomplete="off" value="${v("amount","")===""?"":nf2.format(v("amount",""))}" data-q="1"></div>`
-        +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pks("fQR",[["0","0 %"],["2","2 %"],["3","3 %"],["5","5 %"],["7","7 %"]],String(rab))}</div>`
-        +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pks("fQS",[["0","0 %"],["2","2 %"],["3","3 %"]],String(sko))}</div>`
+        +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pks("fQR",[["0","0 %"],["2","2 %"],["3","3 %"],["5","5 %"],["7","7 %"]],String(rab),{sm:true})}</div>`
+        +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pks("fQS",[["0","0 %"],["2","2 %"],["3","3 %"]],String(sko),{sm:true})}</div>`
         +`<div class="f wide"><div class="calc" id="qCalc"></div></div>`
         +fld("fQStaff",L("Anzahl Mitarbeiter der Firma","Firm's number of staff")+(src.staff?` <span class="auto">${L("erkannt","recognised")}</span>`:k.staff?` <span class="auto">${L("wie letztes Mal","as last time")}</span>`:""),v("staff",k.staff||""),{mode:"numeric"})
         +more(L("Weitere Angaben: MWST, Datum, Bemerkung, Absage","More: VAT, date, note, declined"),fld("fQM",L("MWST %","VAT %"),v("mwst",8.1),{mode:"decimal"})+fld("fQD",L("Offerteingang","Offer received"),v("date",iso(TODAY)),{type:"date"})+fld("fQN",L("Bemerkung","Note"),v("note",""),{wide:true,ph:L("z. B. mit uns schon gearbeitet","e.g. worked with us before")})+`<label class="chk wide"><input type="checkbox" id="fQX"${f.status==="absage"?" checked":""}> ${L("Firma hat abgesagt","Firm declined")}</label>`)};}
   if(F.f==="q-award"){const q=QT(F.id);if(!q)return null;const got=qRanked(q).filter(x=>x.tot!=null);
-    return {title:L("Zuspruch · ","Award · ")+qName(q),save:L("Zuspruch speichern und Werkvertrag anlegen","Save award and create contract"),
-      body:`<div class="f wide">${pkLab(L("Die Bauherrschaft vergibt an","The client awards to"),q.rec?L("Ihre Empfehlung ist vorgewählt","your recommendation is preselected"):"")}${pks("fQW",got.map(x=>[x.f.id,esc(qFirmName(x.f)),"CHF "+nf2.format(x.tot)]),q.rec||(got[0]&&got[0].f.id))}</div>`
+    return {title:L("Zuspruch","Award"),save:L("Zuspruch speichern und Werkvertrag anlegen","Save award and create contract"),
+      body:fctx(esc(qName(q)))+`<div class="f wide">${pkLab(L("Die Bauherrschaft vergibt an","The client awards to"),q.rec?L("Ihre Empfehlung ist vorgewählt","your recommendation is preselected"):"")}${pks("fQW",got.map(x=>[x.f.id,esc(qFirmName(x.f)),"CHF "+nf2.format(x.tot)]),q.rec||(got[0]&&got[0].f.id))}</div>`
         +fld("fQAD",L("Datum des Entscheids","Date of the decision"),iso(TODAY),{type:"date"})
-        +`<p class="hint wide">${L("arkitecton legt den Werkvertrag mit dem Netto-Betrag inkl. MWST an. Danach informieren Sie alle Firmen per E-Mail.","arkitecton creates the contract with the net amount incl. VAT. Then you inform all firms by email.")}</p>`};}
+        +`<p class="hint wide">${L("arkitecton legt den Werkvertrag mit dem Total inkl. MWST an. Danach informieren Sie alle Firmen per E-Mail.","arkitecton creates the contract with the net amount incl. VAT. Then you inform all firms by email.")}</p>`};}
   if(F.f==="q-inform"){const q=QT(F.id);if(!q)return null;
-    return {title:L("Firmen informieren · ","Inform firms · ")+qName(q),noSubmit:true,
-      body:`<p class="hint wide">${L("Jede Mail ist fertig geschrieben und öffnet sich in Ihrem Mailprogramm. Mit dem Server gehen sie direkt ab der Adresse Ihres Büros.","Each email is written and opens in your mail program. With the server they go out directly from your office address.")}</p><div class="rows wide">`
+    return {title:L("Firmen informieren","Inform the firms"),noSubmit:true,
+      body:fctx(esc(qName(q)))+`<p class="hint wide">${L("Jede Mail ist fertig geschrieben und öffnet sich in Ihrem Mailprogramm. Mit dem Server gehen sie direkt ab der Adresse Ihres Büros.","Each email is written and opens in your mail program. With the server they go out directly from your office address.")}</p><div class="rows wide">`
         +q.firms.map(f=>{const yes=f.id===q.award,k=K(f.k)||{};return `<div class="row qinf">${dot(f.informed?"ok":"n")}<span class="rt">${esc(qFirmName(f))}</span><span class="rm">${yes?L("Zusage","Award"):L("Absage","Not chosen")}${k.email?" · "+esc(k.email):" · "+L("E-Mail fehlt","email missing")}</span><span class="ra">${f.informed?L("informiert ","informed ")+fdate(f.informed):`<button type="button" class="btn sm${yes?" primary":""}" data-act="q-mail" data-id="${q.id}" data-c="${f.id}">${L("Mail öffnen","Open email")}</button>`}</span></div>`;}).join("")+`</div>`};}
   if(F.f==="person"&&!F.id){return null;}
   return null;}
 function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const o={amount:num(val("fQA"))||0,rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
-  el.innerHTML=`<span>${L("Rabatt","Discount")} ${o.rabatt} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${o.skonto} %</span><span class="r">− ${nf2.format(c.sko)}</span><span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Netto inkl. MWST","Net incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
+  el.innerHTML=`<span>${L("Rabatt","Discount")} ${o.rabatt} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${o.skonto} %</span><span class="r">− ${nf2.format(c.sko)}</span><span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Total inkl. MWST","Total incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
 function erfSubmit(F,fail,backTo){
   if(F.f==="e-wkv"){
     let bkp=val("fBkpO")||val("fBkp");if(!bkp)return fail(L("Arbeitsgattung wählen.","Choose the trade."));
@@ -196,7 +197,7 @@ async function quotePDF(q){
   let y=18;font(10,true);T(F.name||"",20,y);font(9);[F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone,F.email].filter(Boolean).forEach((l,n)=>T(l,20,y+5+n*4.5));
   font(9);[p.client,p.cstreet,[p.czip,p.ccity].filter(Boolean).join(" ")].filter(Boolean).forEach((l,n)=>T(l,200,y+n*4.8));
   y=50;font(15,true);T(L("Offertvergleich ","Offer comparison ")+qName(q),20,y);font(9);gray(1);T(L("Projekt: ","Project: ")+[p.name,p.place].filter(Boolean).join(", ")+L(" · Stand "," · as of ")+fdate(iso(TODAY))+L(" · verfügbar CHF "," · available CHF ")+nf2.format(av),20,y+6);gray(0);
-  y=68;const C=[20,32,104,128,158,185,212,236,277],H=[L("Rang","Rank"),L("Firma","Firm"),L("Mitarbeiter","Staff"),L("Offerte","Offer"),L("Rabatt","Discount"),L("Skonto","Cash disc."),"MWST",L("Netto inkl. MWST","Net incl. VAT"),L("Differenz zum Budget","vs. budget")];
+  y=68;const C=[20,32,104,128,158,185,212,236,277],H=[L("Rang","Rank"),L("Firma","Firm"),L("Mitarbeiter","Staff"),L("Offerte","Offer"),L("Rabatt","Discount"),L("Skonto","Cash disc."),"MWST",L("Total inkl. MWST","Total incl. VAT"),L("Differenz zum Budget","vs. budget")];
   font(8,true);H.forEach((h,i)=>T(h,C[i],y,i>=2?{align:"right"}:{}));y+=2;doc.setLineWidth(.2);doc.line(20,y,277,y);y+=6;
   rk.forEach((x,i)=>{const f=x.f,k=K(f.k)||{},rec=q.rec===f.id;font(9,rec);
     if(rec){doc.setFillColor(235,245,238);doc.rect(19,y-4.6,259,7,"F");}

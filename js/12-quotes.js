@@ -33,7 +33,8 @@ function qState(q){
   if(unsent)return {k:"req",t:L(`Anfrage an ${unsent} ${unsent>1?"Firmen":"Firma"} senden`,`Send the inquiry to ${unsent} firm(s)`),c:"warn"};
   if(open&&!got)return {k:"wait",t:L(`${open} von ${n} Offerten ausstehend`,`${open} of ${n} offers outstanding`),c:"n"};
   if(!q.sentBH)return {k:"send",t:L(`${got} von ${n} Offerten da: Vergleich an die Bauherrschaft senden`,`${got} of ${n} offers in: send the comparison to the client`),c:"warn"};
-  return {k:"award",t:L("Bei der Bauherrschaft: der gewählten Firma die Zusage geben","With the client: give the chosen firm the award"),c:"warn"};}
+  /* without the server arkitecton only knows the email was opened, not that it went out */
+  return {k:"award",t:L(`Vergleich am ${fdate(q.sentBH)} für die Bauherrschaft geöffnet: Zusage geben, sobald sie entschieden hat`,`Comparison opened for the client on ${fdate(q.sentBH)}: award once they have decided`),c:"warn"};}
 const qFirmName=f=>{if(!f)return "";const k=K(f.k);return k?k.name:(f.name||"");};
 /* next steps for the project overview: positions without contract above the threshold, and every open comparison */
 function quoteTasks(){if(!ERF||!P())return [];const out=[];
@@ -69,7 +70,7 @@ function quoteHTML(){
   const main={ask:[`q-ask`,L("Firmen anfragen","Ask firms")],
     send:[`q-send`,L("Vergleich an die Bauherrschaft senden","Send comparison to the client")],
     req:null,wait:null,
-    done:q.w?[`q-contract`,L("Werkvertrag öffnen","Open contract")]:null}[st.k]||(!q.award&&q.firms.some(qGot)?[`q-send`,q.sentBH?L("Vergleich nochmals an die Bauherrschaft senden","Send comparison to the client again"):L("Vergleich an die Bauherrschaft senden","Send comparison to the client")]:null);
+    done:q.w?[`q-contract`,L("Werkvertrag öffnen","Open contract")]:null}[st.k]||(!q.award&&q.firms.some(qGot)?[`q-send`,L("Vergleich an die Bauherrschaft senden","Send comparison to the client")]:null);
   const pdf=["send","award"].includes(st.k)?`<button type="button" class="btn" data-act="q-pdf" data-id="${q.id}">${L("Vergleich als PDF","Comparison as PDF")}</button>`:q.w&&q.award?`<button type="button" class="btn" data-act="q-wvpdf" data-id="${q.id}">${L("Werkvertrag als PDF","Contract as PDF")}</button>`:"";
   const b=qBudget(q)||{},bud=b.kvr!=null&&b.kvr!==""?L("KV revidiert","revised estimate"):L("Kostenvoranschlag","cost estimate"),diff=best?r2(av-best.tot):null;
   return `<div class="scrim" data-act="close"></div><div class="sheet wide qsheet" role="dialog" aria-modal="true" aria-labelledby="qT">

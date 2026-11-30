@@ -1,13 +1,11 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="ty">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>arkitecton · Rechnungen prüfen. Honorare im Blick.</title>
 <script>/* old app links (#rechnungen, ?entwurf=…) still open the app, which now lives in app/ */
 (function(){var h=location.hash.slice(1),q=location.search,own=["","so","funktionen","detail","beispiele","fragen","testversion","top"];if(/(^|[?&])(raum|entwurf)=/.test(q)||own.indexOf(h)<0)location.replace("app/"+q+location.hash);})();</script>
-<script>/* draft of the landing page, ?lp=schrift: clear type scale and a «Weiter» link at the end of each section */
-if(/[?&]lp=schrift(&|$)/.test(location.search))document.documentElement.classList.add("t2");</script>
 <meta name="description" content="Browser-App für Handwerker- und Honorarrechnungen in Schweizer Architekturbüros mit 1 bis 9 Personen.">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -210,24 +208,20 @@ footer{padding:96px 0 0;overflow:hidden}
 .cols a:hover{text-decoration:underline}
 .word{font-size:clamp(5rem,18vw,15rem);line-height:.8;letter-spacing:-.06em;text-align:center;color:var(--line);font-weight:500;margin-top:80px;user-select:none;transform:translateY(12%)}
 
-/* Entwurf «schrift»: drei klar getrennte Stufen. Titel gross, Abschnittstitel deutlich, Fliesstext ruhig; dazwischen nichts */
-.nxr,.dbar{display:none}
-.t2 .hero h1{font-size:clamp(2.8rem,7vw,5.6rem);line-height:1}
-.t2 .how h2,.t2 .center h2,.t2 .ring .mid h2,.t2 .end h2{font-size:clamp(2.3rem,4.8vw,4rem);line-height:1.04;letter-spacing:-.03em;max-width:20ch;margin-left:auto;margin-right:auto}
-.t2 .how h2{margin-left:0}
-@media (max-width:400px){.t2 .how h2,.t2 .center h2,.t2 .ring .mid h2,.t2 .end h2{font-size:2rem;hyphens:auto;overflow-wrap:break-word}}
-.t2 .lead{font-size:1.125rem}
-.t2 .big{font-size:clamp(1.1rem,1.4vw,1.25rem);line-height:1.5}
-.t2 .ex p,.t2 .ex .feat p{font-size:1.0625rem;font-weight:500;line-height:1.5;letter-spacing:0}
-.t2 .fc h3{font-size:1.25rem}
-.t2 .nxr{display:block;text-align:center;margin:56px 0 0}
+/* Schriftstufen (seit 30.11.2026): drei klar getrennte Stufen. Titel gross, Abschnittstitel deutlich, Fliesstext ruhig; dazwischen nichts. Jeder Abschnitt endet mit «Weiter» */
+.ty .hero h1{font-size:clamp(2.8rem,7vw,5.6rem);line-height:1}
+.ty .how h2,.ty .center h2,.ty .ring .mid h2,.ty .end h2{font-size:clamp(2.3rem,4.8vw,4rem);line-height:1.04;letter-spacing:-.03em;max-width:20ch;margin-left:auto;margin-right:auto}
+.ty .how h2{margin-left:0}
+@media (max-width:400px){.ty .how h2,.ty .center h2,.ty .ring .mid h2,.ty .end h2{font-size:2rem;hyphens:auto;overflow-wrap:break-word}}
+.ty .lead{font-size:1.125rem}
+.ty .big{font-size:clamp(1.1rem,1.4vw,1.25rem);line-height:1.5}
+.ty .ex p,.ty .ex .feat p{font-size:1.0625rem;font-weight:500;line-height:1.5;letter-spacing:0}
+.ty .fc h3{font-size:1.25rem}
+.ty .nxr{display:block;text-align:center;margin:56px 0 0}
 .nx{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;color:var(--muted);text-decoration:none;font-weight:500}
 .nx:hover{color:var(--ink)}
 .nx svg{width:18px;height:18px;animation:nudge 2s ease-in-out infinite}
 @keyframes nudge{50%{transform:translateY(4px)}}
-.t2 .dbar{display:flex;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:30;gap:14px;align-items:center;padding:8px 8px 8px 18px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:.9rem;white-space:nowrap}
-@media (max-width:600px){.dbar .dl{display:none}}
-.dbar a{color:var(--bg);min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--bg) 35%,transparent);text-decoration:none}
 
 @media (max-width:900px){
   nav.top{display:none}
@@ -368,7 +362,6 @@ footer{padding:96px 0 0;overflow:hidden}
 </div></section>
 </main>
 
-<div class="dbar" role="status"><span><b>Entwurf</b><span class="dl"> · Schriftgrössen und Weiter-Hinweise</span></span><a href="./">Entwurf beenden</a></div>
 <footer><div class="wrap">
   <div class="cols">
     <div><h4>Übersicht</h4><a href="#so">So funktioniert es</a><a href="#funktionen">Funktionen</a><a href="#detail">Im Detail</a></div>

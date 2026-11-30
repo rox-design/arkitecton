@@ -682,16 +682,22 @@ function render(){queueMicrotask(()=>document.querySelectorAll('input[type=file]
   app.style.display="";document.querySelector(".rail").style.display="";document.querySelector(".topbar").style.display="";document.getElementById("tabbar").style.display="";
   renderChrome();swipeHint();
   document.getElementById("main").innerHTML=pNav()+({buero:viewFirm,projekte:viewProjekte,uebersicht:viewOverview,rechnungen:viewInvoices,handwerker:viewContractors,budget:viewBudget,ausschreibungen:viewTenders,profil:viewProfil,einstellungen:viewSettings})[S.view]();
-  /* draft «kopf»: where there is room the tiles of every tab stand beside the project name; otherwise they stay below the tabs.
-     A hidden slot keeps their old place, so the open tile's content still appears in the page */
-  {const hero=document.querySelector("#main .pnav.kopf .phero");if(KOPF&&hero&&hero.offsetWidth>=940){const st=document.querySelector("#main .page .stats"),side=hero.querySelector(".pside");if(st&&side){const home=st.parentNode,next=st.nextSibling;const slot=document.createElement("i");slot.className="sslot";slot.hidden=true;home.insertBefore(slot,st);side.appendChild(st);side.classList.add("on");
-    /* no cut-off amounts: if a value does not fit beside the name, the tiles go back below the tabs */
-    const over=()=>[...st.querySelectorAll(".sv,.sl")].some(e=>e.scrollWidth>e.clientWidth+1),svs=[...st.querySelectorAll(".sv")];
-    /* amounts get a little smaller (down to 16 px) before anything is cut; all tiles keep one size */
-    for(let fs=21;over()&&fs>16;fs--)svs.forEach(e=>e.style.fontSize=fs-1+"px");
-    if(over()){svs.forEach(e=>e.style.fontSize="");home.insertBefore(st,next);slot.remove();side.classList.remove("on");}}}}
+  tilesBeside();
   tilePanel();trimRail();foldSections();renderOverlay();
 }
+/* the tiles stand beside the title on every page (project name, or the page title in the office areas), where there is room.
+   A hidden slot keeps their old place, so the open tile's content still appears in the page. No cut-off amounts:
+   amounts shrink to 16 px at most, otherwise the tiles go back below the title. On the phone they stay below. */
+function tilesBeside(){const main=document.getElementById("main"),st=main.querySelector(".page .stats");if(!st||!isDesk())return;
+  let side,undo=()=>{};
+  if(pInProj()){const hero=main.querySelector(".pnav.kopf .phero");if(!hero||hero.offsetWidth<760)return;side=hero.querySelector(".pside");}
+  else{const h=main.querySelector(".page>header.ph");if(!h||h.parentNode.clientWidth<760)return;
+    const w=document.createElement("div");w.className="ofhero";h.parentNode.insertBefore(w,h);w.appendChild(h);side=document.createElement("div");side.className="pside";w.appendChild(side);
+    undo=()=>{w.parentNode.insertBefore(h,w);w.remove();};}
+  if(!side)return;const home=st.parentNode,next=st.nextSibling,slot=document.createElement("i");slot.className="sslot";slot.hidden=true;home.insertBefore(slot,st);side.appendChild(st);side.classList.add("on");
+  const over=()=>[...st.querySelectorAll(".stat")].some(e=>e.offsetWidth<120)||[...st.querySelectorAll(".sv,.sl")].some(e=>e.scrollWidth>e.clientWidth+1),svs=[...st.querySelectorAll(".sv")];
+  for(let fs=21;over()&&fs>16;fs--)svs.forEach(e=>e.style.fontSize=fs-1+"px");
+  if(over()){svs.forEach(e=>e.style.fontSize="");home.insertBefore(st,slot);slot.remove();side.classList.remove("on");undo();}}
 /* on the computer a tile does not open a sheet: its content opens right below the tiles (same content as the phone sheet).
    Tapping the tile again or × closes it; leaving the page closes it too. In Handwerker and Budget the first tile (Werkverträge, Kostenvoranschlag) is open on arrival, so its list is there right away */
 const TSEL_START={handwerker:"kw:all",budget:"bud:all"};

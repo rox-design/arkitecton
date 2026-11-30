@@ -82,7 +82,7 @@ document.addEventListener("click",e=>{
     case "ptrash":{const p=D.projects.find(x=>x.id===id);trashProject(id);closePop();if(!D.pid)S.view="buero";render();toast((p?p.name:"")+L(" ist im Papierkorb. Wiederherstellen unter Einstellungen."," moved to the bin. Restore it under Settings."),6000);break;}
     case "trash-restore":{restoreTrash(id);S.confirm=null;render();toast(L("Wiederhergestellt","Restored"));break;}
     case "trash-purge":{const tp=(D.trash||[]).find(x=>x.id===id);if(tp){const ids=new Set([tp.p.id]),wk=new Set(tp.contracts.map(w=>w.id));D.docs=DOCS().filter(d=>!(d.scope==="project"&&ids.has(d.ref))&&!(d.scope==="contract"&&wk.has(d.ref)));setTimeout(sweepFiles,0);}D.trash=(D.trash||[]).filter(x=>x.id!==id);S.confirm=null;render();toast(L("Endgültig gelöscht","Deleted permanently"));break;}
-    case "nav-mode":setNavMode(el.dataset.v||(navMode()==="min"?"open":"min"));renderChrome();if(S.view==="einstellungen")render();break;
+    case "nav-mode":setNavMode(el.dataset.v||(navMode()==="min"?"open":"min"));render();break;
     case "lang-set":if(el.dataset.v!==S.lang)exampleSwap(el.dataset.v);S.lang=el.dataset.v;try{localStorage.setItem("arkitecton:lang",S.lang);}catch(err){}render();break;
     case "lang":if(el.dataset.l!==S.lang)exampleSwap(el.dataset.l);S.lang=el.dataset.l;try{localStorage.setItem("arkitecton:lang",S.lang);}catch(err){}render();break;
     case "pfilter":S.pfilter=el.dataset.f;render();break;
@@ -353,3 +353,6 @@ function deepLink(h){const r=h.match(/^rechnungen\/(handwerker|honorar)$/);if(r)
 const h0=location.hash.slice(1);if(!deepLink(h0)&&VIEWS.includes(h0))S.view=h0;
 render();
 window.__ark={get D(){return D;},setD(o){D=o;render();},render:()=>render(),S,compare,budgetRows,totals,retention,payout,parseSPC,parseLines,flags};
+
+/* the tiles beside the title depend on the width: after resizing, lay the page out again (not while something is being typed) */
+{let rt=0,lw=innerWidth;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(innerWidth-lw)<40)return;lw=innerWidth;const a=document.activeElement;if(S.form||S.mail||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;const y=scrollY;render();scrollTo(0,y);},250);});}

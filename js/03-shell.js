@@ -68,10 +68,9 @@ const pNav=()=>{if(!pInProj())return "";const p=P();
 /* in a project the page header disappears (the tab names the page, actions sit in «···» next to the project name);
    only the invoice switch stays, as content of that page. A contractor's own page keeps its header. */
 /* the grey bar that marks a draft, with the way back to the normal app */
-const DRAFTS=()=>({kopf:L("Projektkopf: Name als Umschalter, Aktion mit Text daneben, Kacheln neben dem Namen","Project head: name as switcher, labelled action beside it, tiles beside the name"),
-  "kopf-leiste":L("Projektkopf wie «kopf», dazu die Projekte in der Leiste links","Project head like «kopf», plus the projects in the bar on the left")});
-/* draft «kopf» and «kopf-leiste»: the project head is where the eye is, the switch between projects is visible */
-const KOPF=DRAFT==="kopf"||DRAFT==="kopf-leiste",LEISTE=DRAFT==="kopf-leiste";
+const DRAFTS=()=>({});
+/* project head where the eye is, projects listed in the bar (drafts «kopf» and «kopf-leiste», adopted on 30.11.2026) */
+const KOPF=true,LEISTE=true;
 const draftBar=()=>DRAFTS()[DRAFT]?`<div class="draftbar"><span><b>${L("Entwurf","Draft")}</b> · ${DRAFTS()[DRAFT]}</span><a href="${location.pathname}?entwurf=aus${location.hash}">${L("Entwurf beenden","End draft")}</a></div>`:"";
 const ph=(eyebrow,title,lead,tools)=>{if(!pInProj())return draftBar()+phx(eyebrow,title,lead,tools);
   /* a contractor or contract inside a project keeps its own visible title below the tabs */
@@ -90,7 +89,8 @@ const pPlus=()=>{
   if(S.view==="rechnungen"&&S.rtab!=="deb")return `<button type="button" class="ib deskonly" data-act="capture" title="${L("QR scannen: Rechnung als PDF oder Foto","Scan QR: invoice as PDF or photo")}" aria-label="${L("QR scannen","Scan QR")}">${navIco("scan")}</button>`;
   const a=S.view==="rechnungen"?[L("Honorarrechnung erstellen","New fee invoice"),'data-act="form" data-f="fee"']:S.view==="handwerker"?[L("Handwerker erfassen","Add contractor"),'data-act="sheet" data-k="k-add"']:S.view==="budget"?[L("BKP-Position erfassen","Add BKP item"),'data-act="form" data-f="bkp"']:null;
   return a?ib("plus",a[0],a[1]):"";};
-const kopfTools=t=>KOPF&&t?String(t).replace(/<button type="button" class="ib" title="([^"]*)" aria-label="[^"]*" ([^>]*)>(<svg[^]*?<\/svg>)<\/button>/g,(m,lab,at,svg)=>svg===ico("plus")?`<button type="button" class="btn addb" ${at}><span aria-hidden="true">＋</span><span class="lb">${lab}</span></button>`:m):t;
+/* actions beside the title stay icons («＋», «···»), as beside the project name */
+const kopfTools=t=>t;
 const phx=(eyebrow,title,lead,tools0)=>{const tools=kopfTools(tools0);return `<header class="ph">${P()&&eyebrow===esc(P().name)?`<button type="button" class="eyebrow pname" data-act="sheet" data-k="projects" aria-haspopup="dialog" title="${L("Projekt wechseln","Switch project")}">${eyebrow}<span class="cv" aria-hidden="true">⌄</span></button>`:`<span class="eyebrow">${eyebrow}</span>`}<h1>${title}</h1>${tools?`<div class="tools">${tools}</div>`:"<span></span>"}${lead?`<p class="lead">${lead}</p>`:""}</header>`;};
 const ICO={
 profil:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.7 1.8-2.5 3.2-2.5s2.6.8 3.2 2.5"/><path d="M14.5 10h3.5M14.5 13.5h3.5"/>',

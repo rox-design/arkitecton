@@ -58,7 +58,7 @@ async def main():
         # computer: tile content opens below the tiles, the tile is marked, a second click or × closes it, leaving the page closes it
         await pg.evaluate("closeAll();S.tsel=null;D.pid='p1';S.rtab='kred';go('rechnungen')");await pg.wait_for_timeout(200)
         await pg.click('#main [data-k="inv:pruefen"]');await pg.wait_for_timeout(250)
-        ok('Desktop: Inhalt erscheint direkt unter den Kacheln, kein Blatt',await pg.evaluate("(()=>{const t=document.getElementById('tpanel');return !!t&&t.previousElementSibling.classList.contains('stats')&&!document.querySelector('#overlay .sheet')})()"))
+        ok('Desktop: Inhalt erscheint direkt unter den Kacheln, kein Blatt',await pg.evaluate("(()=>{const t=document.getElementById('tpanel');return !!t&&(t.previousElementSibling.classList.contains('stats')||t.previousElementSibling.classList.contains('sslot'))&&!document.querySelector('#overlay .sheet')})()"))
         ok('Desktop: gewählte Kachel markiert',await pg.evaluate("document.querySelector('#main [data-k=\"inv:pruefen\"]').classList.contains('sel')&&document.querySelector('#main [data-k=\"inv:pruefen\"]').getAttribute('aria-expanded')==='true'"))
         await pg.click('#main [data-k="inv:pruefen"]');await pg.wait_for_timeout(200)
         ok('Desktop: zweiter Klick auf die Kachel schliesst',not await pg.query_selector('#tpanel'))

@@ -1413,3 +1413,11 @@ button.bgroup:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 @media (max-width:820px){.bgroup .gn,.btable .brow>div{padding-left:calc(var(--lv,0) * 10px)}}
 .bgroup .gsub{display:none}
 @media (max-width:820px){.bgroup .gsub{display:block;font-weight:400;font-size:.8125rem;color:var(--muted);margin-top:2px}}
+
+/* KV upload: sums in the Excel file that do not match their items */
+.kverr{border:1px solid color-mix(in srgb,var(--crit) 35%,transparent);background:color-mix(in srgb,var(--crit) 6%,transparent);border-radius:12px;padding:14px 16px;display:grid;gap:8px}
+.kverr-t{margin:0;display:flex;gap:10px;align-items:center;font-weight:600;color:var(--crit)}
+.kverr-r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:4px 14px;font-size:.9375rem;font-variant-numeric:tabular-nums}
+.kverr-d{font-weight:600;color:var(--crit);text-align:right}
+.kverr .hint{margin:2px 0 0}
+@media (max-width:640px){.kverr-r{grid-template-columns:1fr;gap:2px}.kverr-d{text-align:left}}

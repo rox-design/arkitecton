@@ -103,6 +103,7 @@ document.addEventListener("click",e=>{
     case "open-inv":closeAll();S.drawer=id;renderOverlay();break;
     case "open-k":fromHere("handwerker");S.wid=null;S.kid=id;S.ktab="konto";go("handwerker");S.kid=id;render();break;
     case "open-cmp":{const w=W(id);if(!w)break;if(!S.drawer)fromHere("handwerker");S.cmpBack=S.drawer?{inv:S.drawer,view:S.view}:null;S.kid=w.k;S.ktab="vergleich";S.wid=w.id;go("handwerker");S.kid=w.k;S.wid=w.id;render();break;}
+    case "kv-demo-err":kvDemoError();break;
     case "kv-explain":closeAll();S.kvx=id;renderOverlay();break;
     case "kv-budget":closeAll();S.hl=id;go("budget");render();setTimeout(()=>{const e=document.querySelector('.brow[data-id="'+id+'"]');if(e)e.scrollIntoView({behavior:"smooth",block:"center"});},60);setTimeout(()=>{S.hl=null;},3000);break;
     case "open-w":S.wid=id;render();break;

@@ -70,6 +70,9 @@ function formDef(){
       k.groups?L(`${k.groups} Gruppensummen (z. B. «21 Rohbau 1») nicht übernommen, damit nichts doppelt zählt.`,`${k.groups} group totals (e.g. «21 Shell 1») not taken over, so nothing counts twice.`):""].filter(Boolean);
     return {title:L("Kostenvoranschlag übernehmen","Take over cost estimate"),save:old?L("Ersetzen und übernehmen","Replace and take over"):L(`${k.rows.length} Positionen übernehmen`,`Take over ${k.rows.length} items`),
       body:`<p class="hint wide">${esc(k.name||"")} · ${L("Bitte prüfen: Positionen abwählen oder Beträge korrigieren.","Please check: switch items off or correct amounts.")}</p>`
+      +(k.checks&&k.checks.length?`<div class="kverr wide" role="alert"><p class="kverr-t"><span class="ic crit" aria-hidden="true">!</span>${k.checks.length===1?L("Eine Summe im Excel stimmt nicht","One sum in the Excel file is wrong"):L(`${k.checks.length} Summen im Excel stimmen nicht`,`${k.checks.length} sums in the Excel file are wrong`)}</p>`
+        +k.checks.map(c=>{const d=r2(c.sum-c.stated);return `<div class="kverr-r"><b>${esc((c.bkp?c.bkp+" ":"")+c.name)}</b><span>${L("im Excel ","in Excel ")+nf2.format(c.stated)}</span><span>${L("Positionen ergeben ","items add up to ")+nf2.format(c.sum)}</span><span class="kverr-d">${(d>0?L("fehlen ","missing "):L("zu viel ","too much "))+nf2.format(Math.abs(d))}</span></div>`;}).join("")
+        +`<p class="hint">${L("arkitecton rechnet mit den Einzelpositionen. Vermutlich erfasst eine Summenformel nicht alle Zeilen: bitte im Excel korrigieren, bevor der Kostenvoranschlag an die Bauherrschaft geht.","arkitecton calculates with the single items. Probably a sum formula does not cover all rows: please correct it in Excel before the estimate goes to the client.")}</p></div>`:"")
       +(note.length?`<div class="notice wide"><span class="ic warn" aria-hidden="true">!</span><span>${note.map(esc).join(" ")}</span></div>`:"")
       +`<div class="kvprev wide" data-kv><div class="kvh"><span></span><span>BKP</span><span>${L("Bezeichnung","Name")}</span><span>CHF</span></div>`
       +k.rows.map((x,i)=>`<label class="kvr"><input type="checkbox" id="kvOn${i}"${x.on?" checked":""} aria-label="${esc(x.bkp+" "+x.name)}"><span class="kvc">${esc(x.bkp)}</span><span class="kvn">${esc(x.name)}</span><input id="kvA${i}" class="kva" inputmode="decimal" autocomplete="off" value="${nf2.format(x.kv)}" aria-label="${esc(L("Betrag ","Amount ")+x.bkp)}"></label>`).join("")
@@ -255,7 +258,7 @@ function sheetDef(key){
   if(key==="k-add"){const inP=new Set(PC().map(w=>w.k)),others=D.contractors.filter(k=>!inP.has(k.id)&&!(k.pid===D.pid&&!D.contracts.some(w=>w.k===k.id))).sort((a,b)=>a.name.localeCompare(b.name));
     return {title:L("Handwerker erfassen","Add contractor"),groups:[["",[Object.assign(bt(L("Neuen Handwerker erfassen","Add new contractor"),"form"),{f:"contractor"})]],...(others.length?[[L("Aus Ihrem Büro zuweisen","Assign from your office"),others.map(k=>Object.assign(bt(k.name,"form",k.id),{f:"contract"}))]]:[])]};}
   if(key==="handwerker") return {title:L("Weitere Aktionen","More actions"),groups:[[L("Hochladen","Upload"),[im(L("Handwerkerliste importieren","Import contractor list"),"contractors")]],[L("Herunterladen","Download"),[ex(L("Handwerkerliste","Contractor list"),"x-contractors")]]]};
-  if(key==="budget") return {title:L("Weitere Aktionen","More actions"),groups:[[L("Hochladen","Upload"),[im(L("Kostenvoranschlag hochladen","Upload cost estimate"),"kv",D.pid)]],[L("Herunterladen","Download"),[ex(L("Kostenstand für die Bauherrschaft","Cost status for the client"),"cost-pdf"),ex(L("Bauabrechnung","Construction account"),"final-pdf"),ex(L("Kostenübersicht für die Bauherrschaft","Cost overview for the client"),"x-report"),ex(L("Budget nach BKP","Budget by BKP"),"x-budget"),ex(L("Vorlage Kostenvoranschlag","Cost estimate template"),"x-kv-template")]]]};
+  if(key==="budget") return {title:L("Weitere Aktionen","More actions"),groups:[[L("Hochladen","Upload"),[im(L("Kostenvoranschlag hochladen","Upload cost estimate"),"kv",D.pid),...(D.example?[bt(L("Beispiel: KV mit Summenfehler","Example: estimate with sum error"),"kv-demo-err")]:[])]],[L("Herunterladen","Download"),[ex(L("Kostenstand für die Bauherrschaft","Cost status for the client"),"cost-pdf"),ex(L("Bauabrechnung","Construction account"),"final-pdf"),ex(L("Kostenübersicht für die Bauherrschaft","Cost overview for the client"),"x-report"),ex(L("Budget nach BKP","Budget by BKP"),"x-budget"),ex(L("Vorlage Kostenvoranschlag","Cost estimate template"),"x-kv-template")]]]};
   /* draft: the «···» next to the project name: what this tab offers besides its main action, then the project itself */
   if(key==="pmenu"){const sub=S.view==="rechnungen"?(S.rtab==="deb"?null:sheetDef("rechnungen")):S.view==="handwerker"?sheetDef("handwerker"):S.view==="budget"?sheetDef("budget"):null;
     return {title:P()?P().name:"",groups:[...(sub?sub.groups:[]),[L("Projekt","Project"),[...(S.view==="budget"?[]:[im(L("Kostenvoranschlag hochladen","Upload cost estimate"),"kv",D.pid)]),bt(L("Projekt bearbeiten","Edit project"),"form-project-edit",D.pid),bt(L("Neues Projekt","New project"),"form-project")]]]};}
@@ -439,7 +442,13 @@ function parseKV(sheets){
     const leaves=list.filter(x=>!list.some(y=>y!==x&&kvBelow(y.bkp,x.bkp)));
     /* the names of the levels above the items (21 Rohbau 1, 211 Baumeisterarbeiten), as the estimate calls them */
     const gn={};Object.keys(names).forEach(c=>{if(leaves.some(x=>kvBelow(x.bkp,c)))gn[c]=names[c];});
-    if(!best||leaves.length>best.rows.length)best={rows:leaves,total,groups:list.length-leaves.length,names:gn};
+    /* sum check: every subtotal in the file against its direct children, the total against the main groups.
+       A sum formula that misses a line shows up here, at the exact subtotal where it happens */
+    const kids=g=>list.filter(c=>kvBelow(c.bkp,g.bkp)&&!list.some(m=>m!==c&&m!==g&&kvBelow(c.bkp,m.bkp)&&kvBelow(m.bkp,g.bkp)));
+    const checks=[];list.forEach(g=>{const ks=kids(g);if(!ks.length)return;const sum=r2(ks.reduce((a,c)=>a+c.kv,0));if(Math.abs(sum-g.kv)>0.5)checks.push({bkp:g.bkp,name:g.name,stated:g.kv,sum});});
+    const top=list.filter(c=>!list.some(m=>m!==c&&kvBelow(c.bkp,m.bkp))),topSum=r2(top.reduce((a,c)=>a+c.kv,0));
+    if(total!=null&&Math.abs(topSum-total)>0.5)checks.push({bkp:"",name:L("Total","Total"),stated:total,sum:topSum});
+    if(!best||leaves.length>best.rows.length)best={rows:leaves,total,groups:list.length-leaves.length,names:gn,checks};
   }
   return best||{rows:[],total:null,groups:0};
 }
@@ -447,6 +456,23 @@ function parseKV(sheets){
 function kvBelow(c,parent){if(c===parent)return false;const [cm,cs]=c.split("."),[pm,ps]=parent.split(".");
   if(ps!==undefined)return cm===pm&&cs!==undefined&&c.startsWith(parent+".");
   return cm===pm?cs!==undefined:cm.length>pm.length&&cm.startsWith(pm);}
+/* the cost estimate template: subtotals and total are real SUM formulas, as an architect builds them.
+   withError: a row is added below the Rohbau 1 range but not taken into its formula (the classic mistake) */
+function kvTemplate(withError){const R=[["2",L("Gebäude","Building")],["21",L("Rohbau 1","Shell 1")],["211",L("Baumeisterarbeiten","Builder works")],["211.1",L("Baustelleneinrichtung","Site installation"),42000],["211.5",L("Beton- und Stahlbetonarbeiten","Concrete works"),318000],["211.6",L("Maurerarbeiten","Masonry"),96000],["214",L("Montagebau in Holz","Timber construction"),74000],
+    ...(withError?[["216",L("Natur- und Kunststeinarbeiten","Natural and artificial stone"),5000]]:[]),
+    ["22",L("Rohbau 2","Shell 2")],["221",L("Fenster, Aussentüren, Tore","Windows, external doors, gates"),118000],["222",L("Spenglerarbeiten","Sheet metal work"),36000],["224",L("Bedachungsarbeiten","Roofing"),88000],["226",L("Fassadenputze","Facade plaster"),64000],
+    ["23",L("Elektroanlagen","Electrical")],["230",L("Elektroanlagen","Electrical installations"),142000],["24",L("Heizung, Lüftung, Klima","Heating, ventilation, AC")],["240",L("Heizungsanlagen","Heating"),126000],["25",L("Sanitäranlagen","Plumbing")],["250",L("Sanitäranlagen","Plumbing installations"),168000],
+    ["27",L("Ausbau 1","Fit-out 1")],["271",L("Gipserarbeiten","Plastering"),92000],["273",L("Schreinerarbeiten","Joinery"),84000],["28",L("Ausbau 2","Fit-out 2")],["281",L("Bodenbeläge","Floor coverings"),102000],["285",L("Malerarbeiten","Painting"),58000],["29",L("Honorare","Fees")],["291",L("Architekt","Architect"),236000]];
+  const kids=c=>R.filter(r=>kvBelow(r[0],c)&&!R.some(m=>m!==r&&m[0]!==c&&kvBelow(r[0],m[0])&&kvBelow(m[0],c)));
+  const val=c=>{const r=R.find(x=>x[0]===c);if(r[2]!=null)return r[2];return kids(c).filter(k=>!(withError&&c==="21"&&k[0]==="216")).reduce((a,k)=>a+val(k[0]),0);};
+  const rowOf=c=>R.findIndex(x=>x[0]===c)+2;
+  const cell=r=>{if(r[2]!=null)return r[2];let ks=kids(r[0]);if(withError&&r[0]==="21")ks=ks.filter(k=>k[0]!=="216");return {t:"n",v:val(r[0]),f:ks.map(k=>"C"+rowOf(k[0])).join("+")||"0"};};
+  const top=R.filter(r=>!R.some(m=>m!==r&&kvBelow(r[0],m[0])));
+  return [["BKP",L("Bezeichnung","Name"),L("Betrag CHF","Amount CHF")]].concat(R.map(r=>[r[0],r[1],cell(r)]),[["",L("Total","Total"),{t:"n",v:top.reduce((a,r)=>a+val(r[0]),0),f:top.map(r=>"C"+rowOf(r[0])).join("+")}]]);}
+/* example data: open the upload preview with a cost estimate whose Rohbau 1 formula misses a row */
+async function kvDemoError(){const p=P();if(!p)return;try{await libXLSX();}catch(e){return toast(L("Excel-Modul konnte nicht geladen werden.","Excel module could not be loaded."));}
+  const ws=XLSX.utils.aoa_to_sheet(kvTemplate(true)),rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true}),r=parseKV([rows]);
+  S.sheet=null;S.kvDraft={pid:p.id,name:L("Beispiel-Kostenvoranschlag mit Summenfehler.xlsx","Example estimate with sum error.xlsx"),total:r.total,groups:r.groups,names:r.names||{},rows:r.rows.map(x=>({...x,on:true})),checks:r.checks||[]};openForm("kvimport",p.id);}
 async function handleImport(kind,file,id){
   if(!file)return;
   if(kind==="logo"){const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(file);});const im=new Image();im.src=url;await new Promise(r=>{im.onload=r;im.onerror=r;});
@@ -464,7 +490,7 @@ async function handleImport(kind,file,id){
     catch(e){return toast(L("Datei nicht lesbar.","File not readable."));}
     const r=parseKV(sheets);
     if(!r.rows.length)return toast(L("Keine BKP-Positionen mit Betrag gefunden. Erwartet: BKP-Nummer, Bezeichnung, Betrag.","No BKP items with amounts found. Expected: BKP number, name, amount."));
-    D.pid=p.id;S.kvDraft={pid:p.id,name:file.name,total:r.total,groups:r.groups,names:r.names||{},rows:r.rows.map(x=>({...x,on:true}))};openForm("kvimport",p.id);return;}
+    D.pid=p.id;S.kvDraft={pid:p.id,name:file.name,total:r.total,groups:r.groups,names:r.names||{},rows:r.rows.map(x=>({...x,on:true})),checks:r.checks||[]};openForm("kvimport",p.id);return;}
   if(kind==="offerpdf"){const w=W(id);if(!w)return;
     if(!isPdf(file))return toast(L("Bitte die Offerte als PDF wählen.","Please choose the offer as PDF."));
     toast(L("Offerte wird gelesen …","Reading offer …"));
@@ -545,13 +571,7 @@ const EXPORT={
   "x-invoices"(){wbSave("Rechnungen-"+pslug()+".xlsx",[{name:L("Rechnungen","Invoices"),widths:[16,26,7,18,12,12,14,14,14,14,34],rows:headRows(L("Rechnungsliste","Invoice list")).concat(invRows(PI().slice().sort((a,b)=>toDate(a.date)-toDate(b.date)),true))}]);},
   "x-contractors"(){wbSave("Handwerkerliste.xlsx",[{name:L("Handwerker","Contractors"),widths:[28,26,8,18,30,34,16],rows:[[L("Firma","Company"),L("Strasse","Street"),L("PLZ","ZIP"),L("Ort","City"),"IBAN",L("E-Mail","Email"),L("Telefon","Phone")]].concat(D.contractors.map(k=>[k.name,k.street,k.zip,k.city,k.iban,k.email,k.phone]))}]);},
   /* a cost estimate as offices keep it in Excel: groups with their totals and the positions below, so the upload can be tried at once */
-  "x-kv-template"(){const R=[["2",L("Gebäude","Building"),""],["21",L("Rohbau 1","Shell 1"),""],["211",L("Baumeisterarbeiten","Builder works"),""],["211.1",L("Baustelleneinrichtung","Site installation"),42000],["211.5",L("Beton- und Stahlbetonarbeiten","Concrete works"),318000],["211.6",L("Maurerarbeiten","Masonry"),96000],["214",L("Montagebau in Holz","Timber construction"),74000],
-      ["22",L("Rohbau 2","Shell 2"),""],["221",L("Fenster, Aussentüren, Tore","Windows, external doors, gates"),118000],["222",L("Spenglerarbeiten","Sheet metal work"),36000],["224",L("Bedachungsarbeiten","Roofing"),88000],["226",L("Fassadenputze","Facade plaster"),64000],
-      ["23",L("Elektroanlagen","Electrical"),""],["230",L("Elektroanlagen","Electrical installations"),142000],["24",L("Heizung, Lüftung, Klima","Heating, ventilation, AC"),""],["240",L("Heizungsanlagen","Heating"),126000],["25",L("Sanitäranlagen","Plumbing"),""],["250",L("Sanitäranlagen","Plumbing installations"),168000],
-      ["27",L("Ausbau 1","Fit-out 1"),""],["271",L("Gipserarbeiten","Plastering"),92000],["273",L("Schreinerarbeiten","Joinery"),84000],["28",L("Ausbau 2","Fit-out 2"),""],["281",L("Bodenbeläge","Floor coverings"),102000],["285",L("Malerarbeiten","Painting"),58000],["29",L("Honorare","Fees"),""],["291",L("Architekt","Architect"),236000]];
-    const leaf=c=>!R.some(r=>r[0]!==c&&kvBelow(r[0],c));const sumOf=c=>R.filter(r=>r[2]!==""&&(r[0]===c||kvBelow(r[0],c))).reduce((a,r)=>a+r[2],0);
-    const rows=R.map(r=>[r[0],r[1],r[2]===""?sumOf(r[0]):r[2]]);const tot=sumOf("2");
-    wbSave(L("Vorlage-Kostenvoranschlag.xlsx","Template-cost-estimate.xlsx"),[{name:L("Kostenvoranschlag","Cost estimate"),widths:[10,40,16],rows:[["BKP",L("Bezeichnung","Name"),L("Betrag CHF","Amount CHF")]].concat(rows,[["",L("Total","Total"),tot]])}]);},
+  "x-kv-template"(){wbSave(L("Vorlage-Kostenvoranschlag.xlsx","Template-cost-estimate.xlsx"),[{name:L("Kostenvoranschlag","Cost estimate"),widths:[10,40,16],rows:kvTemplate(false)}]);},
   "x-template"(){wbSave("Vorlage-Offerte.xlsx",[{name:L("Offerte","Offer"),widths:[6,40,10,10,14],rows:[["Pos",L("Beschreibung","Description"),L("Einheit","Unit"),L("Menge","Quantity"),L("Einheitspreis","Unit price")]]}]);},
   "x-dossier"(id){const k=K(id),w=CW(id);if(!w)return toast(L("Kein Werkvertrag","No contract"));
     const inv=D.invoices.filter(i=>i.w===w.id).sort((a,b)=>toDate(a.date)-toDate(b.date)),c=compare(w);

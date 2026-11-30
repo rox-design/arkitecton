@@ -18,7 +18,7 @@ async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast
 /* payout explanation: open the one under the clicked ⓘ, close the others; only classes change */
 function calcTip(btn,on){const box=btn.closest(".calc3");if(!box)return;
   box.querySelectorAll(".cinfo").forEach(b=>{const o=on&&b===btn;b.classList.toggle("on",o);b.setAttribute("aria-expanded",o);const x=box.querySelector("#cx-"+b.dataset.k);if(x)x.classList.toggle("on",o);});}
-function closeAll(){stopCam();dstopCam();S.dscan=null;S.bulk=null;S.kvx=null;S.fdrawer=null;S.drawer=null;S.modal=null;S.sheet=null;S.form=null;S.formErr="";S.confirm=null;S.queryOpen=false;S.done=null;}
+function closeAll(){S.quote=null;stopCam();dstopCam();S.dscan=null;S.bulk=null;S.kvx=null;S.fdrawer=null;S.drawer=null;S.modal=null;S.sheet=null;S.form=null;S.formErr="";S.confirm=null;S.queryOpen=false;S.done=null;}
 const startView=v=>{S.from=null;S.kid=null;S.wid=null;S.tid=null;S.mid=null;S.cmpBack=null;
   if(v==="rechnungen"){S.rtab="kred";S.filter="pruefen";S.ffilter="open";}
   if(v==="handwerker")S.kfilter="";if(v==="budget")S.bfilter="";if(v==="ausschreibungen"){S.tfilter="open";}if(v==="profil")S.pfilter="refs";};
@@ -27,7 +27,7 @@ const fromHere=target=>{S.from=S.view!==target?{view:S.view,top:document.getElem
 const BACK_I=`<span aria-hidden="true">‹</span>`;
 const backBtn=(act,label)=>S.from?`<button type="button" class="back" data-act="back-from">${BACK_I}${vName(S.from.view)}</button>`:`<button type="button" class="back" data-act="${act}">${BACK_I}${label}</button>`;
 function go(v){if(!VIEWS.includes(v))v="uebersicht";closeAll();if(v!==S.view)S.mid=null;if(v!=="handwerker")S.cmpBack=null;S.view=v;if(v!=="handwerker")S.kid=null;if(v!=="ausschreibungen")S.tid=null;try{history.replaceState(null,"",location.pathname+location.search+"#"+v);}catch(e){}render();document.getElementById("main").scrollTop=0;}
-const openForm=(f,id,w)=>{const keepDrawer=S.drawer;closeAll();S.form={f,id:id||null,w:w||null,back:keepDrawer};renderOverlay();};
+const openForm=(f,id,w)=>{const keepDrawer=S.drawer,keepQ=S.quote;closeAll();S.form={f,id:id||null,w:w||null,back:keepDrawer,backQ:keepQ};renderOverlay();};
 
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("site")&&S.kOpen)S.kOpen.ids[d.dataset.pid]=d.open;},true);
 document.addEventListener("click",e=>{const lb=e.target.closest&&e.target.closest("label");const fi=lb&&lb.querySelector('input[type=file]');if(fi&&e.target!==fi){e.preventDefault();fi.click();}},true);
@@ -50,6 +50,25 @@ document.addEventListener("click",e=>{
     /* draft «kopf»: the project name opens the list of projects right below it; on the phone as a sheet */
     case "pswitch":{if(matchMedia("(max-width:820px)").matches){closeAll();S.sheet="projects";render();return;}
       if(S.pop&&S.pop.kind==="switch"){closePop();render();return;}S.pconfirm=null;S.pop={kind:"switch",key:"",rect:el.getBoundingClientRect(),kb:e.detail===0};renderPop();el.setAttribute("aria-expanded","true");return;}
+    /* draft «erfassung»: picks instead of fields, and the offer comparison */
+    case "pk":{const box=el.closest(".pks"),inp=document.getElementById(el.dataset.for);if(!box||!inp)break;
+      if(el.dataset.m){const on=el.getAttribute("aria-checked")!=="true";el.setAttribute("aria-checked",on);el.classList.toggle("on",on);inp.value=[...box.querySelectorAll(".pk.on")].map(b=>b.dataset.v).join(",");}
+      else{box.querySelectorAll(".pk").forEach(b=>{const on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});inp.value=el.dataset.v;}
+      if(el.dataset.for==="fKid"){const n=document.getElementById("fNewName");if(n){n.closest(".f").hidden=el.dataset.v!=="new";if(el.dataset.v==="new")n.focus();}}
+      if(/^fQ[RS]$/.test(el.dataset.for))qCalcUpdate();return;}
+    case "form-e":openForm(el.dataset.f,id);break;
+    case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
+    case "q-open":closeAll();S.quote=id;renderOverlay();break;
+    case "q-ask":S.quote=id;openForm("q-ask",id);break;
+    case "q-offer":S.quote=id;S.qDraft=null;openForm("q-offer",id,el.dataset.c);break;
+    case "q-rec":{const q=QT(id);if(!q)break;q.rec=q.rec===el.dataset.c?null:el.dataset.c;saveData();render();renderOverlay();break;}
+    case "q-pdf":{const q=QT(id);if(q)quotePDF(q);break;}
+    case "q-send":{const q=QT(id);if(!q)break;q.sentBH=iso(TODAY);saveData();qMailBH(q);quotePDF(q);render();renderOverlay();toast(L("PDF erstellt und E-Mail geöffnet: bitte das PDF anhängen und senden.","PDF created and email opened: please attach the PDF and send."));break;}
+    case "q-award":S.quote=id;openForm("q-award",id);break;
+    case "q-inform":S.quote=id;openForm("q-inform",id);break;
+    case "q-mail":{const q=QT(id),f=QFIRM(q,el.dataset.c);if(!f)break;qMailFirm(q,f);f.informed=iso(TODAY);saveData();renderOverlay();if(q.firms.every(x=>x.informed))toast(L("Alle Firmen informiert","All firms informed"));break;}
+    case "q-contract":{const q=QT(id),w=q&&W(q.w);if(!w)break;closeAll();D.pid=w.pid;S.kid=w.k;S.wid=null;S.ktab="konto";go("handwerker");S.kid=w.k;render();break;}
+    case "mail-mode":D.firm.mailMode=el.dataset.v;saveData();render();toast(L("Gespeichert","Saved"));break;
     case "ptoggle":S.projOpen=!S.projOpen;renderChrome();break;
     case "pfav":{const p=D.projects.find(x=>x.id===id);if(p){p.fav=!p.fav;closePop();render();toast(p.fav?L("Zu Favoriten hinzugefügt","Added to favourites"):L("Aus Favoriten entfernt","Removed from favourites"));}break;}
     case "pask":S.pconfirm=id;renderPop();return;
@@ -134,7 +153,7 @@ document.addEventListener("click",e=>{
     case "t-link":{const t=T(id);t.link=t.link||{};t.link[el.dataset.d]=el.dataset.f;render();toast(L("Aus Büro-Unterlagen übernommen","Taken from firm documents"));break;}
     case "t-unlink":{const t=T(id);if(t.link)delete t.link[el.dataset.d];openForm("tlink",id,el.dataset.d);break;}
     case "t-doc":{const t=T(el.dataset.t);t.done[el.dataset.d]=!t.done[el.dataset.d];render();break;}
-    case "sheet":if(isDesk()&&el.closest("#main .stats")){closeAll();S.tsel=S.tsel===el.dataset.k?null:el.dataset.k;{const m=document.getElementById("main"),st=m?m.scrollTop:0;render();if(m){m.scrollTop=st;requestAnimationFrame(()=>{m.scrollTop=st;});}}break;}
+    case "sheet":if(ERF&&el.dataset.k==="k-add"){openForm("e-wkv");break;}if(isDesk()&&el.closest("#main .stats")){closeAll();S.tsel=S.tsel===el.dataset.k?null:el.dataset.k;{const m=document.getElementById("main"),st=m?m.scrollTop:0;render();if(m){m.scrollTop=st;requestAnimationFrame(()=>{m.scrollTop=st;});}}break;}
       closeAll();S.sheet=el.dataset.k;renderOverlay();break;
     case "aif":if(el.dataset.g==="s")S.aif=el.dataset.f;else S.ait=el.dataset.f;render();break;
     case "tsel-close":{const k=S.tsel,m=document.getElementById("main"),st=m?m.scrollTop:0;S.tsel=null;render();if(m){m.scrollTop=st;requestAnimationFrame(()=>{m.scrollTop=st;});}const t=k&&[...document.querySelectorAll('#main .stats [data-act="sheet"]')].find(e=>e.dataset.k===k);if(t)t.focus({preventScroll:true});break;}
@@ -152,7 +171,7 @@ document.addEventListener("click",e=>{
     case "doc-del":{if(S.sheet&&/^doc:/.test(S.sheet)){S.sheet=null;renderOverlay();}snap();const id=el.dataset.id;D.docs=DOCS().filter(d=>d.id!==id);S.confirm=null;fileDel(id);render();toast(L("Dokument gelöscht","Document deleted"),0,0,1);break;}
     case "reset-ex":closeAll();clearFiles().then(()=>{D=seedExample();runMigrations();S.view="uebersicht";S.kid=null;S.tid=null;render();toast(L("Beispieldaten geladen","Example data loaded"));});break;
     case "reset-all":closeAll();clearFiles().then(()=>{try{localStorage.removeItem(KEY);}catch(err){}D=null;render();});break;
-    case "close":{const back=S.form&&S.form.back;closeAll();if(back&&INV(back))S.drawer=back;render();break;}
+    case "close":{const back=S.form&&S.form.back,bq=S.form&&S.form.backQ;if(S.form&&S.form.f==="q-offer")S.qDraft=null;closeAll();if(back&&INV(back))S.drawer=back;if(bq&&QT(bq))S.quote=bq;render();break;}
     case "bulk-open":{const all=PIx().filter(i=>i.status==="pruefen"&&live(i)),ok=all.filter(cleanInv);closeAll();S.bulk={ids:ok.map(i=>i.id),sel:ok.map(i=>i.id),rest:all.length-ok.length};renderOverlay();break;}
     case "team-go":S.mid=null;go("profil");requestAnimationFrame(()=>{const t=document.getElementById("team");if(t)t.scrollIntoView({block:"start"});});break;
     case "scan-menu":closeAll();S.sheet="scan";renderOverlay();break;
@@ -215,6 +234,11 @@ document.addEventListener("change",e=>{
 const kvSum=()=>{const box=document.querySelector("[data-kv]");if(!box)return;let s=0;box.querySelectorAll(".kvr").forEach((r,i)=>{const on=document.getElementById("kvOn"+i),a=document.getElementById("kvA"+i);r.classList.toggle("off",!on.checked);if(on.checked){const v=num(a.value);if(isFinite(v))s+=v;}});
   const el=document.getElementById("kvSum");if(el)el.textContent=nf2.format(s);const c=document.getElementById("kvChk");if(c)c.classList.toggle("bad",Math.abs(s-(+c.dataset.total))>0.5);};
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
+/* draft «erfassung»: the place follows the project name («…, Zug»); the offer result follows its fields */
+document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
+  if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const m=t.value.match(/,\s*([^,]{2,})$/);pl.value=m?m[1].trim():"";if(au)au.hidden=!m;}}
+  if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
+  if(/^fQ[AM]$/.test(t.id))qCalcUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
 /* ---------- swipe between the main areas on a phone (same order as the tab bar) ----------

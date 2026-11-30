@@ -4,6 +4,7 @@
 /* ---------- forms ---------- */
 const fld=(id,label,val,o={})=>`<div class="f${o.wide?" wide":""}"><label for="${id}">${label}</label><input id="${id}" name="${id}" value="${esc(val==null?"":val)}"${o.type?` type="${o.type}"`:""}${o.mode?` inputmode="${o.mode}" autocomplete="off"`:""}${o.req?" required":""}${o.ph?` placeholder="${esc(o.ph)}"`:""}>${o.hint?`<span class="hint">${o.hint}</span>`:""}</div>`;
 function formDef(){
+  if(S.form&&(ERF||/^(q|e)-/.test(S.form.f))){const e=erfFormDef(S.form);if(e)return e;}
   if(S.form&&S.form.f==="fee") return feeFormDef(S.form);
   const F=S.form, p=P();
   {const bd=bidFormDef(F);if(bd)return bd;}
@@ -117,17 +118,18 @@ function formHTML(){
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():"";};
 function submitForm(){
   const F=S.form,p=P();S.formErr="";
-  const backTo=()=>{const bk=F.back;closeAll();if(bk&&INV(bk))S.drawer=bk;};
+  const backTo=()=>{const bk=F.back,bq=F.backQ;closeAll();if(bk&&INV(bk))S.drawer=bk;if(bq&&QT(bq))S.quote=bq;};
   const fail=(m,id)=>{const e=document.getElementById("formErr"),frm=document.getElementById("frm");
     document.querySelectorAll("#frm [aria-invalid]").forEach(x=>x.removeAttribute("aria-invalid"));document.querySelectorAll("#frm .ferr").forEach(x=>x.remove());
     const fe=id?document.getElementById(id):frm?[...frm.querySelectorAll("input[required]")].find(x=>!x.value.trim()):null;
     if(fe&&fe.closest(".f")){if(e)e.textContent="";fe.setAttribute("aria-invalid","true");const s=document.createElement("span");s.className="ferr";s.setAttribute("role","alert");s.textContent=m;fe.closest(".f").appendChild(s);fe.scrollIntoView({block:"center",behavior:"smooth"});fe.focus({preventScroll:true});}
     else if(e){e.textContent=m;e.scrollIntoView({block:"nearest",behavior:"smooth"});}};
+  if(/^(q|e)-/.test(F.f))return erfSubmit(F,fail,backTo);
   if(bidSubmit(F,fail))return;
   if(F.f==="project"){
     if(!val("fName")) return fail(L("Projektname fehlt.","Project name missing."));
-    if(F.id){const x=D.projects.find(q=>q.id===F.id);Object.assign(x,{name:val("fName"),place:val("fPlace"),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),desc:val("fDesc"),closed:!!(document.getElementById("fClosed")||{}).checked});}
-    else{const x={id:newId("p"),name:val("fName"),place:val("fPlace"),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),desc:val("fDesc"),budget:[]};D.projects.push(x);D.pid=x.id;S.view="uebersicht";}
+    if(F.id){const x=D.projects.find(q=>q.id===F.id);Object.assign(x,{name:val("fName"),place:val("fPlace"),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),...(document.getElementById("fCEmail")?{cemail:val("fCEmail")}:{}),desc:val("fDesc"),closed:!!(document.getElementById("fClosed")||{}).checked});}
+    else{const x={id:newId("p"),name:val("fName"),place:val("fPlace"),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),cemail:val("fCEmail"),desc:val("fDesc"),budget:[]};D.projects.push(x);D.pid=x.id;S.view="uebersicht";}
     backTo();render();return toast(L("Projekt gespeichert","Project saved"));
   }
   if(F.f==="contractor"){
@@ -288,7 +290,7 @@ function kvHTML(){
   return `<div class="scrim" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="kT">
     <div class="ohead"><div><h2 id="kT" style="font-size:1.125rem;font-weight:500">BKP ${esc(r.b.bkp)} ${esc(tx(r.b))}</h2><div class="sub">${r.rest<0?"CHF "+nfq.format(-r.rest)+" "+L("über Kostenvoranschlag","over cost estimate"):L("Reserve CHF ","Reserve CHF ")+nfq.format(r.rest)}</div></div><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
     <div class="obody"><div class="calc kvx">${rows}</div></div>
-    <div class="ofoot"><button type="button" class="btn" data-act="form" data-f="kv" data-id="${esc(r.b.bkp)}">${L("Kostenvoranschlag ändern","Edit estimate")}</button>${S.view==="budget"?"":`<button type="button" class="btn" data-act="kv-budget" data-id="${esc(r.b.bkp)}">${L("Budget","Budget")}</button>`}${cmpBtns}</div></div>`;
+    <div class="ofoot"><button type="button" class="btn" data-act="form" data-f="kv" data-id="${esc(r.b.bkp)}">${L("Kostenvoranschlag ändern","Edit estimate")}</button>${S.view==="budget"?"":`<button type="button" class="btn" data-act="kv-budget" data-id="${esc(r.b.bkp)}">${L("Budget","Budget")}</button>`}${cmpBtns}${ERF&&r.none&&qWorkBkp(r.b.bkp)?(()=>{const q=QOF(D.pid,r.b.bkp);return q?`<button type="button" class="btn primary" data-act="q-open" data-id="${q.id}">${L("Offertvergleich","Offer comparison")}</button>`:`<button type="button" class="btn primary" data-act="q-new" data-id="${esc(r.b.bkp)}">${L("Offerten einholen","Ask for offers")}</button>`;})():""}</div></div>`;
 }
 function projectsHTML(){
   const item=p=>{const cur=p.id===D.pid;return `<button type="button" class="pitem${cur?" cur":""}" data-act="pick-project" data-id="${p.id}" data-q="${esc((p.name+" "+(p.place||"")+" "+(p.client||"")).toLowerCase())}"><span class="pn">${p.fav?'<span class="pfav" aria-label="'+L("Favorit","Favourite")+'">★ </span>':""}${esc(p.name)}</span><span class="pp">${esc([p.place,p.client].filter(Boolean).join(" · "))}</span><span class="pc">${cur?"✓":""}</span></button>`;};
@@ -371,9 +373,9 @@ function sheetWrap(d,items){
 /* an SVG chart scales with its width; its labels must not: --k undoes the scale so they stay 12 px */
 function fitCharts(){document.querySelectorAll(".income .chart svg").forEach(s=>{const vb=s.viewBox.baseVal,w=s.getBoundingClientRect().width;if(vb&&vb.width&&w)s.style.setProperty("--k",(vb.width/w).toFixed(3));});}
 window.addEventListener("resize",()=>requestAnimationFrame(fitCharts));
-function renderOverlay(){queueMicrotask(fitCharts);queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
+function renderOverlay(){queueMicrotask(fitCharts);queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
   const o=document.getElementById("overlay");let h="";
-  if(S.dscan) h=dscanHTML(); else if(S.form) h=formHTML(); else if(S.bulk) h=bulkHTML(); else if(S.modal) h=captureHTML(); else if(S.sheet) h=sheetHTML(); else if(S.kvx) h=kvHTML(); else if(S.drawer&&INV(S.drawer)) h=drawerHTML(INV(S.drawer)); else if(S.fdrawer&&FE(S.fdrawer)) h=feeDrawerHTML(FE(S.fdrawer));
+  if(S.dscan) h=dscanHTML(); else if(S.form) h=formHTML(); else if(S.quote) h=quoteHTML(); else if(S.bulk) h=bulkHTML(); else if(S.modal) h=captureHTML(); else if(S.sheet) h=sheetHTML(); else if(S.kvx) h=kvHTML(); else if(S.drawer&&INV(S.drawer)) h=drawerHTML(INV(S.drawer)); else if(S.fdrawer&&FE(S.fdrawer)) h=feeDrawerHTML(FE(S.fdrawer));
   o.innerHTML=h;o.classList.toggle("on",!!h);{const t=document.getElementById("toast");if(t){t.classList.toggle("top",!!h);if(h&&t.dataset.hint)t.classList.remove("on");}}
   if(S.modal&&S.modal.step===1&&P()&&!S.modal.batch&&!S.modal.camErr&&!S.modal.fileFirst){if(cam)attachCam();else startCam();}
   const f=document.getElementById("frm");if(f)f.addEventListener("submit",e=>{e.preventDefault();submitForm();});
@@ -491,6 +493,7 @@ async function handleImport(kind,file,id){
     const r=parseKV(sheets);
     if(!r.rows.length)return toast(L("Keine BKP-Positionen mit Betrag gefunden. Erwartet: BKP-Nummer, Bezeichnung, Betrag.","No BKP items with amounts found. Expected: BKP number, name, amount."));
     D.pid=p.id;S.kvDraft={pid:p.id,name:file.name,total:r.total,groups:r.groups,names:r.names||{},rows:r.rows.map(x=>({...x,on:true})),checks:r.checks||[]};openForm("kvimport",p.id);return;}
+  if(kind==="qoffer"){const [qid,fid]=String(id).split("|");return readOffer(file,qid,fid);}
   if(kind==="offerpdf"){const w=W(id);if(!w)return;
     if(!isPdf(file))return toast(L("Bitte die Offerte als PDF wählen.","Please choose the offer as PDF."));
     toast(L("Offerte wird gelesen …","Reading offer …"));

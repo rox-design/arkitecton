@@ -62,6 +62,7 @@ function viewOverview(){
   const pts=[];
   missingTasks().forEach(x=>pts.push({act:"open-k",ex:`data-id="${x.k.id}"`,c:"warn",title:esc(x.k.name),meta:L("Fehlt: ","Missing: ")+x.m.join(", "),label:""}));
   docsOfProject(p.id).map(d=>[d,docValid(d)]).filter(([d,v])=>v&&v.c!=="ok").forEach(([d,v])=>{const k=d.kid&&K(d.kid);pts.push({act:"doc-open",ex:`data-id="${d.id}"`,c:v.c,title:esc(k?k.name:d.name),meta:esc(dkShort(docKind(d)))+(docKind(d)==="gs"?L(" · Mängel rügen"," · report defects"):L(" · neu verlangen"," · request new")),label:v.t});});
+  if(ERF)pts.unshift(...quoteTasks());
   const shown=S.allFlags?fl:fl.slice(0,3);
   const flagRows=shown.map(f=>row({act:f.act,id:f.id,v:f.v,c:f.c,title:esc(f.t),meta:esc(f.m),amt:f.chf===null?"":chf(f.chf,false),label:""})).join("");
   const addr=[p.client,p.cStreet,[p.cZip,p.cCity].filter(Boolean).join(" ")].filter(Boolean).map(esc).join(", ");
@@ -75,7 +76,7 @@ function viewOverview(){
       ${tl("nav",' data-v="budget"',L("Budget","Budget"),t.kv?pct+" %":"0 %",t.kv?L("von ","of ")+chf(t.kv,false):L("kein Budget","no budget"))}
       ${tl("to-fees","",L("Honorar","Fees"),chf(feeSum,false),rm?rm+" "+(rm===1?L("Mahnung fällig","reminder due"):L("Mahnungen fällig","reminders due")):fo.length+" "+L("offen","open"),rm?"crit":"")}
     </div>
-    ${nextCard({key:"proj:"+p.id,items:pts})}
+    ${(ERF&&setupCard(p))||nextCard({key:"proj:"+p.id,items:pts})}
     <section id="flags" class="tsec"><div class="sh"><h2>${L("Mehrkosten","Extra costs")}</h2><span class="cnt">${fl.length}</span>${fl.length?tSum(L("Total ","Total ")+chf(flSum,false),"warn"):tSum(L("keine","none"),"ok")}</div><div class="rows">${flagRows||`<div class="empty"><span>${L("Keine Mehrkosten. arkitecton vergleicht jede Rechnung mit Werkvertrag, Offerte und Budget.","No extra costs. arkitecton compares each invoice with contract, offer and budget.")}</span></div>`}</div>
       ${fl.length>3?`<button type="button" class="more" data-act="all-flags">${S.allFlags?L("Weniger anzeigen","Show less"):L("Alle anzeigen","Show all")}</button>`:""}</section>
     <section class="pinfo"><div class="sh"><h2>${L("Projekt","Project")}</h2><span class="right">${ib("edit",L("Projekt bearbeiten","Edit project"),'data-act="form-project-edit" data-id="'+p.id+'"')}</span></div>
@@ -358,6 +359,10 @@ function viewSettings(){
       ${rowI(L("Mahnungen","Reminders"),L("1., 2. und 3. Mahnung, in Tagen ab Rechnungsdatum.","1st, 2nd and 3rd reminder, in days from the invoice date."),`<div class="setrem">${num("rem0",st.rem[0],"",L("1. Mahnung","1st reminder"))}${num("rem1",st.rem[1],"",L("2. Mahnung","2nd reminder"))}${num("rem2",st.rem[2],L("Tage","days"),L("3. Mahnung","3rd reminder"))}</div>`)}
       <div class="ferr" id="setErr" role="alert"></div>
     </section>
+    ${ERF?`<section><div class="sh"><h2>${L("Offerten und E-Mails","Offers and emails")}</h2></div>
+      ${rowI(L("Offertvergleich ab","Offer comparison from"),L("Für Arbeiten ab diesem Betrag schlägt arkitecton vor, Offerten einzuholen (Devisieren). Üblich sind CHF 1'000.","For work from this amount arkitecton suggests asking for offers. CHF 1,000 is usual."),num("quoteMin",qQMIN(),"CHF",L("Offertvergleich ab","Offer comparison from")))}
+      ${rowI(L("E-Mails senden über","Send emails via"),L("Zusagen, Absagen und der Offertvergleich gehen ab der Adresse Ihres Büros, damit die Firmen den Absender kennen und Ihnen direkt antworten. Die Verbindung wird mit dem Server aktiv; bis dahin öffnet sich jede Mail fertig geschrieben in Ihrem Mailprogramm.","Awards, rejections and the comparison go out from your office address, so firms know the sender and reply to you. The connection becomes active with the server; until then each email opens ready-written in your mail program."),seg("mail-mode",(D.firm||{}).mailMode||"ms",[["ms","Microsoft 365"],["google","Google"],["smtp",L("Eigener Server","Own server")],["ark",L("arkitecton-Adresse","arkitecton address")]]))}
+    </section>`:""}
     <section><div class="sh"><h2>${L("BKP-Liste","BKP list")}</h2></div>
       ${(()=>{const own=D.bkpList||[],inf=D.bkpListInfo||{},sub=own.filter(o=>o[0].includes(".")).length;
         return (own.length?row:rowI)(own.length?L("Eigene Liste aktiv","Own list active"):L("Standardliste","Standard list"),own.length?esc(inf.name||"")+" · "+own.length+L(" Codes"," codes")+(sub?", "+sub+L(" Unterpositionen"," sub-items"):"")+" · "+fdate(inf.date||iso(TODAY)):L("Hauptgruppen 0 bis 9 und Positionen bis 3 Stellen. Für Unterpositionen wie 211.5 laden Sie Ihre eigene Liste als Excel: Spalte A Nummer, Spalte B Bezeichnung.","Main groups 0 to 9 and items up to 3 digits. For sub-items like 211.5, load your own list as Excel: column A number, column B name."),
@@ -380,6 +385,7 @@ function saveSetting(el){
   if(!el.value.trim()||isNaN(v))return bad(L("Bitte eine Zahl eingeben.","Please enter a number."));
   D.settings=D.settings||{};
   if(k==="ret"){if(v<0||v>30)return bad(L("Rückbehalt zwischen 0 und 30 %.","Retention between 0 and 30 %."));D.settings.ret=v;}
+  else if(k==="quoteMin"){if(v<0||v>1e6)return bad(L("Bitte einen Betrag zwischen 0 und 1'000'000.","Please an amount between 0 and 1,000,000."));D.settings.quoteMin=Math.round(v);}
   else if(k==="term"||k==="feeTerm"){if(v<1||v>180)return bad(L("Zahlungsfrist zwischen 1 und 180 Tagen.","Payment term between 1 and 180 days."));D.settings[k]=Math.round(v);}
   else if(/^rem/.test(k)){const r=st.rem.slice();r[+k.slice(3)]=Math.round(v);
     if(!(r[0]<r[1]&&r[1]<r[2]))return bad(L("Die Mahnstufen müssen aufsteigen, z. B. 60, 90, 120.","Reminder steps must increase, e.g. 60, 90, 120."));

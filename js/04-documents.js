@@ -290,6 +290,7 @@ function runMigrations(){
     if(!rows.some(r=>r.rest<0)){const r=rows.filter(r=>!r.none&&r.forecast>0&&r.b.kvr==null).sort((a,b)=>a.rest-b.rest)[0];
       if(r)r.b.kv=Math.max(1000,Math.floor(r.forecast*0.94/500)*500);}
   });}
+  if(!D.mig.quotes1){D.mig.quotes1=1;seedQuotes();}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }
 function incomeData(){
@@ -358,6 +359,8 @@ function viewFees(){
 
 function feeFormDef(F){
   const f=F.id?FE(F.id):null;
+  /* draft «erfassung»: a new fee invoice starts from the last one of this project, with this month in the text */
+  if(!F.lines&&!f&&ERF){const last=PF().slice().sort((a,b)=>a.date<b.date?1:-1)[0];if(last){const MO=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],now=MO[TODAY.getMonth()];const mo=t=>String(t||"").replace(new RegExp(MO.join("|")),now);F.lines=last.lines.map(l=>Object.assign({},l,{t:mo(l.t)}));F.tPre=mo(last.title);F.fromLast=1;}}
   if(!F.lines) F.lines=f?f.lines.map(l=>Object.assign({},l)):[{t:"",q:1,u:L("pauschal","lump sum"),p:""}];
   const p=P(),vat=f?f.vat:!!D.firm.vat;
   const lineRows=F.lines.map((l,i)=>`<div class="fline" data-i="${i}">
@@ -368,7 +371,7 @@ function feeFormDef(F){
       ${F.lines.length>1?`<button type="button" class="ib sm" title="${L("Zeile entfernen","Remove line")}" aria-label="${L("Zeile entfernen","Remove line")}" data-act="fee-delline" data-c="${i}">${ico("trash")}</button>`:"<span></span>"}
     </div>`).join("");
   const body=fld("fNo",L("Rechnungsnummer","Invoice no."),f?f.no:nextFeeNo(),{req:true})+fld("fDate",L("Datum","Date"),f?f.date:iso(TODAY),{type:"date",req:true})
-    +fld("fTitle",L("Betreff","Subject"),f?f.title:"",{wide:true,ph:L("z. B. Honorar Akonto 2","e.g. Fee progress payment 2")})
+    +(F.fromLast?`<div class="notice wide"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Vorausgefüllt wie die letzte Honorarrechnung dieses Projekts, mit dem aktuellen Monat. Nur noch prüfen.","Prefilled like this project's last fee invoice, with the current month. Just check it.")}</span></div>`:"")+fld("fTitle",L("Betreff","Subject"),f?f.title:(F.tPre||""),{wide:true,ph:L("z. B. Honorar Akonto 2","e.g. Fee progress payment 2")})
     +`<div class="f wide"><span class="l">${L("Positionen","Items")}</span><div class="flhead"><span>${L("Bezeichnung","Description")}</span><span>${L("Menge","Qty")}</span><span>${L("Einheit","Unit")}</span><span>${L("Ansatz","Rate")}</span><span></span></div>${lineRows}
       <button type="button" class="ghost" data-act="fee-addline">${L("+ Position","+ Item")}</button></div>
     <div class="f"><label for="fVatSel">${L("MWST","VAT")}</label><select id="fVatSel">${VAT_RATES().map(([r,n])=>`<option value="${r}"${vat&&vrate(f||{vat:1})===r?" selected":""}>${nf1(r)} %  ·  ${n}</option>`).join("")}<option value="0"${vat?"":" selected"}>${L("Ohne MWST","No VAT")}</option></select>${D.firm.vat?"":`<span class="hint">${L("Ihr Büro ist in den Einstellungen als nicht MWST-pflichtig erfasst.","Your firm is set as not subject to VAT in Settings.")}</span>`}</div>

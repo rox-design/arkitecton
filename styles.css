@@ -1376,7 +1376,7 @@ section.tsec.foldable>.sh>.fold{grid-row:1/3;grid-column:5;margin-left:0}
 @media (min-width:821px){
   .rows:not(.ainv-m):has(>.row:not(.brow)){display:grid;grid-template-columns:12px minmax(0,1.15fr) minmax(0,1fr) minmax(132px,max-content) minmax(116px,max-content);column-gap:16px}
   .rows:not(.ainv-m):has(>.row:not(.brow))>*{grid-column:1/-1}
-  .rows:not(.ainv-m):has(>.row:not(.brow))>.row:not(.brow){grid-template-columns:subgrid}
+  .rows:not(.ainv-m):not(:has(>.qinf)):has(>.row:not(.brow))>.row:not(.brow){grid-template-columns:subgrid}
 }
 
 /* cost estimate preview: one row per BKP item, switch off or correct the amount */
@@ -1467,3 +1467,69 @@ button.bgroup:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .pbact .ib.addi:hover{opacity:.86}
 .pbact .ib.addi svg,.pbact .ib.addi .ni{width:20px;height:20px}
 .pnav.kopf .pside .stat .sl{white-space:normal;hyphens:auto;overflow-wrap:break-word;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Entwurf «erfassung»: antippen statt tippen */
+.pks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--ink) 22%,transparent);border-radius:12px;background:var(--raise);font-size:.9375rem;line-height:1.25}
+.pk small{color:var(--muted);font-size:.75rem}
+.pk:hover{border-color:var(--ink)}
+.pk.on{border:2px solid var(--ink);padding:7px 13px;background:var(--hover)}
+.pk:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.f>.l,.f>label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.auto{font-size:.6875rem;font-weight:500;color:var(--ok);letter-spacing:.01em}
+.auto.warn{color:var(--warn)}
+.fmore{border-top:1px solid var(--line);padding-top:4px}
+.fmore>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;color:var(--muted);font-size:.875rem}
+.fmore>summary::-webkit-details-marker{display:none}
+.fmore>summary::after{content:"⌄";font-size:1rem}
+.fmore[open]>summary::after{content:"⌃"}
+.fmore>.fields{margin-top:6px}
+.fsum{color:var(--muted);font-size:.9375rem}
+/* Offertvergleich */
+@media (min-width:821px){.sheet.wide.qsheet{width:min(1180px,calc(100% - 64px))}}
+.qav{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.qav span{color:var(--muted);font-size:.875rem}.qav b{font-size:1.375rem;font-weight:500}.qav small{color:var(--muted);font-size:.8125rem}
+.qtab{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.qr{display:grid;grid-template-columns:34px minmax(170px,1.6fr) repeat(7,minmax(0,1fr)) 150px;gap:10px;align-items:center;padding:10px 6px;border-bottom:1px solid var(--line)}
+.qr.qh{font-size:.75rem;color:var(--muted);padding-top:8px;padding-bottom:8px}
+.qr.qh span:nth-child(n+3){text-align:right}
+.qr.rec{background:color-mix(in srgb,var(--ok) 8%,transparent);border-radius:10px}
+.qr.off{opacity:.55}
+.qrk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--hover);font-size:.8125rem}
+.qr.rec .qrk{background:var(--ok);color:#fff}
+.qfn{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:44px;min-width:0}
+.qfn b{font-weight:500}.qfn small{flex-basis:100%;color:var(--muted);font-size:.75rem}
+.qfn:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
+.qn{text-align:right;font-size:.875rem;white-space:nowrap}
+.qn.qt{font-weight:600}
+.qa{display:flex;justify-content:flex-end}
+.qa .btn,.btn.sm{min-height:40px;padding:0 14px;font-size:.8125rem}
+.qtag{font-size:.6875rem;padding:2px 8px;border-radius:999px;background:var(--ok);color:#fff}
+.qtag.aw{background:var(--ink);color:var(--bg)}
+.qadd{margin-top:8px}
+.qinf .ra .btn{min-height:40px}
+@media (max-width:1100px){
+  .qr.qh{display:none}
+  .qr{grid-template-columns:30px 1fr 1fr;gap:6px 16px;padding:14px 6px}
+  .qr .qrk{grid-row:1/span 6;align-self:start}
+  .qr .qfn,.qr .qa{grid-column:2/-1}
+  .qr .qn{display:flex;justify-content:space-between;gap:8px}
+  .qr .qn::before{content:attr(data-l);color:var(--muted);font-weight:400}
+  .qr .qa{justify-content:flex-start}
+}
+@media (max-width:480px){.qr{grid-template-columns:28px 1fr}.qr .qrk{grid-row:1/span 9}}
+/* Projekt einrichten */
+.setup .sprog{height:8px;border-radius:999px;background:var(--hover);overflow:hidden;margin:4px 0 10px}
+.setup .sprog i{display:block;height:100%;background:var(--ink);border-radius:999px}
+.ssteps{list-style:none;margin:0;padding:0}
+.ssteps li{display:flex;align-items:center;gap:12px;min-height:44px;border-bottom:1px solid var(--line)}
+.ssteps li:last-child{border-bottom:0}
+.ssteps .c{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);flex:none;display:grid;place-items:center;font-size:.75rem}
+.ssteps li.done .c{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ssteps li.done>span:not(.c){color:var(--muted);text-decoration:line-through}
+.ssteps li.now{font-weight:500}
+.ssteps em{margin-left:auto;font-style:normal;font-size:.8125rem;color:var(--muted)}
+.row.qinf{grid-template-columns:8px minmax(0,1fr) auto;grid-template-areas:"d t a" "d m a";row-gap:2px;cursor:default}
+.row.qinf>:first-child{grid-area:d}
+.row.qinf .rt{grid-area:t;white-space:normal}
+.row.qinf .rm{grid-area:m;white-space:normal;color:var(--muted);font-size:.875rem}
+.row.qinf .ra{grid-area:a}

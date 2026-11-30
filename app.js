@@ -312,8 +312,9 @@ addEventListener("storage",e=>{if(e.key!==REVKEY||!e.newValue||e.newValue===myRe
 setTimeout(()=>{const go_=()=>{libXLSX().catch(()=>{});libQR().catch(()=>{});};(window.requestIdleCallback||setTimeout)(go_,{timeout:4000});},2500);
 {const had=!!D;setTimeout(()=>{if(had&&D)sweepFiles();},15000);}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 runMigrations();
-/* a direct link: #ausschreibung/<id> opens that tender; a browser without data starts with the example first */
-function deepLink(h){const m=h.match(/^ausschreibung\/([\w-]+)$/);if(!m)return false;if(!D){D=seedExample();runMigrations();}S.view="ausschreibungen";S.tid=m[1];return true;}
+/* a direct link: #ausschreibung/<id> opens that tender, #rechnungen/handwerker or #rechnungen/honorar the invoices (from the landing page); a browser without data starts with the example first */
+function deepLink(h){const r=h.match(/^rechnungen\/(handwerker|honorar)$/);if(r){if(!D){D=seedExample();runMigrations();}S.view="rechnungen";S.rtab=r[1]==="honorar"?"deb":"kred";try{history.replaceState(null,"",location.pathname+location.search+"#rechnungen");}catch(e){}return true;}
+  const m=h.match(/^ausschreibung\/([\w-]+)$/);if(!m)return false;if(!D){D=seedExample();runMigrations();}S.view="ausschreibungen";S.tid=m[1];return true;}
 const h0=location.hash.slice(1);if(!deepLink(h0)&&VIEWS.includes(h0))S.view=h0;
 render();
 window.__ark={get D(){return D;},setD(o){D=o;render();},render:()=>render(),S,compare,budgetRows,totals,retention,payout,parseSPC,parseLines,flags};

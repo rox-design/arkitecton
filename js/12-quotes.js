@@ -29,6 +29,8 @@ function qState(q){
     const todo=q.firms.filter(f=>f.id!==q.award&&!qSent(f)).length;
     return todo?{k:"abs",t:L(`Werkvertrag gesendet: noch ${todo} ${todo>1?"Absagen":"Absage"} senden`,`Contract sent: ${todo} rejection(s) to send`),c:"warn"}:{k:"done",t:L("Vergeben, alle Firmen informiert","Awarded, all firms informed"),c:"ok"};}
   if(!n)return {k:"ask",t:L("Offerten einholen","Ask for offers"),c:"warn"};
+  const unsent=q.firms.filter(f=>f.status==="angefragt"&&!qOut(f)&&!f.reqSent).length;
+  if(unsent)return {k:"req",t:L(`Anfrage an ${unsent} ${unsent>1?"Firmen":"Firma"} senden`,`Send the inquiry to ${unsent} firm(s)`),c:"warn"};
   if(open&&!got)return {k:"wait",t:L(`${open} von ${n} Offerten ausstehend`,`${open} of ${n} offers outstanding`),c:"n"};
   if(!q.sentBH)return {k:"send",t:L(`${got} von ${n} Offerten da: Vergleich an die Bauherrschaft senden`,`${got} of ${n} offers in: send the comparison to the client`),c:"warn"};
   return {k:"award",t:L("Bei der Bauherrschaft: der gewählten Firma die Zusage geben","With the client: give the chosen firm the award"),c:"warn"};}
@@ -46,28 +48,26 @@ function quoteHTML(){
   const q=QT(S.quote);if(!q)return "";const av=qAvail(q),rk=qRanked(q),best=rk.find(x=>x.tot!=null),st=qState(q),open=!q.award;
   /* one card per firm: name and facts left, the one number that decides (total incl. VAT) right; details live in the offer itself */
   const rows=rk.map((x,i)=>{const f=x.f,k=K(f.k)||{},has=x.tot!=null,off=qOut(f),isRec=q.rec===f.id,isAw=q.award===f.id,pick=has&&open&&!off,sent=qSent(f);
-    const st=isAw&&q.wsent?L("Werkvertrag gesendet am ","contract sent on ")+fdate(q.wsent):sent&&!isAw?L("Absage gesendet am ","rejection sent on ")+fdate(sent):f.status==="absage"?L("hat abgesagt","declined"):has?L("Offerte vom ","offer of ")+(f.date?fdate(f.date):""):L("angefragt am ","asked on ")+(f.asked?fdate(f.asked):"");
+    const st=isAw&&q.wsent?L("Werkvertrag gesendet am ","contract sent on ")+fdate(q.wsent):sent&&!isAw?L("Absage gesendet am ","rejection sent on ")+fdate(sent):f.status==="absage"?L("hat abgesagt","declined"):has?L("Offerte vom ","offer of ")+(f.date?fdate(f.date):""):f.reqSent?L("angefragt am ","asked on ")+fdate(f.reqSent)+(f.due?L(" · Offerte bis "," · offer by ")+fdate(f.due):""):L("Anfrage noch nicht gesendet","Inquiry not sent yet");
     const meta=[k.staff?k.staff+" "+L("Mitarbeiter","staff"):"",st].filter(Boolean).join(" · ");
     const dv=has&&av?(x.tot/av-1)*100:null,cmp=dv==null?"":(dv>0?L(`${nf1(dv)} % über KV`,`${nf1(dv)} % over estimate`):L(`${nf1(-dv)} % unter KV`,`${nf1(-dv)} % under estimate`));
     const tag=isAw?`<span class="qtag aw">${L("Zusage","Awarded")}</span>`:isRec?`<span class="qtag">${L("Empfehlung","Recommended")}</span>`:"";
     const main=`<span class="qrk" aria-hidden="true">${has&&!off?i+1:""}</span><span class="qm"><span class="qnm">${esc(qFirmName(f))}${tag}</span><small>${esc(meta)}</small></span>`
-      +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small></span>`:"");
+      +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small></span>`:off||!f.reqSent?"":`<span class="qv"><small class="qpend${f.reqSent&&f.due&&f.due<iso(TODAY)?" l-crit":""}">${f.reqSent?(f.due&&f.due<iso(TODAY)?L("überfällig","overdue"):L("ausstehend","outstanding")):L("nicht gesendet","not sent")}</small></span>`);
     const body=pick?`<button type="button" class="qpick" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}" aria-label="${esc(qFirmName(f)+L(" als Empfehlung markieren"," mark as recommended"))}">${main}</button>`:`<div class="qpick">${main}</div>`;
     const b=(act,t,pri)=>`<button type="button" class="btn sm${pri?" primary":""}" data-act="${act}" data-id="${q.id}" data-c="${f.id}">${t}</button>`;
     let acts="";
     if(open&&has&&!off)acts=b("q-yes",L("Zusage","Award"),isRec)+b("q-no",L("Absage","Reject"));
+    else if(open&&!has&&!off&&!f.reqSent)acts=b("q-req",L("Anfrage senden","Send inquiry"),true);
     else if(open&&!has&&!off)acts=`<label class="btn sm">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`+b("q-no",L("Absage","Reject"));
     else if(!open&&isAw&&!q.wsent)acts=b("q-wv",L("Werkvertrag senden","Send contract"),true);
     else if(!open&&!isAw&&!sent)acts=b("q-no",L("Absage senden","Send rejection"));
     return `<li class="qc${isRec||isAw?" on":""}${off||(!open&&!isAw)?" off":""}"><div class="qtop">${body}<button type="button" class="ib qmore" data-act="q-offer" data-id="${q.id}" data-c="${f.id}" aria-label="${esc(L("Offerte von ","Offer of ")+qFirmName(f))}">${ico("more")}</button></div>${acts?`<div class="qacts">${acts}</div>`:""}</li>`;}).join("");
   const nextAbs=q.firms.find(f=>f.id!==q.award&&!qSent(f)),recF=QFIRM(q,q.rec);
   /* the one main action, always at the bottom, saying what it does */
+  /* the footer only carries what concerns the whole comparison; what concerns one firm stays on its card (no double buttons) */
   const main={ask:[`q-ask`,L("Firmen anfragen","Ask firms")],
-    wait:[`q-ask`,L("Weitere Firma anfragen","Ask another firm")],
     send:[`q-send`,L("Vergleich an die Bauherrschaft senden","Send comparison to the client")],
-    award:recF?[`q-yes" data-c="${recF.id}`,L("Zusage an ","Award to ")+esc(qFirmName(recF))]:null,
-    wv:[`q-wv" data-c="${q.award}`,L("Werkvertrag an ","Send contract to ")+esc(qFirmName(QFIRM(q,q.award)))+L(" senden","")],
-    abs:nextAbs?[`q-no" data-c="${nextAbs.id}`,L("Absage an ","Send rejection to ")+esc(qFirmName(nextAbs))+L(" senden","")]:null,
     done:q.w?[`q-contract`,L("Werkvertrag öffnen","Open contract")]:null}[st.k];
   const pdf=["send","award"].includes(st.k)?`<button type="button" class="btn" data-act="q-pdf" data-id="${q.id}">${L("Vergleich als PDF","Comparison as PDF")}</button>`:q.w&&q.award?`<button type="button" class="btn" data-act="q-wvpdf" data-id="${q.id}">${L("Werkvertrag als PDF","Contract as PDF")}</button>`:"";
   const b=qBudget(q)||{},bud=b.kvr!=null&&b.kvr!==""?L("KV revidiert","revised estimate"):L("Kostenvoranschlag","cost estimate"),diff=best?r2(av-best.tot):null;
@@ -82,7 +82,7 @@ function quoteHTML(){
       ${q.firms.length&&open?`<button type="button" class="ghost qadd" data-act="q-ask" data-id="${q.id}">${L("＋ Firma anfragen","＋ Ask a firm")}</button>`:""}
       ${open&&q.firms.some(qGot)?`<p class="hint">${L("Eine Firma antippen markiert sie als Empfehlung für die Bauherrschaft.","Tapping a firm marks it as recommended to the client.")}</p>`:""}
     </div>
-    <div class="ofoot qfoot">${pdf}${main?`<button type="button" class="btn primary" data-act="${main[0]}" data-id="${q.id}">${main[1]}</button>`:""}</div></div>`;}
+    ${pdf||main?`<div class="ofoot qfoot">${pdf}${main?`<button type="button" class="btn primary" data-act="${main[0]}" data-id="${q.id}">${main[1]}</button>`:""}</div>`:""}</div>`;}
 
 /* ---------- search field with suggestions (combobox): instead of long lists of firms ---------- */
 /* items: [{v,l,s,top}]; top = shown before typing (e.g. firms that did this trade). Value: ids, or "new:<name>" for a firm typed in */
@@ -154,8 +154,8 @@ function erfFormDef(F){
         +`<div class="f wide">${pkLab(L("Rückbehalt","Retention"))}${pks("fRet",[["0","0 %"],["5","5 %"],["10","10 %"]],String(SET().ret||0),{sm:true})}</div>`
         +more(L("Weitere Angaben: andere BKP, Adresse, IBAN, E-Mail, Mitarbeiter","More: other BKP, address, IBAN, email, staff"),`<div class="f wide"><label for="fBkpO">${L("Andere BKP-Position","Other BKP item")}</label><select id="fBkpO"><option value="">${L("wie oben gewählt","as chosen above")}</option>${bkpOptions("")}</select></div>`+fld("fStreet",L("Strasse","Street"),"",{wide:true})+fld("fZip",L("PLZ","ZIP"),"",{mode:"numeric"})+fld("fCity",L("Ort","City"),"")+fld("fIban","IBAN","",{wide:true})+fld("fEmail",L("E-Mail","Email"),"",{type:"email"})+fld("fStaff",L("Anzahl Mitarbeiter","Number of staff"),"",{mode:"numeric"}))};}
   if(F.f==="q-ask"){const q=QT(F.id);if(!q)return null;const n=q.firms.filter(f=>f.status!=="absage").length;
-    return {title:L("Firmen anfragen","Ask firms"),save:L("Anfragen","Ask"),
-      body:fctx(esc(qName(q)))+`<div class="f wide"><label for="fQK_q">${L("Firmen","Firms")}${n<3?` <span class="auto">${L(`noch ${3-n} bis ${5-n} für 3 bis 5 Offerten`,`${3-n} to ${5-n} more for 3 to 5 offers`)}</span>`:""}</label>${cbx("fQK",firmItems(q.bkp,q.firms.map(f=>f.k)),[],{multi:true,allowNew:true,ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one"),topLabel:L("Haben diese Arbeit schon für Sie gemacht","Did this work for you before")})}</div>`};}
+    return {title:L("Firmen anfragen","Ask firms"),save:L("Weiter zur Anfrage","Continue to the inquiry"),
+      body:fctx(esc(qName(q)))+`<div class="f wide"><label for="fQK_q">${L("Firmen","Firms")}${n<3?` <span class="auto">${n?L(`noch ${3-n} bis ${5-n}, üblich sind 3 bis 5 Offerten`,`${3-n} to ${5-n} more, 3 to 5 offers are usual`):L("üblich sind 3 bis 5 Offerten","3 to 5 offers are usual")}</span>`:""}</label>${cbx("fQK",firmItems(q.bkp,q.firms.map(f=>f.k)),[],{multi:true,allowNew:true,ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one"),topLabel:L("Haben diese Arbeit schon für Sie gemacht","Did this work for you before")})}</div>`};}
   if(F.f==="q-offer"){const q=QT(F.id),f=QFIRM(q,F.w);if(!f)return null;const k=K(f.k)||{},dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{},src=dr.found||{};
     const v=(key,def)=>dr[key]!=null?dr[key]:f[key]!=null?f[key]:def,tag=key=>src[key]?` <span class="auto">${L("erkannt","recognised")}</span>`:dr.read&&key==="amount"?` <span class="auto warn">${L("bitte prüfen","please check")}</span>`:"";
     const rab=v("rabatt",0),sko=v("skonto",0);
@@ -192,7 +192,8 @@ function erfSubmit(F,fail,backTo){
   if(F.f==="q-ask"){let ids=val("fQK").split(",").filter(Boolean);if(!ids.length)return fail(L("Mindestens eine Firma suchen und wählen oder eine neue eingeben.","Search and choose at least one firm or type a new one."),"fQK_q");
     snap();ids=ids.map(v=>{if(!v.startsWith("new:"))return v;const k={id:newId("k"),name:v.slice(4),street:"",zip:"",city:"",iban:"",email:"",phone:""};D.contractors.push(k);return k.id;});
     ids.forEach(k=>{if(!q.firms.some(f=>f.k===k))q.firms.push({id:newId("qf"),k,status:"angefragt",asked:iso(TODAY)});});
-    S.form=null;S.quote=q.id;saveData();render();renderOverlay();return toast(ids.length+L(" Firmen angefragt"," firms asked"));}
+    S.form=null;S.quote=q.id;saveData();render();const f1=q.firms.find(f=>f.status==="angefragt"&&!f.reqSent);if(f1)mailOpen(mailReq(q,f1));else renderOverlay();
+    return toast(ids.length>1?L(`${ids.length} Firmen hinzugefügt: Anfragen senden`,`${ids.length} firms added: send the inquiries`):L("Firma hinzugefügt: Anfrage senden","Firm added: send the inquiry"));}
   if(F.f==="q-offer"){const f=QFIRM(q,F.w);if(!f)return;const declined=(document.getElementById("fQX")||{}).checked,a=num(val("fQA"));
     if(!declined&&!(a>0))return fail(L("Offertbetrag eingeben oder «Firma hat abgesagt» wählen.","Enter the offer amount or choose «Firm declined».")+"","fQA");
     snap();const dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{};
@@ -268,6 +269,7 @@ function mailHTML(){const m=S.mail;if(!m)return "";const mode=(D.firm||{}).mailM
       ${fld("mTo",L("An","To"),m.to||"",{type:"email",wide:true,ph:L("E-Mail-Adresse eintragen","Enter the email address")})}
       ${fld("mSub",L("Betreff","Subject"),m.subject,{wide:true})}
       <div class="f wide"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div>
+      ${m.note?`<p class="hint wide mnote">${esc(m.note)}</p>`:""}
       ${m.att?`<div class="f wide"><span class="l">${L("Anhang","Attachment")}</span><div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><span class="hint">${L("Gmail und Outlook nehmen keinen Anhang aus einem Link an: arkitecton lädt das PDF beim Öffnen herunter, Sie hängen es an. Mit dem Server geht der Anhang automatisch mit.","Gmail and Outlook do not take attachments from a link: arkitecton downloads the PDF when opening, you attach it. With the server it goes along automatically.")}</span></div>`:""}
     </div></div>
     <div class="ofoot mfoot"><span class="mvia">${L("Öffnen in","Open in")}</span>${via.map(([v,l],i)=>`<button type="button" class="btn${mode?(i===0?" primary":""):""}" data-act="mail-go" data-v="${v}">${l}</button>`).join("")}</div></div>`;}
@@ -276,13 +278,17 @@ function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val
   else if(v==="ms")window.open(`https://outlook.office.com/mail/deeplink/compose?to=${e(to)}&subject=${e(su)}&body=${e(bo)}`,"_blank","noopener");
   else{const a=document.createElement("a");a.href="mailto:"+e(to).replace(/%40/g,"@")+"?subject="+e(su)+"&body="+e(bo);document.body.appendChild(a);a.click();a.remove();}
   D.firm=D.firm||{};D.firm.mailMode=v;
+  /* an address typed here is kept with the firm, so the next email has it */
+  {const q0=m.qid&&QT(m.qid),f0=q0&&QFIRM(q0,m.fid),k0=f0&&K(f0.k);if(k0&&!k0.email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))k0.email=to;
+   const p0=q0&&m.kind==="bh"&&D.projects.find(x=>x.id===q0.pid);if(p0&&!p0.cemail&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))p0.cemail=to;}
   if(m.att&&!m.attDone)m.att.make();
   const q=m.qid&&QT(m.qid);if(q){(q.log=q.log||[]).push({d:iso(TODAY),k:m.kind,to,fid:m.fid||null});mailDone(q,m);}
   saveData();S.mail=null;S.quote=m.back;render();renderOverlay();
-  toast(m.att?L("Mail geöffnet und PDF heruntergeladen: PDF anhängen und senden.","Email opened and PDF downloaded: attach the PDF and send."):L("Mail geöffnet: bitte senden.","Email opened: please send."));}
+  toast(m.note?L("Mail geöffnet: Unterlagen anhängen und senden.","Email opened: attach the documents and send."):m.att?L("Mail geöffnet und PDF heruntergeladen: PDF anhängen und senden.","Email opened and PDF downloaded: attach the PDF and send."):L("Mail geöffnet: bitte senden.","Email opened: please send."));}
 function mailDone(q,m){const f=QFIRM(q,m.fid),d=iso(TODAY);
   if(m.kind==="bh")q.sentBH=d;
   else if(m.kind==="wv"){q.wsent=d;if(f)f.sent=d;}
+  else if(m.kind==="req"&&f){f.reqSent=d;f.due=m.due;}
   else if(m.kind==="abs"&&f){f.sent=d;if(!q.award)f.out="absage";}}
 const qP=q=>D.projects.find(x=>x.id===q.pid)||{};
 const sig=()=>{const F=D.firm||{},g=signer(0);return [g.name,F.name].filter(Boolean).join("\n");};
@@ -298,6 +304,28 @@ function mailWV(q){const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),back
     body:L(`Guten Tag\n\nVielen Dank für Ihre Offerte${f.date?" vom "+fdate(f.date):""} für ${qName(q)} im Projekt ${p.name}.\n\nIm Auftrag der Bauherrschaft erteilen wir Ihnen den Zuspruch zum Werkpreis von CHF ${nf2.format(c.tot)} inkl. MWST.\n\nIm Anhang finden Sie den Werkvertrag. Bitte senden Sie uns ein unterschriebenes Exemplar bis ${back} zurück.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nThank you for your offer for ${qName(q)} in the project ${p.name}.\n\nOn behalf of the client we award you the contract at CHF ${nf2.format(c.tot)} incl. VAT.\n\nPlease find the contract attached and return a signed copy by ${back}.\n\nKind regards\n${sig()}`),
     att:{name:L("Werkvertrag","Contract")+" BKP "+q.bkp+" "+qFirmName(f)+".pdf",make:()=>contractPDF(q)}};}
+function mailReq(q,f){const p=qP(q),k=K(f.k)||{},due=addDays(iso(TODAY),14);
+  return {kind:"req",qid:q.id,fid:f.id,due,title:L("Offertanfrage","Request for offer"),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
+    subject:L("Offertanfrage ","Request for offer ")+qName(q)+" · "+p.name,
+    body:L(`Guten Tag
+
+Für das Projekt ${p.name}${p.place?" in "+p.place:""} laden wir Sie ein, uns eine Offerte für ${qName(q)} einzureichen. Pläne und Leistungsbeschrieb finden Sie im Anhang.
+
+Bitte senden Sie uns Ihre Offerte bis ${fdate(due)} und geben Sie die Anzahl Mitarbeiter Ihrer Firma an.
+
+Für Fragen stehen wir Ihnen gerne zur Verfügung.
+
+Freundliche Grüsse
+${sig()}`,
+      `Hello
+
+For the project ${p.name}${p.place?" in "+p.place:""} we invite you to submit an offer for ${qName(q)}. Drawings and specification are attached.
+
+Please send your offer by ${fdate(due)} and state the number of staff of your firm.
+
+Kind regards
+${sig()}`),
+    note:L("Pläne und Leistungsbeschrieb in der Mail anhängen.","Attach drawings and specification to the email.")};}
 function mailAbs(q,f){const p=qP(q),k=K(f.k)||{};
   return {kind:"abs",qid:q.id,fid:f.id,title:L("Absage","Rejection"),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
     subject:L("Ihre Offerte ","Your offer ")+qName(q)+" · "+p.name,
@@ -375,6 +403,7 @@ function seedQuotes(){if(!D.example||QUOTES().length)return;const p1=D.projects.
     {id:newId("qf"),k:h.id,status:"erhalten",asked:d(20),date:d(6),amount:16400,rabatt:3,skonto:0,mwst:8.1},
     {id:newId("qf"),k:s.id,status:"angefragt",asked:d(20)}]});seedQuotes2();}
 /* the demolition comparison as it is usually done: four firms asked, three offers in, one outstanding */
+function seedQuotes3(){QUOTES().forEach(q=>q.firms.forEach(f=>{if(f.status==="angefragt"&&!f.reqSent&&f.asked&&f.asked<iso(TODAY)){f.reqSent=f.asked;f.due=addDays(f.asked,14);}}));}
 function seedQuotes2(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");if(!q||q.award||q.firms.length>=4)return;
   const d=n=>addDays(iso(TODAY),-n),add=(name,staff,slug,o)=>{let k=D.contractors.find(x=>x.name===name);if(!k){k={id:newId("k"),name,street:"",zip:"",city:"",iban:"",email:k_mail(slug),phone:"",staff};D.contractors.push(k);}
     if(!q.firms.some(f=>f.k===k.id))q.firms.push(Object.assign({id:newId("qf"),k:k.id,asked:d(20)},o));};

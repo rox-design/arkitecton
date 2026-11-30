@@ -68,6 +68,7 @@ document.addEventListener("click",e=>{
     case "q-send":{const q=QT(id);if(!q)break;mailOpen(mailBH(q));break;}
     case "q-yes":S.quote=id;openForm("q-award",id,el.dataset.c);break;
     case "q-no":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailAbs(q,f));break;}
+    case "q-req":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailReq(q,f));break;}
     case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
     case "q-wvpdf":{const q=QT(id);if(q&&q.award)contractPDF(q);break;}
     case "mail-go":mailGo(el.dataset.v);break;

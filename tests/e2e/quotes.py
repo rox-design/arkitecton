@@ -24,7 +24,7 @@ async def main():
     async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
     ok('PDF für die Bauherrschaft',(await d.value).suggested_filename.endswith('.pdf'))
     ok('Gmail geöffnet, Wahl gemerkt, Versand vermerkt',await pg.evaluate(f"window.__op.some(u=>String(u).startsWith('https://mail.google.com/'))&&D.firm.mailMode==='google'&&!!QT('{q}').sentBH"))
-    ok('Jede Firma hat Zusage und Absage',await pg.locator('#overlay .qacts [data-act=q-yes]').count()==3 and await pg.locator('#overlay .qacts [data-act=q-no]').count()==3,[await pg.locator('#overlay [data-act=q-yes]').count(),await pg.locator('#overlay .qacts [data-act=q-no]').count()])
+    ok('Keine doppelten Knöpfe: Zusage nur bei den Firmen',await pg.locator('#overlay .qfoot [data-act=q-yes]').count()==0 and await pg.locator('#overlay .qacts [data-act=q-yes]').count()==3 and await pg.locator('#overlay .qacts [data-act=q-no]').count()==3,[await pg.locator('#overlay [data-act=q-yes]').count(),await pg.locator('#overlay .qacts [data-act=q-no]').count()])
     await pg.locator('#overlay .qacts [data-act=q-yes]').first.click();await pg.wait_for_timeout(300)
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(500)
     r=await pg.evaluate(f"(()=>{{const x=QT('{q}'),w=W(x.w);return [w&&w.bkp,w&&w.k===QFIRM(x,x.award).k,w&&w.sum===qCalc(QFIRM(x,x.award)).tot]}})()")
@@ -34,7 +34,7 @@ async def main():
     ok('Werkvertrag nach SIA 118 als PDF',(await d.value).suggested_filename.startswith('Werkvertrag'))
     ok('Werkvertrag gesendet vermerkt, Vergleich wieder offen',await pg.evaluate(f"!!QT('{q}').wsent&&S.quote==='{q}'"))
     for i in range(4):
-      bt=pg.locator('#overlay .qfoot [data-act=q-no]')
+      bt=pg.locator('#overlay .qacts [data-act=q-no]').first
       if await bt.count():
         await bt.click();await pg.wait_for_timeout(200);await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(250)
     ok('Alle Absagen gesendet, Vergleich erledigt',await pg.evaluate(f"qState(QT('{q}')).k")=='done')
@@ -51,6 +51,9 @@ async def main():
     await pg.locator('#overlay .cbo.new').click()
     ok('Gewählte Firmen stehen als Marken über dem Feld',await pg.locator('#overlay .cbc').count()==2)
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
+    ok('Nach dem Anfragen öffnet sich gleich die Offertanfrage',await pg.evaluate("S.mail&&S.mail.kind")=='req')
+    await pg.fill('#mTo','info@spezialabbruch.example');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
+    ok('Anfrage gesendet vermerkt, Adresse bei der Firma gemerkt',await pg.evaluate(f"(()=>{{const q=QT('{q2}'),f=q.firms.find(f=>f.reqSent===iso(TODAY));return !!f&&!!f.due&&D.contractors.some(k=>k.email==='info@spezialabbruch.example'||K(f.k).email)}})()"))
     ok('Beide angefragt, die neue Firma angelegt',await pg.evaluate(f"QT('{q2}').firms.length===6&&D.contractors.some(k=>k.name==='Spezialabbruch Test AG')"))
     ok('Keine Skriptfehler (Desktop)',not errs,errs)
     await ctx.close()

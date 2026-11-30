@@ -676,10 +676,14 @@ function render(){queueMicrotask(()=>document.querySelectorAll('input[type=file]
   app.style.display="";document.querySelector(".rail").style.display="";document.querySelector(".topbar").style.display="";document.getElementById("tabbar").style.display="";
   renderChrome();swipeHint();
   document.getElementById("main").innerHTML=pNav()+({buero:viewFirm,projekte:viewProjekte,uebersicht:viewOverview,rechnungen:viewInvoices,handwerker:viewContractors,budget:viewBudget,ausschreibungen:viewTenders,profil:viewProfil,einstellungen:viewSettings})[S.view]();
-  /* draft «kopf»: where there is room the overview tiles stand beside the project name; otherwise they stay below the tabs */
-  {const hero=document.querySelector("#main .pnav.kopf .phero");if(KOPF&&S.view==="uebersicht"&&hero&&hero.offsetWidth>=940){const st=document.querySelector("#main .page .stats"),side=hero.querySelector(".pside");if(st&&side){const home=st.parentNode,next=st.nextSibling;side.appendChild(st);side.classList.add("on");
+  /* draft «kopf»: where there is room the tiles of every tab stand beside the project name; otherwise they stay below the tabs.
+     A hidden slot keeps their old place, so the open tile's content still appears in the page */
+  {const hero=document.querySelector("#main .pnav.kopf .phero");if(KOPF&&hero&&hero.offsetWidth>=940){const st=document.querySelector("#main .page .stats"),side=hero.querySelector(".pside");if(st&&side){const home=st.parentNode,next=st.nextSibling;const slot=document.createElement("i");slot.className="sslot";slot.hidden=true;home.insertBefore(slot,st);side.appendChild(st);side.classList.add("on");
     /* no cut-off amounts: if a value does not fit beside the name, the tiles go back below the tabs */
-    if([...st.querySelectorAll(".sv,.sl")].some(e=>e.scrollWidth>e.clientWidth+1)){home.insertBefore(st,next);side.classList.remove("on");}}}}
+    const over=()=>[...st.querySelectorAll(".sv,.sl")].some(e=>e.scrollWidth>e.clientWidth+1),svs=[...st.querySelectorAll(".sv")];
+    /* amounts get a little smaller (down to 16 px) before anything is cut; all tiles keep one size */
+    for(let fs=21;over()&&fs>16;fs--)svs.forEach(e=>e.style.fontSize=fs-1+"px");
+    if(over()){svs.forEach(e=>e.style.fontSize="");home.insertBefore(st,next);slot.remove();side.classList.remove("on");}}}}
   tilePanel();trimRail();foldSections();renderOverlay();
 }
 /* on the computer a tile does not open a sheet: its content opens right below the tiles (same content as the phone sheet).
@@ -698,5 +702,5 @@ function tilePanel(){
   sec.innerHTML=`<div class="tph"><h2 id="tpT">${h?h.innerHTML:""}</h2><button type="button" class="x" data-act="tsel-close" aria-label="${L("Schliessen","Close")}">×</button></div><div class="tpb">${b?b.innerHTML:""}</div>`;
   t.classList.add("sel");t.setAttribute("aria-expanded","true");t.setAttribute("aria-controls","tpanel");
   document.querySelectorAll('#main .stats [data-act="sheet"]').forEach(e=>{if(e!==t)e.setAttribute("aria-expanded","false");});
-  t.closest(".stats").insertAdjacentElement("afterend",sec);
+  (t.closest(".pside")&&document.querySelector("#main .sslot")||t.closest(".stats")).insertAdjacentElement("afterend",sec);
 }

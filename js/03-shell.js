@@ -80,11 +80,11 @@ const ph=(eyebrow,title,lead,tools)=>{if(!pInProj())return draftBar()+phx(eyebro
   return seg?`<header class="ph phseg"><h1 class="srh">${title}</h1><div class="tools">${seg}</div></header>`:`<h1 class="srh">${title}</h1>`;};
 /* the main action of the tab as «＋» beside the project name; the overview has none */
 const addRow=()=>"";
-/* draft: the main action says what it does, «＋ Handwerker» instead of a bare «＋» */
+/* draft: the main action of the tab as «＋» (or the scanner) right beside the project name, its name on hover */
 const pAct=()=>{
-  if(S.view==="rechnungen"&&S.rtab!=="deb")return `<button type="button" class="btn addb deskonly" data-act="capture">${navIco("scan")}<span>${L("QR scannen","Scan QR")}</span></button>`;
+  if(S.view==="rechnungen"&&S.rtab!=="deb")return `<button type="button" class="ib addi deskonly" data-act="capture" aria-label="${L("QR scannen","Scan QR")}" title="${L("QR scannen: Rechnung als PDF oder Foto","Scan QR: invoice as PDF or photo")}">${navIco("scan")}</button>`;
   const a=S.view==="rechnungen"?[L("Honorarrechnung","Fee invoice"),'data-act="form" data-f="fee"']:S.view==="handwerker"?[L("Handwerker","Contractor"),'data-act="sheet" data-k="k-add"']:S.view==="budget"?[L("BKP-Position","BKP item"),'data-act="form" data-f="bkp"']:null;
-  return a?`<button type="button" class="btn addb" ${a[1]} aria-label="${esc(a[0]+L(" erfassen"," add"))}"><span aria-hidden="true">＋</span><span class="lb">${a[0]}</span></button>`:"";};
+  return a?`<button type="button" class="ib addi" ${a[1]} aria-label="${esc(a[0]+L(" erfassen"," add"))}" title="${esc(a[0]+L(" erfassen"," add"))}">${ico("plus")}</button>`:"";};
 const pPlus=()=>{
   /* invoices: on the phone the round scan button at the bottom does this, so nothing here; on the computer the scanner symbol, not «＋» */
   if(S.view==="rechnungen"&&S.rtab!=="deb")return `<button type="button" class="ib deskonly" data-act="capture" title="${L("QR scannen: Rechnung als PDF oder Foto","Scan QR: invoice as PDF or photo")}" aria-label="${L("QR scannen","Scan QR")}">${navIco("scan")}</button>`;

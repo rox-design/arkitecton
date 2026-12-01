@@ -100,6 +100,23 @@ input[aria-invalid="true"]{border-color:var(--crit)}
 .sum{margin-top:24px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--raise);display:grid;gap:6px;font-size:.95rem}
 .sum div{display:flex;justify-content:space-between;gap:12px}.sum span{color:var(--muted)}
 .acts{display:grid;gap:10px;margin-top:28px}
+.ent{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;margin-top:14px;padding:0 4px;color:var(--muted);font-size:.95rem}
+.ent b{color:var(--ink);font-weight:500}.ent:hover b{text-decoration:underline;text-underline-offset:3px}.ent:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+textarea{width:100%;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--raise);color:var(--ink);font:inherit;resize:vertical}
+textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
+.tl{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:36px 1fr;gap:14px;position:relative;padding-bottom:22px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:17px;top:36px;bottom:0;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--soft);border:1px solid var(--line);font-size:1rem}
+.tl .ic.t{font-size:.62rem;font-weight:600;letter-spacing:.02em}
+.tl li:first-child .ic{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tl b{display:block;font-weight:500}.tl small{display:block;color:var(--muted);font-size:.8125rem;margin-bottom:2px}.tl p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+.lab{display:block;font-size:.875rem;color:var(--muted);margin-bottom:8px}
+.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pay button{min-height:48px;border:1.5px solid var(--line2);border-radius:12px;background:var(--raise);color:var(--ink);font:inherit;font-size:.92rem;cursor:pointer}
+.pay button[aria-checked="true"]{border:2px solid var(--ink);font-weight:500}
 .sim{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 @media (max-width:360px){.code{gap:5px}.code input{min-height:48px;font-size:1.2rem}.two{grid-template-columns:1fr}}
 </style>
@@ -172,7 +189,37 @@ input[aria-invalid="true"]{border-color:var(--crit)}
           <div class="plans" role="radiogroup" aria-label="Paket" id="plans"></div>
           <button class="btn" type="submit" id="planGo">Weiter</button>
         </form>
-        <p class="fine">Jährlich abgerechnet. Die ersten 30 Tage sind gratis, du bezahlst nichts im Voraus.</p>
+        <button type="button" class="ent" id="ent"><span><b>10 und mehr Personen</b> · Auf Anfrage</span><span aria-hidden="true">›</span></button>
+      </section>
+
+      <section class="step" id="s7" aria-labelledby="h7">
+        <h1 id="h7">Anfrage für dein Büro</h1>
+        <p class="sub">Ab 10 Personen machen wir dir ein Angebot nach Mass.</p>
+        <form id="f7" novalidate style="display:grid;gap:16px">
+          <div><label for="cnt">Wie viele Personen?</label><input id="cnt" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 14" aria-describedby="cntErr"><div class="err" id="cntErr" role="alert"></div></div>
+          <div><label for="msgx">Was ist dir wichtig? <span style="color:var(--faint)">freiwillig</span></label><textarea id="msgx" rows="4" placeholder="z. B. mehrere Standorte, Einführung im Team"></textarea></div>
+          <div class="sum" id="who"></div>
+          <button class="btn" type="submit">Anfrage senden</button>
+        </form>
+      </section>
+
+      <section class="step" id="s8" aria-labelledby="h8">
+        <div class="done" aria-hidden="true">✓</div>
+        <h1 id="h8">Danke, <span id="hi2"></span></h1>
+        <p class="sub">Deine Anfrage ist bei uns. Wir melden uns per E-Mail bei <b id="em2"></b> mit einem Angebot für <span id="cnt2"></span> Personen.</p>
+        <div class="acts"><a class="ghost" href="../app/" style="display:grid;place-items:center;text-decoration:none">Bis dahin die Testversion ansehen</a></div>
+        <p class="sim">Entwurf: Mit dem Server geht die Anfrage direkt an arkitecton, und du erhältst eine Bestätigung per E-Mail. Bis dahin wird sie nur angezeigt.</p>
+      </section>
+
+      <section class="step" id="s6t" aria-labelledby="h6t">
+        <h1 id="h6t">So funktioniert dein Gratismonat</h1>
+        <ol class="tl" id="tl"></ol>
+        <form id="f6" novalidate style="display:grid;gap:16px;margin-top:24px">
+          <div><span class="lab">Bezahlen nach dem Gratismonat mit</span><div class="pay" role="radiogroup" aria-label="Zahlungsart" id="pay"></div></div>
+          <button class="btn" type="submit" id="startBtn">Meinen Gratismonat starten</button>
+          <p class="fine" id="safe" style="text-align:center;margin:0"></p>
+        </form>
+        <p class="sim">Entwurf: Mit dem Server öffnet sich hier die sichere Zahlungsseite des Zahlungsanbieters. arkitecton selbst speichert keine Kartendaten. Bis dahin geht es direkt weiter.</p>
       </section>
 
       <section class="step" id="s6" aria-labelledby="h6">
@@ -192,14 +239,19 @@ input[aria-invalid="true"]{border-color:var(--crit)}
 <script>
 "use strict";
 const $=id=>document.getElementById(id),S={em:"",firm:"",fn:"",ln:"",plan:"s",step:1};
-const PLANS=[["s","1 bis 3 Personen","Klein",39],["m","4 bis 6 Personen","Mittel",69],["l","7 bis 9 Personen","Gross",99],["e","10 und mehr","Enterprise",0]];
+const PLANS=[["s","1 bis 3 Personen","Klein",39],["m","4 bis 6 Personen","Mittel",69],["l","7 bis 9 Personen","Gross",99]];
+const PAYS=[["card","Karte"],["twint","TWINT"],["bill","Rechnung"]];S.pay="card";
+const dfmt=d=>["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+", "+String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();
+const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d;};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
 /* steps 3 to 5 carry the progress bar; the start and the welcome stand on their own */
+/* steps: 1 account, 2 code, 3 office, 4 name, 5 package, 5.5 trial ("6t"), 6 welcome; 7 inquiry for 10+, 8 thanks */
+const ORDER=[1,2,3,4,5,"6t",6],BACK={2:1,3:2,4:3,5:4,"6t":5,7:5};
 function show(n){S.step=n;document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on",s.id==="s"+n));
-  $("back").hidden=n===1||n===6;$("prog").hidden=!(n>=2&&n<=5);$("bar").style.width=((n-1)/4*100)+"%";
+  const i=ORDER.indexOf(n);$("back").hidden=!(n in BACK);$("prog").hidden=!(i>=1&&i<=5||n===7);$("bar").style.width=(n===7?80:(i)/5*100)+"%";
   const f=document.querySelector("#s"+n+" input:not([type=hidden]),#s"+n+" .plan[aria-checked=true]");if(f&&matchMedia("(min-width:861px)").matches)f.focus();
   history.replaceState(null,"","#"+n);window.scrollTo(0,0);}
-$("back").onclick=()=>show(Math.max(1,S.step-1));
+$("back").onclick=()=>show(BACK[S.step]||1);
 const err=(id,box,t)=>{$(box).textContent=t;if(id){$(id).setAttribute("aria-invalid","true");$(id).focus();}};
 const clr=()=>{document.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));document.querySelectorAll(".err").forEach(e=>e.textContent="");};
 $("google").onclick=()=>{S.em="";$("firm").value=$("firm").value||"";show(3);};
@@ -215,14 +267,24 @@ $("resend").onclick=()=>{$("codeErr").textContent="";$("resend").textContent="Ne
 $("f3").onsubmit=e=>{e.preventDefault();clr();const v=$("firm").value.trim();if(v.length<2)return err("firm","firmErr","Bitte gib den Namen deines Büros ein.");S.firm=v;show(4);};
 $("f4").onsubmit=e=>{e.preventDefault();clr();const a=$("fn").value.trim(),b=$("ln").value.trim();if(!a)return err("fn","nErr","Bitte gib deinen Vornamen ein.");if(!b)return err("ln","nErr","Bitte gib deinen Nachnamen ein.");S.fn=a;S.ln=b;show(5);};
 function plans(){$("plans").innerHTML=PLANS.map(([k,who,name,pr])=>`<button type="button" class="plan" role="radio" aria-checked="${S.plan===k}" data-k="${k}"><span><b>${who}</b><small>${name}</small></span><span class="p">${pr?`<b>CHF ${pr}</b><small> / Monat</small>`:`<b>Auf Anfrage</b>`}</span></button>`).join("");
-  $("planGo").textContent=S.plan==="e"?"Anfrage senden":"Weiter";}
+}
 $("plans").addEventListener("click",e=>{const b=e.target.closest(".plan");if(!b)return;S.plan=b.dataset.k;plans();document.querySelector(`.plan[data-k="${S.plan}"]`).focus();});
 $("plans").addEventListener("keydown",e=>{if(!/Arrow(Up|Down|Left|Right)/.test(e.key))return;e.preventDefault();const i=PLANS.findIndex(p=>p[0]===S.plan),d=/Up|Left/.test(e.key)?-1:1;S.plan=PLANS[(i+d+PLANS.length)%PLANS.length][0];plans();document.querySelector(`.plan[data-k="${S.plan}"]`).focus();});
-$("f5").onsubmit=e=>{e.preventDefault();
-  if(S.plan==="e"){location.href="mailto:?subject="+encodeURIComponent("arkitecton für 10 und mehr Personen: "+S.firm);return;}
-  const p=PLANS.find(x=>x[0]===S.plan),d=new Date();d.setDate(d.getDate()+30);const ds=String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();
+function trial(){const p=PLANS.find(x=>x[0]===S.plan),y=p[3]*12;
+  $("tl").innerHTML=`<li><span class="ic" aria-hidden="true">✓</span><div><small>Heute, ${dfmt(inDays(0))}</small><b>Alle Funktionen für dein Team</b><p>${p[1]}, ohne Einschränkung.</p></div></li>
+    <li><span class="ic" aria-hidden="true">✉</span><div><small>Tag 25, ${dfmt(inDays(25))}</small><b>Wir erinnern dich per E-Mail</b><p>5 Tage bevor der Gratismonat endet.</p></div></li>
+    <li><span class="ic t" aria-hidden="true">CHF</span><div><small>Tag 30, ${dfmt(inDays(30))}</small><b>Erste Zahlung: CHF ${fmt(y)} für ein Jahr</b><p>Das sind CHF ${p[3]} pro Monat. Kündige vorher, dann zahlst du nichts.</p></div></li>`;
+  $("pay").innerHTML=PAYS.map(([k,l])=>`<button type="button" role="radio" aria-checked="${S.pay===k}" data-k="${k}">${l}</button>`).join("");
+  $("safe").textContent="Heute CHF 0 · Kündbar bis "+dfmt(inDays(29)).slice(4);}
+$("pay").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pay=b.dataset.k;trial();});
+$("f5").onsubmit=e=>{e.preventDefault();trial();show("6t");};
+$("f6").onsubmit=e=>{e.preventDefault();const p=PLANS.find(x=>x[0]===S.plan);
   $("hi").textContent=S.fn;$("firmShow").textContent=S.firm;
-  $("sum").innerHTML=`<div><span>Paket</span><b>${p[2]}, ${p[1]}</b></div><div><span>Gratis bis</span><b>${ds}</b></div><div><span>Danach</span><b>CHF ${fmt(p[3]*12)} pro Jahr</b></div>`;show(6);};
+  $("sum").innerHTML=`<div><span>Paket</span><b>${p[2]}, ${p[1]}</b></div><div><span>Gratis bis</span><b>${dfmt(inDays(30)).slice(4)}</b></div><div><span>Danach</span><b>CHF ${fmt(p[3]*12)} pro Jahr</b></div><div><span>Zahlung mit</span><b>${PAYS.find(x=>x[0]===S.pay)[1]}</b></div>`;show(6);};
+$("ent").onclick=()=>{$("who").innerHTML=`<div><span>Büro</span><b>${esc(S.firm||"–")}</b></div><div><span>Name</span><b>${esc([S.fn,S.ln].join(" ").trim()||"–")}</b></div><div><span>E-Mail</span><b>${esc(S.em||"–")}</b></div>`;show(7);};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+$("f7").onsubmit=e=>{e.preventDefault();clr();const n=parseInt($("cnt").value,10);if(!(n>=10))return err("cnt","cntErr",$("cnt").value.trim()?"Für weniger als 10 Personen passt eines der Pakete.":"Bitte gib die Anzahl Personen ein.");
+  $("hi2").textContent=S.fn||"";$("em2").textContent=S.em||"deine Adresse";$("cnt2").textContent=n;show(8);};
 plans();
 (()=>{const m=$("mosaic"),N=40;let h="";for(let i=0;i<N;i++){const r=Math.random();h+=`<i class="${r<.18?"k":r<.5?"m":r>.97?"r":""}"></i>`;}m.innerHTML=h;
   const c=[...m.children];if(!c.some(x=>x.classList.contains("r")))c[13].className="r";

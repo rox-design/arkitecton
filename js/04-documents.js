@@ -290,7 +290,7 @@ function runMigrations(){
     if(!rows.some(r=>r.rest<0)){const r=rows.filter(r=>!r.none&&r.forecast>0&&r.b.kvr==null).sort((a,b)=>a.rest-b.rest)[0];
       if(r)r.b.kv=Math.max(1000,Math.floor(r.forecast*0.94/500)*500);}
   });}
-  if(!D.mig.quotes1){D.mig.quotes1=1;seedQuotes();}if(!D.mig.quotes2){D.mig.quotes2=1;seedQuotes2();}if(!D.mig.quotes3){D.mig.quotes3=1;seedQuotes3();}if(!D.mig.quotes4){D.mig.quotes4=1;seedQuotes4();}
+  if(!D.mig.quotes1){D.mig.quotes1=1;seedQuotes();}if(!D.mig.quotes2){D.mig.quotes2=1;seedQuotes2();}if(!D.mig.quotes3){D.mig.quotes3=1;seedQuotes3();}if(!D.mig.quotes4){D.mig.quotes4=1;seedQuotes4();}if(!D.mig.quotes5){D.mig.quotes5=1;seedQuotes5().catch(()=>{});}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }
 function incomeData(){

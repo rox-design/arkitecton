@@ -31,7 +31,7 @@ async def main():
     ok('Zusage legt den Werkvertrag mit dem Total an',r==['421',True,True],r)
     ok('Danach öffnet sich gleich die Mail mit dem Werkvertrag',await pg.evaluate("S.mail&&S.mail.kind")=='wv')
     async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
-    ok('Werkvertrag nach SIA 118 als PDF',(await d.value).suggested_filename.startswith('Werkvertrag'))
+    ok('Werkvertrag als PDF, benannt wie im Büro (WV Nr, BKP, Firma)',(await d.value).suggested_filename.startswith('WV '))
     ok('Werkvertrag gesendet vermerkt, Vergleich wieder offen',await pg.evaluate(f"!!QT('{q}').wsent&&S.quote==='{q}'"))
     for i in range(4):
       bt=pg.locator('#overlay .qacts [data-act=q-no]').first
@@ -67,6 +67,9 @@ async def main():
     await pg.evaluate("closeAll();openForm('q-ask',QUOTES().find(q=>q.bkp==='112').id)");await pg.wait_for_timeout(200)
     await pg.fill('#fQK_q','gemeinde');await pg.wait_for_timeout(150)
     ok('Ämter und Versicherungen erscheinen bei Offerten nicht',not any('Gemeinde' in t for t in await pg.locator('#overlay .cbo').all_inner_texts()))
+    ok('Rabatt nur auf die Arbeit, Spesen ohne Rabatt',await pg.evaluate("(()=>{const c=qCalc({amount:10000,rabatt:5,spesen:1000,mwst:8.1});return c.rab===500&&c.net===10500&&c.tot===11350.5})()"))
+    ok('Spesen werden aus der Offerte erkannt',await pg.evaluate("guessOffer(['Arbeiten 10000.00','Fahrt und Übernachtung 7010.40','Total exkl. MWST 17010.40']).spesen")==7010.4)
+    ok('Firmenangaben aus dem Briefkopf der Offerte',await pg.evaluate("(()=>{const g=guessFirm(['Holzbau Muster AG','Seestrasse 55','8805 Richterswil','Tel. 044 784 11 22','info@holzbau-muster.ch']);return g.zip==='8805'&&g.city==='Richterswil'&&g.street==='Seestrasse 55'&&g.email==='info@holzbau-muster.ch'})()"))
     ok('Keine Skriptfehler (Desktop)',not errs,errs)
     await ctx.close()
     for w in (390,320):

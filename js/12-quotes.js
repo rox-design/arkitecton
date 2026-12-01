@@ -11,7 +11,8 @@ const QOF=(pid,bkp)=>QUOTES().find(q=>q.pid===pid&&q.bkp===bkp)||null;
 const QFIRM=(q,fid)=>(q&&q.firms||[]).find(f=>f.id===fid)||null;
 /* rounding to 5 Rappen: r05 from the shell */
 /* the way architects calculate it in their Excel: discount on the offer, cash discount on what is left, VAT on the net, each rounded to 5 Rappen */
-function qCalc(o){const a=+o.amount||0,rab=r05(a*(+o.rabatt||0)/100),sko=r05((a-rab)*(+o.skonto||0)/100),net=r2(a-rab-sko),mw=r05(net*(o.mwst==null||o.mwst===""?8.1:+o.mwst)/100);return {a,rab,sko,net,mw,tot:r2(net+mw)};}
+/* discount and cash discount apply to the work only; expenses (travel, lodging) come on top without discount, billed as effectively spent */
+function qCalc(o){const a=+o.amount||0,sp=+o.spesen||0,rab=r05(a*(+o.rabatt||0)/100),sko=r05((a-rab)*(+o.skonto||0)/100),net=r2(a-rab-sko+sp),mw=r05(net*(o.mwst==null||o.mwst===""?8.1:+o.mwst)/100);return {a,sp,rab,sko,net,mw,tot:r2(net+mw)};}
 const qGot=f=>f.status==="erhalten"&&f.amount>0;
 const qQMIN=()=>{const s=(D&&D.settings)||{};return typeof s.quoteMin==="number"?s.quoteMin:1000;};
 /* offers are asked for construction work (BKP 1 to 4); permits, fees and insurance (5) are not tendered this way */
@@ -173,6 +174,7 @@ function erfFormDef(F){
         +`<div class="f wide"><label for="fQA">${L("Offertbetrag CHF, ohne MWST","Offer amount CHF, excl. VAT")}${tag("amount")}</label><input id="fQA" inputmode="decimal" autocomplete="off" value="${v("amount","")===""?"":nf2.format(v("amount",""))}" data-q="1"></div>`
         +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pks("fQR",[["0","0 %"],["2","2 %"],["3","3 %"],["5","5 %"],["7","7 %"]],String(rab),{sm:true})}</div>`
         +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pks("fQS",[["0","0 %"],["2","2 %"],["3","3 %"]],String(sko),{sm:true})}</div>`
+        +fld("fQSp",L("Spesen CHF: Fahrt, Übernachtung","Expenses CHF: travel, lodging")+tag("spesen"),v("spesen","")===""||!+v("spesen",0)?"":nf2.format(v("spesen",0)),{mode:"decimal",wide:true,ph:"0.00",hint:L("Ohne Rabatt, im Werkvertrag nach effektivem Aufwand.","No discount; in the contract as effectively spent.")})
         +`<div class="f wide"><div class="calc" id="qCalc"></div></div>`
         +fld("fQStaff",L("Anzahl Mitarbeiter der Firma","Firm's number of staff")+(src.staff?` <span class="auto">${L("erkannt","recognised")}</span>`:k.staff?` <span class="auto">${L("wie letztes Mal","as last time")}</span>`:""),v("staff",k.staff||""),{mode:"numeric"})
         +more(L("Weitere Angaben: MWST, Datum, Bemerkung, Absage","More: VAT, date, note, declined"),fld("fQM",L("MWST %","VAT %"),v("mwst",8.1),{mode:"decimal"})+fld("fQD",L("Offerteingang","Offer received"),v("date",iso(TODAY)),{type:"date"})+fld("fQN",L("Bemerkung","Note"),v("note",""),{wide:true,ph:L("z. B. mit uns schon gearbeitet","e.g. worked with us before")})+`<label class="chk wide"><input type="checkbox" id="fQX"${f.status==="absage"?" checked":""}> ${L("Firma hat abgesagt","Firm declined")}</label>`)};}
@@ -183,8 +185,8 @@ function erfFormDef(F){
         +`<p class="hint wide">${L("arkitecton erstellt den Werkvertrag nach SIA-Norm 118 und öffnet gleich die Mail an die Firma: Zusage mit dem Werkvertrag im Anhang.","arkitecton creates the contract based on SIA 118 and opens the email to the firm right away: award with the contract attached.")}</p>`};}
   if(F.f==="person"&&!F.id){return null;}
   return null;}
-function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const o={amount:num(val("fQA"))||0,rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
-  el.innerHTML=`<span>${L("Rabatt","Discount")} ${o.rabatt} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${o.skonto} %</span><span class="r">− ${nf2.format(c.sko)}</span><span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Total inkl. MWST","Total incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
+function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const o={amount:num(val("fQA"))||0,spesen:num(val("fQSp"))||0,rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
+  el.innerHTML=`<span>${L("Rabatt","Discount")} ${o.rabatt} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${o.skonto} %</span><span class="r">− ${nf2.format(c.sko)}</span>${c.sp?`<span>${L("Spesen, ohne Rabatt","Expenses, no discount")}</span><span class="r">+ ${nf2.format(c.sp)}</span>`:""}<span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Total inkl. MWST","Total incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
 function erfSubmit(F,fail,backTo){
   if(F.f==="e-wkv"){
     let bkp=val("fBkpO")||val("fBkp");if(!bkp)return fail(L("Arbeitsgattung wählen.","Choose the trade."));
@@ -205,12 +207,12 @@ function erfSubmit(F,fail,backTo){
   if(F.f==="q-offer"){const f=QFIRM(q,F.w);if(!f)return;const declined=(document.getElementById("fQX")||{}).checked,a=num(val("fQA"));
     if(!declined&&!(a>0))return fail(L("Offertbetrag eingeben oder «Firma hat abgesagt» wählen.","Enter the offer amount or choose «Firm declined».")+"","fQA");
     snap();const dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{};
-    Object.assign(f,{status:declined?"absage":"erhalten",amount:a>0?r2(a):f.amount,rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),note:val("fQN")});
+    Object.assign(f,{status:declined?"absage":"erhalten",amount:a>0?r2(a):f.amount,spesen:r2(num(val("fQSp"))||0),rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),note:val("fQN")});
     if(dr.doc)f.doc=dr.doc;const st=num(val("fQStaff")),k=K(f.k);if(k&&st>0){k.staff=Math.round(st);f.staff=k.staff;}
     if(declined&&q.rec===f.id)q.rec=null;
     S.qDraft=null;S.form=null;S.quote=q.id;saveData();render();renderOverlay();return toast(declined?L("Absage vermerkt","Declined noted"):L("Offerte gespeichert","Offer saved"));}
   if(F.f==="q-award"){const f=QFIRM(q,F.w||q.rec);if(!f)return fail(L("Firma fehlt.","Firm missing."));const c=qCalc(f);
-    snap();withP(q.pid,()=>ensureBkp(q.bkp));const w={id:newId("w"),pid:q.pid,k:f.k,bkp:q.bkp,sum:c.tot,ret:SET().ret,offer:null,quote:q.id};D.contracts.push(w);
+    snap();withP(q.pid,()=>ensureBkp(q.bkp));const w={id:newId("w"),pid:q.pid,k:f.k,bkp:q.bkp,sum:c.tot,ret:SET().ret,offer:null,quote:q.id,no:wvNext(q.pid)};if(f.doc){const dd=DOCS().find(x=>x.id===f.doc);w.offerPdf={doc:f.doc,sum:r2(c.a),date:f.date||iso(TODAY),name:dd?dd.name:""};}D.contracts.push(w);
     Object.assign(q,{award:f.id,awardDate:val("fQAD")||iso(TODAY),w:w.id});saveData();
     S.form=null;S.quote=q.id;mailOpen(mailWV(q));render();return toast(L("Zusage an ","Awarded to ")+qFirmName(f)+L(": Werkvertrag erstellt",": contract created"),0,0,1);}
 }
@@ -228,7 +230,17 @@ function guessOffer(lines){
   if(ex){a=Math.max(...amt(ex));out.found.amount=1;}
   else{const t=lines.find(l=>/(total|offertsumme|offertbetrag|summe)/i.test(l)&&!/(inkl|incl|mwst|brutto)/i.test(l)&&amt(l).length);if(t){a=Math.max(...amt(t));out.found.amount=1;}
     else{const all=lines.flatMap(amt);if(all.length)a=Math.max(...all);}}
+  const spl=lines.filter(l=>/(fahrt|übernachtung|uebernachtung|reise|spesen|hotel)/i.test(l)&&amt(l).length);
+  if(spl.length){const sp=spl.map(l=>Math.max(...amt(l))).reduce((x,y)=>x+y,0);if(sp>0&&(!a||sp<a)){out.spesen=r2(sp);out.found.spesen=1;}}
   if(a)out.amount=a;return out;}
+/* the firm's details from its offer letterhead: only fills what arkitecton does not know yet */
+function guessFirm(lines){const txt=lines.join("\n"),o={};
+  const em=txt.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);if(em)o.email=em[0];
+  const ph=txt.match(/(?:Tel(?:efon)?\.?|T)\s*:?\s*(\+?\d[\d ]{8,16}\d)/i);if(ph)o.phone=ph[1].replace(/\s+/g," ").trim();
+  const ib=txt.match(/CH\d{2}(?:\s?[0-9A-Z]{4}){4}\s?[0-9A-Z]{1}/);if(ib)o.iban=ib[0];
+  const i=lines.findIndex(l=>/^\s*(?:CH-)?\d{4}\s+[A-ZÄÖÜ][\wäöüéè .-]{1,30}$/.test(l));
+  if(i>0){const m=lines[i].trim().replace(/^CH-/,"").match(/^(\d{4})\s+(.+)$/);o.zip=m[1];o.city=m[2].trim();if(/\d/.test(lines[i-1])&&lines[i-1].length<50)o.street=lines[i-1].trim();}
+  return o;}
 async function readOffer(file,qid,fid){
   const q=QT(qid),f=QFIRM(q,fid);if(!f)return;let lines=null,kind="";
   try{if(isPdf(file)){kind="pdf";lines=await pdfText(file);}
@@ -236,9 +248,12 @@ async function readOffer(file,qid,fid){
     else if(/^image\//.test(file.type)){kind="img";}}catch(e){lines=null;}
   const did=newId("f");await FDB.put(did,file);DOCS().push({id:did,scope:"project",ref:q.pid,name:file.name,type:file.type||"application/octet-stream",size:file.size,date:iso(TODAY)});
   const g=lines&&lines.length?guessOffer(lines):{found:{}},n=Object.keys(g.found).length;
+  /* address, phone, email and IBAN of the firm come from the offer: no more typing them in */
+  let filled=[];if(lines&&lines.length){const k=K(f.k),gf=guessFirm(lines);if(k)Object.keys(gf).forEach(x=>{if(!k[x]&&gf[x]){k[x]=gf[x];filled.push(x);}});}
   const read=kind==="img"?L("Foto als Dokument abgelegt. Texterkennung von Fotos kommt mit dem Server; bitte den Betrag eintragen.","Photo stored as a document. Reading photos comes with the server; please enter the amount."):
     g.amount?L(`${n} Angaben erkannt. Bitte prüfen und bestätigen.`,`${n} details recognised. Please check and confirm.`):L("Im Dokument wurde kein Betrag gefunden. Bitte eintragen.","No amount found in the document. Please enter it.");
-  S.qDraft=Object.assign({fid,doc:did,read,ok:kind!=="img"&&!!g.amount},g);saveData();
+  const fl=filled.length?L(" Firmenangaben übernommen: "," Firm details taken over: ")+filled.map(x=>({street:L("Strasse","street"),zip:L("PLZ","postcode"),city:L("Ort","town"),phone:L("Telefon","phone"),email:"E-Mail",iban:"IBAN"})[x]).join(", ")+".":"";
+  S.qDraft=Object.assign({fid,doc:did,read:read+fl,ok:kind!=="img"&&!!g.amount},g);saveData();
   S.form=null;S.quote=qid;openForm("q-offer",qid,fid);}
 
 /* ---------- PDF for the client and the emails ---------- */
@@ -257,7 +272,7 @@ async function quotePDF(q){
     T(x.tot!=null?String(i+1):"·",C[0],y);T(fit(qFirmName(f)+(f.status==="absage"?L(" (abgesagt)"," (declined)"):""),68),C[1],y);T(k.staff||"–",C[2],y,{align:"right"});
     if(x.tot!=null){T(nf2.format(x.a),C[3],y,{align:"right"});T((+f.rabatt||0)+" % · "+nf2.format(x.rab),C[4],y,{align:"right"});T((+f.skonto||0)+" % · "+nf2.format(x.sko),C[5],y,{align:"right"});T(nf2.format(x.mw),C[6],y,{align:"right"});font(9,true);T(nf2.format(x.tot),C[7],y,{align:"right"});font(9,rec);const d=r2(av-x.tot);if(d<0)doc.setTextColor(180,40,30);T((d>=0?"+ ":"- ")+nf2.format(Math.abs(d)),C[8],y,{align:"right"});gray(0);}
     else{gray(1);T(f.status==="absage"||qOut(f)?"–":L("ausstehend","outstanding"),C[3],y,{align:"right"});gray(0);}
-    y+=7.5;if(f.note){font(7.5);gray(1);T(fit(f.note,120),C[1],y-3);gray(0);y+=2;}});
+    y+=7.5;if(x.sp){font(7.5);gray(1);T(L(`davon Spesen CHF ${nf2.format(x.sp)}, ohne Rabatt`,`incl. expenses CHF ${nf2.format(x.sp)}, no discount`),C[1],y-3);gray(0);y+=2;}if(f.note){font(7.5);gray(1);T(fit(f.note,120),C[1],y-3);gray(0);y+=2;}});
   doc.line(20,y-3,277,y-3);y+=4;font(7.5);gray(1);T(L("Rabatt auf die Offerte, Skonto auf den Betrag nach Rabatt, MWST auf den Nettobetrag; jeweils auf 5 Rappen gerundet. Beträge in CHF.","Discount on the offer, cash discount on the amount after discount, VAT on the net; each rounded to 5 Rappen. Amounts in CHF."),20,y);gray(0);y+=10;
   const r=q.rec&&got.find(x=>x.f.id===q.rec);
   if(r){doc.setDrawColor(47,125,79);doc.setLineWidth(.4);doc.roundedRect(20,y-5,257,16,2,2);font(10,true);T(L("Empfehlung zur Vergabe: ","Recommended award: ")+qFirmName(r.f)+", CHF "+nf2.format(r.tot)+L(" inkl. MWST"," incl. VAT"),25,y+1);font(9);
@@ -315,7 +330,7 @@ function mailWV(q){const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),back
     subject:L("Zusage und Werkvertrag ","Award and contract ")+qName(q)+" · "+p.name,
     body:L(`Guten Tag\n\nVielen Dank für Ihre Offerte${f.date?" vom "+fdate(f.date):""} für ${qName(q)} im Projekt ${p.name}.\n\nIm Auftrag der Bauherrschaft erteilen wir Ihnen den Zuspruch zum Werkpreis von CHF ${nf2.format(c.tot)} inkl. MWST.\n\nIm Anhang finden Sie den Werkvertrag. Bitte senden Sie uns ein unterschriebenes Exemplar bis ${back} zurück.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nThank you for your offer for ${qName(q)} in the project ${p.name}.\n\nOn behalf of the client we award you the contract at CHF ${nf2.format(c.tot)} incl. VAT.\n\nPlease find the contract attached and return a signed copy by ${back}.\n\nKind regards\n${sig()}`),
-    att:{name:L("Werkvertrag","Contract")+" BKP "+q.bkp+" "+qFirmName(f)+".pdf",make:()=>contractPDF(q)}};}
+    att:{name:wvName(q,W(q.w),K(f.k)||{}),make:()=>contractPDF(q)}};}
 function mailReq(q,f){const p=qP(q),k=K(f.k)||{},due=addDays(iso(TODAY),14);
   return {kind:"req",qid:q.id,fid:f.id,due,title:L("Offertanfrage an ","Request for offer to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
     subject:L("Offertanfrage ","Request for offer ")+qName(q)+" · "+p.name,
@@ -345,6 +360,9 @@ function mailAbs(q,f){const p=qP(q),k=K(f.k)||{};
       `Hello\n\nThank you for your offer for ${qName(q)} in the project ${p.name}.\n\nUnfortunately we cannot consider your offer this time. Thank you for your effort; we look forward to a next opportunity.\n\nKind regards\n${sig()}`)};}
 
 /* ---------- the contract, based on the SIA standard 118 (general conditions for construction work) ---------- */
+/* contracts are numbered per project, as in the office's own filing (WV 21, WV 22, ...) */
+const wvNext=pid=>{const ns=D.contracts.filter(w=>w.pid===pid).map(w=>+w.no||0);return Math.max(D.contracts.filter(w=>w.pid===pid).length,...ns,0)+1;};
+const wvName=(q,w,k)=>["WV",w&&w.no,"BKP "+q.bkp,(qName(q).replace(/^BKP \S+ /,"")).split(/[,(]/)[0].trim(),k.name||""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g,"-")+".pdf";
 async function contractPDF(q){
   const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),F=D.firm||{},w=W(q.w)||{},ret=w.ret!=null?w.ret:SET().ret;await libsPDF();
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
@@ -371,9 +389,10 @@ async function contractPDF(q){
   row(L("Offertbetrag ohne MWST","Offer amount excl. VAT"),"CHF "+nf2.format(c.a));
   if(c.rab)row(L(`Rabatt ${+f.rabatt||0} %`,`Discount ${+f.rabatt||0} %`),"- "+nf2.format(c.rab));
   if(c.sko)row(L(`Skonto ${+f.skonto||0} % (bei Zahlung innert Frist)`,`Cash discount ${+f.skonto||0} %`),"- "+nf2.format(c.sko));
+  if(c.sp)row(L("Spesen: Fahrt und Übernachtung, ohne Rabatt","Expenses: travel and lodging, no discount"),"+ "+nf2.format(c.sp));
   row(L("MWST ","VAT ")+nf1(f.mwst==null||f.mwst===""?8.1:+f.mwst)+" %",nf2.format(c.mw));
   doc.setLineWidth(.3);doc.line(20,y-3.4,190,y-3.4);y+=1;row(L("Werkpreis inkl. MWST","Contract price incl. VAT"),"CHF "+nf2.format(c.tot),true);
-  font(8.5);gray(1);para(L("Abgerechnet wird nach den Preisen der Offerte und dem ausgeführten Ausmass, soweit die Offerte nichts anderes festlegt.","Billing per the offer's prices and the work actually done, unless the offer states otherwise."),20,170,4.4);gray(0);
+  font(8.5);gray(1);para(L("Rabatt und Skonto gelten auf die Arbeit. Abgerechnet wird nach den Preisen der Offerte und dem ausgeführten Ausmass, soweit die Offerte nichts anderes festlegt.","Discount and cash discount apply to the work. Billing per the offer's prices and the work actually done, unless the offer states otherwise.")+(c.sp?L(` Spesen werden nach effektivem Aufwand gegen Beleg abgerechnet, höchstens CHF ${nf2.format(c.sp)} ohne MWST.`,` Expenses are billed as effectively spent against receipts, at most CHF ${nf2.format(c.sp)} excl. VAT.`):""),20,170,4.4);gray(0);
   sec("5",L("Termine","Schedule"));
   [L("Arbeitsbeginn","Start of work"),L("Vollendung","Completion")].forEach(t=>{need(8);gray(1);T(t,20,y);gray(0);doc.setLineWidth(.2);doc.line(70,y+.8,140,y+.8);y+=7;});
   sec("6",L("Zahlungen","Payments"));
@@ -383,9 +402,14 @@ async function contractPDF(q){
   need(64);sec("8",L("Weitere Bestimmungen","Other provisions"));
   para(L("Der Unternehmer hält die Vorschriften zu Arbeitssicherheit, Arbeitsbedingungen und Umweltschutz ein. Änderungen dieses Vertrags bedürfen der Schriftform. Gerichtsstand ist der Ort des Bauwerks. Es gilt schweizerisches Recht.","The contractor complies with the rules on safety, working conditions and environment. Changes require written form. Place of jurisdiction is the location of the building. Swiss law applies."),20,170,4.6);
   y+=6;need(40);font(9.5);T(L("Ort, Datum","Place, date"),20,y);doc.setLineWidth(.2);doc.line(48,y+.8,120,y+.8);y+=15;
-  const g=signer(0);[[20,L("Bauherrschaft","Client"),p.client||""],[80,L("Bauleitung","Site management"),[g.name,F.name].filter(Boolean).join(", ")],[140,L("Unternehmer","Contractor"),k.name||""]].forEach(([x,a,b])=>{doc.line(x,y,x+52,y);font(9,true);T(a,x,y+4.5);font(8);gray(1);doc.splitTextToSize(b,52).slice(0,2).forEach((l,i)=>T(l,x,y+8.5+i*4));gray(0);});
+  const g=signer(0);[[20,L("Bauherrschaft","Client"),p.client||""],[80,L("Architekt","Architect"),[g.name,F.name].filter(Boolean).join(", ")],[140,L("Unternehmer","Contractor"),k.name||""]].forEach(([x,a,b])=>{doc.line(x,y,x+52,y);font(9,true);T(a,x,y+4.5);font(8);gray(1);doc.splitTextToSize(b,52).slice(0,2).forEach((l,i)=>T(l,x,y+8.5+i*4));gray(0);});
   const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);font(7.5);gray(1);T(L("Werkvertrag ","Contract ")+qName(q)+" · "+(p.name||"")+" · "+L("Seite ","page ")+i+"/"+n,20,290);gray(0);}
-  doc.save(L("Werkvertrag","Contract")+"_BKP-"+q.bkp+"_"+String(k.name||"").replace(/[^\w]+/g,"-")+"_"+iso(TODAY)+".pdf");}
+  /* the firm's offer is part of the contract: it is attached behind the contract in the same PDF */
+  const name=wvName(q,w,k);let out=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});
+  const ob=f.doc&&await FDB.get(f.doc);
+  if(ob&&/pdf/i.test(ob.type||"")){try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer()),b=await PDFDocument.load(await ob.arrayBuffer(),{ignoreEncryption:true});
+    (await a.copyPages(b,b.getPageIndices())).forEach(pg=>a.addPage(pg));out=new Blob([await a.save()],{type:"application/pdf"});}catch(e){}}
+  saveBlob(name,out);}
 
 /* ---------- project setup: never at zero, always the next step ---------- */
 function setupSteps(p){return withP(p.id,()=>{const b=(p.budget||[]).length,ws=PC().length;return [
@@ -415,6 +439,19 @@ function seedQuotes(){if(!D.example||QUOTES().length)return;const p1=D.projects.
     {id:newId("qf"),k:h.id,status:"erhalten",asked:d(20),date:d(6),amount:16400,rabatt:3,skonto:0,mwst:8.1},
     {id:newId("qf"),k:s.id,status:"angefragt",asked:d(20)}]});seedQuotes2();}
 /* the demolition comparison as it is usually done: four firms asked, three offers in, one outstanding */
+/* example offers as real PDF documents, so the contract shows the offer attached behind it; one with travel expenses */
+async function seedQuotes5(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(!q)return;
+  const m=q.firms.find(f=>/Natur und Garten Meier/.test(qFirmName(f)));if(m&&m.spesen==null){m.spesen=480;}
+  await libsPDF();const {jsPDF}=window.jspdf;
+  for(const f of q.firms.filter(qGot)){if(f.doc)continue;const k=K(f.k)||{},c=qCalc(f),d=new jsPDF({unit:"mm",format:"a4"});
+    d.setFont("helvetica","bold");d.setFontSize(14);d.text(k.name||"",20,22);d.setFont("helvetica","normal");d.setFontSize(9);
+    [k.street||"Industriestrasse 4",(k.zip||"8820")+" "+(k.city||"Wädenswil"),"Tel. 044 780 12 34",k.email||""].forEach((l,i)=>d.text(l,20,28+i*4.5));
+    d.setFont("helvetica","bold");d.setFontSize(13);d.text("Offerte "+qName(q),20,62);d.setFont("helvetica","normal");d.setFontSize(10);
+    [["Arbeiten gemäss Leistungsverzeichnis",nf2.format(c.a)],["Rabatt "+(+f.rabatt||0)+" % auf die Arbeit","- "+nf2.format(c.rab)]].concat(c.sp?[["Fahrt und Übernachtung",nf2.format(c.sp)]]:[]).concat([["Total exkl. MWST",nf2.format(r2(c.a-c.rab+c.sp))],["MWST 8.1 %",nf2.format(r05((c.a-c.rab+c.sp)*.081))]])
+      .forEach(([a,b],i)=>{d.text(a,20,76+i*7);d.text(b,190,76+i*7,{align:"right"});});
+    d.text("Zahlbar 30 Tage netto"+(+f.skonto?", "+f.skonto+" % Skonto innert 10 Tagen":"")+".",20,120);d.text("Unser Betrieb beschäftigt "+(k.staff||"")+" Mitarbeiter.",20,127);
+    const did=newId("f"),b=new Blob([d.output("arraybuffer")],{type:"application/pdf"}),nm="Offerte "+(k.name||"")+".pdf";await FDB.put(did,b);DOCS().push({id:did,scope:"project",ref:q.pid,name:nm,type:"application/pdf",size:b.size,date:f.date||iso(TODAY)});f.doc=did;}
+  saveData();}
 function seedQuotes4(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");if(!q)return;q.firms=q.firms.filter(f=>!(/Meier Malerei/.test(qFirmName(f))&&!f.reqSent&&!qGot(f)));}
 function seedQuotes3(){QUOTES().forEach(q=>q.firms.forEach(f=>{if(f.status==="angefragt"&&!f.reqSent&&f.asked&&f.asked<iso(TODAY)){f.reqSent=f.asked;f.due=addDays(f.asked,14);}}));}
 function seedQuotes2(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");if(!q||q.award||q.firms.length>=4)return;

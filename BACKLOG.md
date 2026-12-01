@@ -46,3 +46,8 @@ To do together with the server and sync decision:
 7. **Maintainability:** very dense lines (up to 1'300 characters), one shared global scope, no linter or formatter in the repo (ESLint ran clean on 24.11.). Add Prettier and ESLint, then ES modules.
 8. **Example data:** example seeds and their 22 migrations are mixed with production code; move them into their own file that real offices never load.
 9. ~~**Date at midnight**~~ Done 24.11.2026: `TODAY` moves forward in place when the day changes (checked every minute, on focus and when the app becomes visible) and the view redraws.
+
+## Wegwerf-Adressen beim Abo (seit 01.12.2026)
+- Umgesetzt im Entwurf `abo/`: Adressen von Wegwerf-Diensten (10-Minuten-Mail) werden bei «Weiter» abgewiesen, auch Unterdomains. Liste `wegwerf.txt` im Stamm (github.com/disposable-email-domains, CC0), dazu eine kurze feste Liste, falls die Datei nicht lädt.
+- Mit dem Server: dieselbe Liste beim Anlegen des Kontos nochmals prüfen (die Prüfung im Browser lässt sich umgehen); MX-Eintrag der Domain prüfen (Domain muss Mail empfangen); ein Gratismonat pro Karte über den Fingerabdruck des Zahlungsanbieters (z.B. Stripe), ohne die Kartennummer zu speichern; wer schon einen hatte, zahlt ab dem ersten Tag. Liste regelmässig aktualisieren.
+- Nicht geplant: nur Büro-Domains zulassen. Viele kleine Büros arbeiten mit Gmail.

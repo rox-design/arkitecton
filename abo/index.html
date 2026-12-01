@@ -124,6 +124,10 @@ textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-m
 .pay button[aria-checked="true"]{border:2px solid var(--ink);font-weight:500}
 .sim{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 @media (max-width:360px){.code{gap:5px}.code input{min-height:48px;font-size:1.2rem}.two{grid-template-columns:1fr}}
+/* the heading stays at the same height on every screen, also on the computer (no vertical centring that moves with the content) */
+.main{justify-content:flex-start;padding-top:max(12vh,72px)}
+@media (max-width:860px){.main{padding-top:72px}}
+html{scroll-behavior:auto;overflow-anchor:none}
 </style>
 </head>
 <body>
@@ -255,7 +259,9 @@ const ORDER=[1,2,3,4,5,"6t",6],BACK={2:1,3:2,4:3,5:4,"6t":5,7:5};
 function show(n){S.step=n;document.querySelectorAll(".step").forEach(s=>s.classList.toggle("on",s.id==="s"+n));
   const i=ORDER.indexOf(n);$("back").hidden=!(n in BACK);$("prog").hidden=!(i>=1&&i<=5||n===7);$("bar").style.width=(n===7?80:(i)/5*100)+"%";
   const f=document.querySelector("#s"+n+" input:not([type=hidden]),#s"+n+" .plan[aria-checked=true]");if(f&&matchMedia("(min-width:861px)").matches)f.focus();
-  history.replaceState(null,"","#"+n);window.scrollTo(0,0);}
+  history.replaceState(null,"","#"+n);toTop();}
+/* every screen starts at the same place: keyboard closed first, then scrolled to the top once the page has settled */
+function toTop(){const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur();window.scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,0)));setTimeout(()=>window.scrollTo(0,0),350);}
 $("back").onclick=()=>show(BACK[S.step]||1);
 const err=(id,box,t)=>{$(box).textContent=t;if(id){$(id).setAttribute("aria-invalid","true");$(id).focus();}};
 const clr=()=>{document.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));document.querySelectorAll(".err").forEach(e=>e.textContent="");};

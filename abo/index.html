@@ -15,6 +15,10 @@
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+.dnav{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:4px;background:#b8321a;color:#fff;font-size:.85rem;padding:4px 6px 4px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.dnav span{font-weight:600;margin-right:4px}.dnav b{font-weight:500;min-width:4.6em;text-align:center;white-space:nowrap}
+.dnav button{min-width:44px;min-height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:1.2rem;cursor:pointer}
+.main{padding-bottom:96px}
 .draft{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:5;background:#b8321a;color:#fff;font-size:.8rem;font-weight:600;letter-spacing:.04em;padding:6px 14px;border-radius:999px}
 .split{display:grid;grid-template-columns:minmax(380px,1fr) minmax(420px,1.1fr);min-height:100vh}
 
@@ -114,7 +118,7 @@ textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-m
 .tl li:first-child .ic{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tl b{display:block;font-weight:500}.tl small{display:block;color:var(--muted);font-size:.8125rem;margin-bottom:2px}.tl p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
 .lab{display:block;font-size:.875rem;color:var(--muted);margin-bottom:8px}
-.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pay{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pay button{min-height:48px;border:1.5px solid var(--line2);border-radius:12px;background:var(--raise);color:var(--ink);font:inherit;font-size:.92rem;cursor:pointer}
 .pay button[aria-checked="true"]{border:2px solid var(--ink);font-weight:500}
 .sim{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:.85rem;color:var(--muted)}
@@ -122,7 +126,7 @@ textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-m
 </style>
 </head>
 <body>
-<aside class="draft" aria-label="Hinweis">Entwurf abo<span class="dl"> · Konten, Code und Google folgen mit dem Server</span></aside>
+<nav class="dnav" aria-label="Entwurf: Bildschirme durchblättern"><span>Entwurf</span><button type="button" id="dPrev" aria-label="Vorheriger Bildschirm">‹</button><b id="dPos"></b><button type="button" id="dNext" aria-label="Nächster Bildschirm">›</button></nav>
 <div class="split">
   <aside class="side">
     <a class="logo" href="../"><svg viewBox="0 0 30 30" aria-hidden="true"><rect fill="#f4f4f1" x="3" y="20" width="24" height="7"/><rect fill="#f4f4f1" x="7" y="9" width="9" height="11"/><rect fill="#f4f4f1" x="16" y="14" width="7" height="6"/><rect fill="#ff4a2b" x="16" y="3" width="6" height="6"/></svg>arkitecton</a>
@@ -240,7 +244,7 @@ textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-m
 "use strict";
 const $=id=>document.getElementById(id),S={em:"",firm:"",fn:"",ln:"",plan:"s",step:1};
 const PLANS=[["s","1 bis 3 Personen","Klein",39],["m","4 bis 6 Personen","Mittel",69],["l","7 bis 9 Personen","Gross",99]];
-const PAYS=[["card","Karte"],["twint","TWINT"],["bill","Rechnung"]];S.pay="card";
+const PAYS=[["card","Karte"],["twint","TWINT"]];S.pay="card";
 const dfmt=d=>["So","Mo","Di","Mi","Do","Fr","Sa"][d.getDay()]+", "+String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();
 const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return d;};
 const fmt=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,"'");
@@ -286,6 +290,14 @@ const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 $("f7").onsubmit=e=>{e.preventDefault();clr();const n=parseInt($("cnt").value,10);if(!(n>=10))return err("cnt","cntErr",$("cnt").value.trim()?"Für weniger als 10 Personen passt eines der Pakete.":"Bitte gib die Anzahl Personen ein.");
   $("hi2").textContent=S.fn||"";$("em2").textContent=S.em||"deine Adresse";$("cnt2").textContent=n;show(8);};
 plans();
+/* draft only: leaf through all screens with example data, without typing */
+const ALL=[1,2,3,4,5,"6t",6,7,8],NAMES={1:"Konto",2:"Code",3:"Büro",4:"Name",5:"Paket","6t":"Gratismonat",6:"Willkommen",7:"Anfrage",8:"Danke"};
+function demo(){if(!S.em){S.em="anna@muster-architekten.ch";$("email").value=S.em;$("emShow").textContent=S.em;}if(!S.firm){S.firm="Muster Architekten GmbH";$("firm").value=S.firm;}
+  if(!S.fn){S.fn="Anna";S.ln="Muster";$("fn").value="Anna";$("ln").value="Muster";}}
+function jump(n){demo();if(n==="6t")trial();else if(n===6){trial();$("f6").requestSubmit();return;}else if(n===7){$("ent").click();return;}else if(n===8){$("ent").click();$("cnt").value="14";$("f7").requestSubmit();return;}show(n);}
+const _show=show;show=function(n){_show(n);const i=ALL.indexOf(n);$("dPos").textContent=(i+1)+"/"+ALL.length+" "+NAMES[n];$("dPrev").disabled=i<=0;$("dNext").disabled=i>=ALL.length-1;};
+$("dPrev").onclick=()=>jump(ALL[Math.max(0,ALL.indexOf(S.step)-1)]);$("dNext").onclick=()=>jump(ALL[Math.min(ALL.length-1,ALL.indexOf(S.step)+1)]);
+{const h=location.hash.slice(1),n=h==="6t"?"6t":+h;ALL.includes(n)?jump(n):show(1);}
 (()=>{const m=$("mosaic"),N=40;let h="";for(let i=0;i<N;i++){const r=Math.random();h+=`<i class="${r<.18?"k":r<.5?"m":r>.97?"r":""}"></i>`;}m.innerHTML=h;
   const c=[...m.children];if(!c.some(x=>x.classList.contains("r")))c[13].className="r";
   if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{const x=c[Math.floor(Math.random()*N)];if(!x.classList.contains("r"))x.classList.toggle("k");},900);})();

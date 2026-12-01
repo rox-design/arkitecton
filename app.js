@@ -56,7 +56,7 @@ document.addEventListener("click",e=>{
     case "pk":{const box=el.closest(".pks"),inp=document.getElementById(el.dataset.for);if(!box||!inp)break;
       if(el.dataset.m){const on=el.getAttribute("aria-checked")!=="true";el.setAttribute("aria-checked",on);el.classList.toggle("on",on);inp.value=[...box.querySelectorAll(".pk.on")].map(b=>b.dataset.v).join(",");}
       else{box.querySelectorAll(".pk").forEach(b=>{const on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});inp.value=el.dataset.v;}
-      document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=e.dataset.when!==inp.id+"="+inp.value;});
+      document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
       if(/^fQ[RS]$/.test(el.dataset.for)){if(el.dataset.v==="x"){const x=document.getElementById(el.dataset.for+"x");if(x)x.focus();}qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
@@ -149,6 +149,11 @@ document.addEventListener("click",e=>{
     case "back-from":{const f=S.from;S.from=null;S.kid=null;S.wid=null;S.tid=null;S.cmpBack=null;if(f){go(f.view);document.getElementById("main").scrollTop=f.top||0;}else render();break;}
     case "back-t":S.tid=null;render();break;
     case "ttab":S.ttab=el.dataset.t;render();break;
+    case "t-paper":{const t=T(id);if(!t||!t.paper)break;snap();t.paper.done=iso(TODAY);saveData();render();toast(L("Papiereingabe als versendet vermerkt","Paper copy marked as sent"),0,false,true);break;}
+    case "t-visit":openForm("tsrc",id);break;
+    case "t-part":openForm("tpart",id);break;
+    case "t-fill":fillTenderForm(id);break;
+    case "t-refnote":openForm("trefnote",id,el.dataset.r);break;
     case "t-status":{const t=T(id),s=el.dataset.s;snap();
       /* a reset decision keeps what was submitted; reopening a selective procedure in phase 1 forgets only that submission */
       if(s==="pq"&&t.pq){t.pq.sel=null;}if(s==="arbeit"&&t.status==="pq"&&t.pq){delete t.pq.sub;}

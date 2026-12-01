@@ -294,6 +294,9 @@ function runMigrations(){
   if(!D.mig.nodash){D.mig.nodash=1;const ph=o=>{if(o&&typeof o.phases==="string")o.phases=o.phases.replace(/\s*[–—]\s*/g," bis ");};
     ((D.office&&D.office.refs)||[]).forEach(ph);(D.tenders||[]).forEach(ph);
     if(D.example)(D.invoices||[]).forEach(i=>{if(typeof i.msg==="string")i.msg=i.msg.replace(/\s+[–—]\s+/g,", ");});}
+  /* general planning tender with partner offices, references per field and the authority's Word form (01.12.2026) */
+  if(!D.mig.tender2){D.mig.tender2=1;seedTender2();}
+  if(!D.mig.tender2f&&D.example){D.mig.tender2f=1;seedTender2Files().catch(()=>{D.mig.tender2f=0;});}
   if(!D.mig.quotes1){D.mig.quotes1=1;seedQuotes();}if(!D.mig.quotes2){D.mig.quotes2=1;seedQuotes2();}if(!D.mig.quotes3){D.mig.quotes3=1;seedQuotes3();}if(!D.mig.quotes4){D.mig.quotes4=1;seedQuotes4();}if(!D.mig.quotes5){D.mig.quotes5=1;seedQuotes5().then(()=>{seedQuotes6();saveData();}).catch(()=>{});}if(!D.mig.quotes6&&D.mig.quotes5){D.mig.quotes6=1;seedQuotes6();}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }

@@ -165,11 +165,18 @@ function zkSum(t,key){const zk=t[key||"zk"]||[],tot=zk.reduce((a,z)=>a+(+z.w||0)
 function evalReq(r,t){
   const O=D.office;
   if(r.k==="refs"){
-    const m=O.refs.filter(x=>!x.running&&x.year>=r.since&&x.cost>=r.minCost&&(!r.pub||x.pub)&&(!r.types||r.types.includes(x.type))).sort((a,b)=>b.year-a.year);
-    const best=Math.max(0,...O.refs.filter(x=>!x.running).map(x=>x.cost));
-    const crit=[L("seit ","since ")+r.since,L("ab ","from ")+mio(r.minCost)].concat(r.pub?[L("öffentlich","public")]:[],r.types?[r.types.map(x=>tx(RTYPE[x])).join(L(" oder "," or "))]:[]).join(" · ");
+    /* references per field: the own office for Generalplanung, Architektur and Baumanagement, the assigned partner for an engineering discipline */
+    const area=r.area||"arch",own=OWN_AREAS.includes(area),an=r.area?" "+tx(AREA[area]):"";
+    if(!own){const pid=((t&&t.partners)||{})[area],pa=pid&&partnerById(pid);
+      const m=O.refs.filter(x=>x.by&&(pa?x.by===pa.id:true)&&refAreas(x).includes(area)&&(!r.since||x.year>=r.since)).sort((a,b)=>b.year-a.year);
+      const ok=!!pa&&m.length>=r.n;
+      return {k:"refs",area,s:ok?"ok":"warn",refs:m.slice(0,r.n),t:r.n+" "+(r.n>1?L("Referenzen","references"):L("Referenz","reference"))+an+L(" (Partner)"," (partner)"),
+        res:!pa?L("Zuerst den Partner wählen","Choose the partner first"):ok?m.slice(0,r.n).map(x=>tx(x)).join(", "):L("Vom Partner fehlt eine Referenz","A reference from the partner is missing")};}
+    const m=O.refs.filter(x=>!x.by&&refAreas(x).includes(area)&&!x.running&&x.year>=r.since&&x.cost>=r.minCost&&(!r.pub||x.pub)&&(!r.types||r.types.includes(x.type))).sort((a,b)=>b.year-a.year);
+    const best=Math.max(0,...O.refs.filter(x=>!x.by&&!x.running).map(x=>x.cost));
+    const crit=[L("seit ","since ")+r.since].concat(r.minCost>0?[L("ab ","from ")+mio(r.minCost)]:[],r.pub?[L("öffentlich","public")]:[],r.types?[r.types.map(x=>tx(RTYPE[x])).join(L(" oder "," or "))]:[]).join(" · ");
     const ok=m.length>=r.n;
-    return {k:"refs",s:ok?"ok":"crit",refs:m.slice(0,r.n),t:r.n+" "+(r.n>1?L("Referenzen","references"):L("Referenz","reference"))+" ("+crit+")",res:ok?m.slice(0,r.n).map(x=>tx(x)).join(", "):L("Nur "+m.length+" passend. Grösstes Projekt "+mio(best),"Only "+m.length+" matching. Largest project "+mio(best))};
+    return {k:"refs",area,s:ok?"ok":"crit",refs:m.slice(0,r.n),t:r.n+" "+(r.n>1?L("Referenzen","references"):L("Referenz","reference"))+an+" ("+crit+")",res:ok?m.slice(0,r.n).map(x=>tx(x)).join(", "):L("Nur "+m.length+" passend. Grösstes Projekt "+mio(best),"Only "+m.length+" matching. Largest project "+mio(best))};
   }
   if(r.k==="team"){
     const lab={bl:L("Bauleiter mit eidg. Fachausweis","Site manager, federal certificate"),pl:L("Projektleiter, öffentliche Bauten","Project lead, public buildings")}[r.tag];
@@ -179,16 +186,23 @@ function evalReq(r,t){
     if(pm){const ok=mTags(pm).includes(r.tag);return {k:"team",s:ok?"ok":"crit",t:lab,res:ok?L("Zugewiesen: ","Assigned: ")+esc(pm.name)+" · "+esc(pm.qual||"")+", "+yrs(roleYears(pm)):L("Zugewiesen: ","Assigned: ")+esc(pm.name)+L(", erfüllt die Anforderung nicht",", does not meet the requirement")+(has&&has!==pm?L(". Passend wäre ",". Suitable: ")+esc(has.name):"")};}
     return {k:"team",s:has?"ok":"crit",t:lab,res:has?esc(has.name)+" · "+esc(has.qual)+", "+yrs(roleYears(has))+(t?L(" · noch nicht zugewiesen"," · not assigned yet"):""):L("Fehlt im Team","Missing in the team")};
   }
-  const miss=r.need.filter(d=>!O.disc.includes(d));
-  return {k:"disc",s:miss.length?"warn":"ok",t:r.need.map(discName).join(", "),res:miss.length?L("Partner nötig: ","Partner needed: ")+miss.map(discName).join(", "):L("Im eigenen Büro","In your own office")};
+  /* a discipline the office does not cover needs a partner; once a partner office is chosen for this tender, the point is done */
+  const miss=r.need.filter(d=>!O.disc.includes(d)),tp=(t&&t.partners)||{},cov=miss.filter(d=>tp[d]&&partnerById(tp[d])),open=miss.filter(d=>!cov.includes(d));
+  return {k:"disc",s:open.length?"warn":"ok",via:miss.length>0,t:r.need.map(discName).join(", "),
+    res:open.length?L("Partner nötig: ","Partner needed: ")+open.map(discName).join(", "):miss.length?L("Mit Partner: ","With partner: ")+cov.map(d=>"BKP "+d+" "+partnerById(tp[d]).name).join(", "):L("Im eigenen Büro","In your own office")};
 }
-function fitOf(t){const ev=t.reqs.map(r=>evalReq(r,t));if(!D.office.refs.length||!D.office.team.length)return {ev,fit:"nodata"};return {ev,fit:ev.some(e=>e.s==="crit")?"no":ev.some(e=>e.s==="warn")?"partner":"ok"};}
+const partnerById=id=>((D.office||{}).partners||[]).find(p=>p.id===id)||null;
+/* «only with partner» stays the category while the bid needs a partner, even once the partner is chosen */
+function fitOf(t){const ev=t.reqs.map(r=>evalReq(r,t));if(!D.office.refs.length||!D.office.team.length)return {ev,fit:"nodata"};return {ev,fit:ev.some(e=>e.s==="crit")?"no":ev.some(e=>e.s==="warn"||e.via)?"partner":"ok"};}
 function docsOf(t){
   const ev=fitOf(t).ev;
   const fileOf=d=>d.file&&DOCS().find(x=>x.scope==="tender"&&x.ref===t.id&&x.name===d.file);
-  return t.docs.map(d=>Object.assign(docItem(d),{file:fileOf(d)}));
+  /* a participation form (Word) in the dossier becomes a document of its own: arkitecton fills it in */
+  const list=t.docs.some(d=>d.auto==="form")||!formDocOf(t)?t.docs:t.docs.concat([{id:"dform",auto:"form"}]);
+  return list.map(d=>Object.assign(docItem(d),{file:d.auto==="form"?(formDocOf(t)||{}).out:fileOf(d)}));
   function docItem(d){
-    if(d.auto==="refs"){const e=ev.find(x=>x.k==="refs"),ok=!!e&&e.s==="ok";return {id:d.id,auto:true,done:ok,t:L("Referenzblätter","Reference sheets"),sub:ok?e.refs.map(x=>tx(x)).join(", "):L("Zu wenig passende Referenzen","Not enough matching references")};}
+    if(d.auto==="refs"){const es=ev.filter(x=>x.k==="refs"),ok=!!es.length&&es.every(e=>e.s==="ok"),names=[...new Set(es.flatMap(e=>e.refs||[]))].map(x=>tx(x));return {id:d.id,auto:true,done:ok,t:L("Referenzblätter","Reference sheets"),sub:ok?names.join(", "):L("Zu wenig passende Referenzen","Not enough matching references")};}
+    if(d.auto==="form"){const f=formDocOf(t),out=f&&f.filled;return {id:d.id,auto:true,form:true,done:!!out,t:L("Teilnahmeformular","Participation form"),sub:!f?L("Formular aus dem Dossier ablegen, arkitecton füllt es aus","Add the form from the dossier, arkitecton fills it in"):out?L("Ausgefüllt, ","Filled in, ")+out+((t.formOut||{}).open&&t.formOut.open.length?L(". Noch von Hand: ",". Still by hand: ")+t.formOut.open.slice(0,3).join(", ")+(t.formOut.open.length>3?L(" und "," and ")+(t.formOut.open.length-3)+L(" weitere"," more"):""):""):L("Abgelegt, noch nicht ausgefüllt","Stored, not filled in yet")};}
     if(d.auto==="team"){const cr=crewOf(t),miss=cr.filter(c=>!c.m);return {id:d.id,auto:true,done:cr.length>0&&!miss.length,t:L("Schlüsselpersonen","Key people"),sub:miss.length?L("Noch offen: ","Still open: ")+miss.map(crewRole).join(", "):cr.map(c=>crewRole(c)+": "+crewName(c)).join(", ")};}
     if(d.auto==="self")return {id:d.id,auto:false,done:!!t.done[d.id],t:L("Selbstdeklaration","Self-declaration"),sub:t.done[d.id]?L("Unterschrieben","Signed"):L("Vorausgefüllt, unterschreiben","Pre-filled, sign it")};
     const lf=linkedDoc(t,d.id);if(lf){const v=docValid(lf);return {id:d.id,auto:false,linked:lf,done:!v||v.c!=="crit",lc:v?v.c:"ok",t:tx(d),sub:L("Aus Büro-Unterlagen: ","From firm documents: ")+lf.name+(v?" · "+v.t:"")};}

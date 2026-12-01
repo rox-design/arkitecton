@@ -51,3 +51,7 @@ To do together with the server and sync decision:
 - Umgesetzt im Entwurf `abo/`: Adressen von Wegwerf-Diensten (10-Minuten-Mail) werden bei «Weiter» abgewiesen, auch Unterdomains. Liste `wegwerf.txt` im Stamm (github.com/disposable-email-domains, CC0), dazu eine kurze feste Liste, falls die Datei nicht lädt.
 - Mit dem Server: dieselbe Liste beim Anlegen des Kontos nochmals prüfen (die Prüfung im Browser lässt sich umgehen); MX-Eintrag der Domain prüfen (Domain muss Mail empfangen); ein Gratismonat pro Karte über den Fingerabdruck des Zahlungsanbieters (z.B. Stripe), ohne die Kartennummer zu speichern; wer schon einen hatte, zahlt ab dem ersten Tag. Liste regelmässig aktualisieren.
 - Nicht geplant: nur Büro-Domains zulassen. Viele kleine Büros arbeiten mit Gmail.
+
+## Teilnahmeformulare (seit 01.12.2026)
+- Umgesetzt: Word-Formulare mit Formularfeldern (FORMTEXT) werden nach der Bezeichnung vor dem Feld ausgefüllt. Getestet mit dem Formular der Stadt Zürich (Sihlweid): 120 Felder.
+- Offen: Formulare ohne Formularfelder (leere Tabellenzellen), PDF-Formulare (AcroForm), Ja/Nein-Kästchen der Selbstdeklaration aus gespeicherten Antworten des Büros, Angaben wie Gesellschaftskapital, Versicherung, Steueramt im Büroprofil. Doppelte Referenz in zwei Fachbereichen vermeiden, wenn genug Referenzen da sind.

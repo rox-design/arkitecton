@@ -144,6 +144,8 @@ const pctPick=(id,label,vals,cur)=>{const c=+cur||0,known=vals.some(v=>v===c);re
 const pf=v=>new Intl.NumberFormat("de-CH",{maximumFractionDigits:2}).format(+v||0);
 const pctVal=id=>{const v=val(id);const n=v==="x"?num(val(id+"x")):+v;return n>0&&n<100?n:0;};
 const pkLab=(t,auto)=>`<span class="l">${t}${auto?` <span class="auto">${auto}</span>`:""}</span>`;
+/* data-when="id=a|b": shown while the hidden value of id is a or b */
+const whenOn=(w,id,v)=>String(w).slice(id.length+1).split("|").includes(String(v));
 const more=(t,body,open)=>`<details class="fmore wide"${open?" open":""}><summary>${t}</summary><div class="fields">${body}</div></details>`;
 const fctx=t=>`<p class="fctx wide">${t}</p>`;
 function erfFormDef(F){

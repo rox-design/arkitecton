@@ -8,31 +8,53 @@ function formDef(){
   if(S.form&&S.form.f==="fee") return feeFormDef(S.form);
   const F=S.form, p=P();
   {const bd=bidFormDef(F);if(bd)return bd;}
-  if(F.f==="tsrc"){const t=D.tenders.find(x=>x.id===F.id)||{},sr=t.src||{};return {title:L("Publikation","Publication"),body:
+  if(F.f==="tsrc"){const t=D.tenders.find(x=>x.id===F.id)||{},sr=t.src||{},vi=t.via||{},pa=t.paper||null,vs=t.visit||{},pl=platOf(t);return {title:L("Publikation und Eingabe","Publication and submission"),body:
       fld("fSUrl",L("Link zur Publikation auf simap.ch","Link to the publication on simap.ch"),sr.url||"",{wide:true,ph:"https://www.simap.ch/…"})
       +fld("fSId",L("Projekt-ID auf simap.ch","Project ID on simap.ch"),sr.id||"",{wide:true,ph:L("steht in der Publikation","shown in the publication")})
+      +`<div class="f wide">${pkLab(L("Eingabe über","Submission via"))}${pks("fTPlat",Object.keys(PLAT).map(k=>[k,tx(PLAT[k])]),pl,{sm:false})}</div>`
+      +`<div class="f wide" data-when="fTPlat=konkurado|andere"${pl==="konkurado"||pl==="andere"?"":" hidden"}><label for="fTVia">${L("Link zur Plattform für die Eingabe","Link to the submission platform")}</label><input id="fTVia" value="${esc(vi.url||"")}" placeholder="https://konkurado.ch/…"></div>`
+      +`<div class="f wide" data-when="fTPlat=andere"${pl==="andere"?"":" hidden"}><label for="fTViaN">${L("Name der Plattform","Platform name")}</label><input id="fTViaN" value="${esc(vi.name||"")}"></div>`
+      +fld("fTDueT",L("Eingabefrist bis Uhrzeit","Deadline until"),t.dueT||"",{type:"time",hint:L("leer: bis Ende Tag","empty: end of day")})
+      +`<div class="f wide"><label class="chk"><input type="checkbox" id="fTPaper"${pa?" checked":""}> ${L("Zusätzlich auf Papier einreichen","Also submit on paper")}</label></div>`
+      +fld("fTPaperD",L("Papier bis","Paper by"),pa?pa.due:"",{type:"date",hint:L("leer: Tag nach der Eingabefrist","empty: day after the deadline")})+fld("fTPaperH",L("Wie","How"),pa?pa.how||"":"",{ph:L("z. B. A-Post an die Projektleitung","e.g. by post to the project lead")})
+      +fld("fTVisD",L("Begehung am","Site visit on"),vs.d||"",{type:"date"})+fld("fTVisT",L("Uhrzeit","Time"),vs.t||"",{type:"time"})
+      +fld("fTVisW",L("Treffpunkt","Meeting point"),vs.where||"",{wide:true})
+      +`<div class="f wide"><label class="chk"><input type="checkbox" id="fTVisM"${vs.must?" checked":""}> ${L("Begehung obligatorisch","Site visit mandatory")}</label></div>`
       +`<div class="f wide"><label for="fSSig">${L("Verlangte Unterschrift","Required signature")}</label><select id="fSSig"><option value="">${L("noch offen","not known yet")}</option>${Object.keys(SIGREQ).map(k=>`<option value="${k}"${t.sig===k?" selected":""}>${esc(L(...SIGREQ[k]))}</option>`).join("")}</select><span class="hint">${L("Steht in den Unterlagen im Kapitel «Einreichung».","See the chapter on submission in the documents.")}</span></div>`};}
   if(F.f==="zk"){const t=D.tenders.find(x=>x.id===F.id)||{},key=F.w||"zk",gek=key==="gek";if(!F.lines)F.lines=(t[key]&&t[key].length?t[key]:[gek?{typ:"ref",t:L(...ZKT.ref),w:""}:{typ:"preis",t:L(...ZKT.preis),w:""}]).map(z=>({...z}));
     const rows=F.lines.map((z,i)=>`<div class="zkline"><input id="zt${i}" aria-label="${L("Kriterium","Criterion")}" value="${esc(z.t)}" placeholder="${L("z. B. Auftragsanalyse","e.g. task analysis")}"><label class="fc"><span>${L("Gewichtung %","Weight %")}</span><input id="zw${i}" inputmode="decimal" autocomplete="off" value="${esc(z.w)}"></label><label class="fc"><span>${L("Art","Type")}</span><select id="zy${i}">${Object.keys(ZKT).map(k=>`<option value="${k}"${z.typ===k?" selected":""}>${esc(L(...ZKT[k]))}</option>`).join("")}</select></label>${F.lines.length>1?`<button type="button" class="ib sm" aria-label="${L("Zeile entfernen","Remove line")}" data-act="zk-del" data-c="${i}">${ico("trash")}</button>`:"<span></span>"}</div>`).join("");
     return {title:gek?L("Gewichtete Eignungskriterien","Weighted qualification criteria"):L("Zuschlagskriterien","Award criteria"),body:`<div class="f wide"><span class="l">${L("Kriterien und Gewichtung gemäss Dossier","Criteria and weights as in the dossier")}</span>${rows}<button type="button" class="ghost" data-act="zk-add">${L("+ Kriterium","+ Criterion")}</button><span class="hint">${L("Die Art bestimmt, welche Tipps arkitecton zeigt. Zusammen sollten es 100 % sein.","The type decides which tips arkitecton shows. Together they should add up to 100 %.")}</span></div>`};}
   if(F.f==="tender"){const opt=(o,cur,all)=>(all?`<option value="">${all}</option>`:"")+Object.keys(o).map(k=>`<option value="${k}"${cur===k?" selected":""}>${esc(tx(o[k]))}</option>`).join("");
-    const Y=YNOW();
+    const Y=YNOW(),pp=Object.keys(DISC).filter(d=>d!=="291");
     return {title:L("Ausschreibung erfassen","Add tender"),body:
       fld("fTTitle",L("Titel","Title"),"",{wide:true,req:true,ph:L("z. B. Neubau Kindergarten","e.g. New kindergarten")})
       +fld("fTClient",L("Auftraggeber","Contracting authority"),"",{wide:true,ph:L("z. B. Gemeinde Kilchberg","e.g. Municipality of Kilchberg")})
       +`<div class="f"><label for="fTProc">${L("Verfahren","Procedure")}</label><select id="fTProc">${opt(PROC,"sel")}</select></div>`
       +fld("fTCost",L("Bausumme in Mio. CHF","Construction cost, CHF m"),"",{mode:"decimal",ph:"z. B. 7.2"})
       +fld("fTUrl",L("Link zur Publikation auf simap.ch","Link to the publication on simap.ch"),"",{wide:true,ph:"https://www.simap.ch/…"})
-      +fld("fTDue",L("Eingabefrist","Submission deadline"),"",{type:"date",req:true,hint:L("Beim selektiven Verfahren: Frist für den Teilnahmeantrag","Selective procedure: deadline of the request to participate")})+fld("fTQDue",L("Fragefrist","Question deadline"),"",{type:"date"})
+      +`<div class="f wide">${pkLab(L("Eingabe über","Submission via"))}${pks("fTPlat",Object.keys(PLAT).map(k=>[k,tx(PLAT[k])]),"simap",{sm:false})}</div>`
+      +`<div class="f wide" data-when="fTPlat=konkurado|andere" hidden><label for="fTVia">${L("Link zur Plattform für die Eingabe","Link to the submission platform")}</label><input id="fTVia" value="" placeholder="https://konkurado.ch/…"></div>`
+      +`<div class="f wide" data-when="fTPlat=andere" hidden><label for="fTViaN">${L("Name der Plattform","Platform name")}</label><input id="fTViaN" value=""></div>`
+      +fld("fTDue",L("Eingabefrist","Submission deadline"),"",{type:"date",req:true,hint:L("Beim selektiven Verfahren: Frist für den Teilnahmeantrag","Selective procedure: deadline of the request to participate")})+fld("fTDueT",L("bis Uhrzeit","until"),"",{type:"time",hint:L("leer: bis Ende Tag","empty: end of day")})
+      +fld("fTQDue",L("Fragefrist","Question deadline"),"",{type:"date"})
       +fld("fTMax",L("Höchstzahl eingeladener Büros","Max. firms invited"),"",{mode:"numeric",hint:L("Nur beim selektiven Verfahren","Selective procedure only")})
       +`<div class="f"><label for="fTSig">${L("Verlangte Unterschrift","Required signature")}</label><select id="fTSig"><option value="">${L("noch offen","not known yet")}</option>${Object.keys(SIGREQ).map(k=>`<option value="${k}">${esc(L(...SIGREQ[k]))}</option>`).join("")}</select></div>`
-      +`<h3 class="subh" style="grid-column:1/-1;margin:10px 0 -4px">${L("Eignungskriterien","Eligibility criteria")}</h3>`
-      +fld("fTRefN",L("Anzahl Referenzen","Number of references"),"2",{mode:"numeric"})+fld("fTRefSince",L("Referenzen seit (Jahr)","References since (year)"),String(Y-10),{mode:"numeric"})
+      +`<h3 class="subh" style="grid-column:1/-1;margin:10px 0 -4px">${L("Team und Eignung","Team and eligibility")}</h3>`
+      +`<div class="f wide"><label class="chk"><input type="checkbox" id="fTGp"> ${L("Generalplanung verlangt (Ihr Büro führt das Team)","General planning required (your office leads the team)")}</label></div>`
+      +`<div class="f wide">${pkLab(L("Verlangte Fachbereiche neben Architektur","Required disciplines besides architecture"))}${pks("fTDisc",pp.map(d=>[d,"BKP "+d,tx(DISC[d]).replace(/ \(.*\)/,"")]),[],{multi:true})}<span class="hint">${L("Was Ihr Büro nicht selbst abdeckt, übernimmt ein Partnerbüro.","What your office does not cover is done by a partner office.")}</span></div>`
+      +`<div class="f wide"><span class="l">${L("Verlangte Referenzen","Required references")}</span><div class="refn">`
+        +[["fTRefN",L("Architektur","Architecture"),"2"],["fTRefGp",L("Generalplanung","General planning"),""],["fTRefBm",L("Baumanagement","Construction mgmt."),""],["fTRefP",L("je Fachbereich der Partner","per partner discipline"),""]].map(([id,l,v])=>`<label class="fc"><span>${l}</span><input id="${id}" inputmode="numeric" autocomplete="off" value="${v}" placeholder="0"></label>`).join("")+`</div></div>`
+      +fld("fTRefSince",L("Referenzen seit (Jahr)","References since (year)"),String(Y-10),{mode:"numeric"})
       +fld("fTRefMin",L("Referenzen ab Bausumme (Mio. CHF)","References from cost (CHF m)"),"",{mode:"decimal",ph:"z. B. 2.5"})
       +`<div class="f"><label for="fTRefType">${L("Art der Referenzen","Type of references")}</label><select id="fTRefType">${opt(RTYPE,"",L("beliebig","any"))}</select></div>`
       +`<div class="f wide"><label class="chk"><input type="checkbox" id="fTRefPub"> ${L("Referenzen mit öffentlicher Bauherrschaft verlangt","References with public client required")}</label></div>`
       +`<div class="f wide"><label for="fTTeam">${L("Schlüsselperson","Key person")}</label><select id="fTTeam"><option value="">${L("keine verlangt","none required")}</option><option value="bl">${L("Bauleiter mit eidg. Fachausweis","Site manager, federal certificate")}</option><option value="pl">${L("Projektleiter, öffentliche Bauten","Project lead, public buildings")}</option></select></div>`
-      +`<div class="f wide"><label class="chk"><input type="checkbox" id="fTEng"> ${L("Bauingenieur im Team verlangt","Structural engineer required")}</label></div>`};}
+      +more(L("Weitere Angaben: Eingabe auf Papier, Begehung","More: paper copy, site visit"),
+        `<div class="f wide"><label class="chk"><input type="checkbox" id="fTPaper"> ${L("Zusätzlich auf Papier einreichen","Also submit on paper")}</label></div>`
+        +fld("fTPaperD",L("Papier bis","Paper by"),"",{type:"date",hint:L("leer: Tag nach der Eingabefrist","empty: day after the deadline")})+fld("fTPaperH",L("Wie","How"),"",{ph:L("z. B. A-Post an die Projektleitung","e.g. by post to the project lead")})
+        +fld("fTVisD",L("Begehung am","Site visit on"),"",{type:"date"})+fld("fTVisT",L("Uhrzeit","Time"),"",{type:"time"})
+        +fld("fTVisW",L("Treffpunkt","Meeting point"),"",{wide:true})
+        +`<div class="f wide"><label class="chk"><input type="checkbox" id="fTVisM"> ${L("Begehung obligatorisch","Site visit mandatory")}</label></div>`)};}
   if(F.f==="ref"){const O=D.office,r=O.refs.find(x=>x.id===F.id)||{},pr=F.w?PJ(F.w):null,bud=pr?(pr.budget||[]).reduce((a,b)=>a+(b.kv||0),0):0;
     const v=k=>r[k]!=null?r[k]:"";const name=F.id?tx(r):pr?pr.name+(pr.place?", "+pr.place:""):"";
     const opt=(o,cur)=>Object.keys(o).map(k=>`<option value="${k}"${cur===k?" selected":""}>${esc(tx(o[k]))}</option>`).join("");
@@ -44,7 +66,15 @@ function formDef(){
         +fld("fRCost",L("Bausumme in Mio. CHF","Construction cost, CHF m"),F.id?v("cost"):bud?Math.round(bud/1e5)/10:"",{mode:"decimal",ph:"z. B. 4.2"})
         +fld("fRYear",L("Abschlussjahr","Year completed"),F.id?(r.running?"":v("year")):YNOW(),{mode:"numeric"})
         +fld("fRPhases",L("SIA-Phasen","SIA phases"),F.id?v("phases"):"31 bis 53",{ph:"31 bis 53"})
-        +`<div class="f wide"><label class="chk"><input type="checkbox" id="fRRun"${r.running?" checked":""}> ${L("Projekt läuft noch","Project still running")}</label></div>`,
+        +`<div class="f wide"><label class="chk"><input type="checkbox" id="fRRun"${r.running?" checked":""}> ${L("Projekt läuft noch","Project still running")}</label></div>`
+        +`<div class="f wide">${pkLab(L("Leistung in diesem Projekt","Role in this project"))}${pks("fRAreas",Object.keys(AREA).map(k=>[k,tx(AREA[k])]),r.by?(r.areas||[]):refAreas(r),{multi:true})}<span class="hint">${L("Bestimmt, für welchen Fachbereich die Referenz bei Ausschreibungen zählt.","Decides which field the reference counts for in tenders.")}</span></div>`
+        +more(L("Weitere Angaben: ausgeführt von, Baubeginn, Auskunftsperson, Bearbeitungsstand","More: executed by, start, contact person, status"),
+          `<div class="f wide"><label for="fRBy">${L("Ausgeführt von","Executed by")}</label><select id="fRBy"><option value="">${esc(D.firm.name||L("Eigenes Büro","Own office"))}</option>${((O.partners)||[]).map(p=>`<option value="${p.id}"${r.by===p.id?" selected":""}>${esc(p.name)}</option>`).join("")}</select><span class="hint">${L("Referenzen von Partnerbüros zählen für deren Fachbereich, bei Ingenieuren als Installationssumme.","Partner references count for their discipline.")}</span></div>`
+          +fld("fRStart",L("Baubeginn (Jahr)","Construction start (year)"),r.start||"",{mode:"numeric",ph:"z. B. 2019"})
+          +fld("fRStand",L("Aktueller Bearbeitungsstand","Current status"),r.stand||"",{ph:L("z. B. abgeschlossen 2022","e.g. completed 2022")})
+          +fld("fRCN",L("Auskunftsperson der Bauherrschaft","Client contact person"),(r.contact||{}).n||"",{ph:L("Vor- und Nachname","First and last name")})+fld("fRCF",L("Funktion im Projekt","Role in the project"),(r.contact||{}).fn||"",{ph:L("z. B. Projektleiter Bauherrschaft","e.g. client project lead")})
+          +fld("fRCT",L("Telefon","Phone"),(r.contact||{}).tel||"",{mode:"tel"})+fld("fRCM",L("E-Mail","Email"),(r.contact||{}).mail||"",{type:"email"})
+          +`<p class="hint wide">${L("Diese Angaben verlangen die meisten Teilnahmeformulare. arkitecton trägt sie dort ein.","Most participation forms ask for these. arkitecton fills them in.")}</p>`),
       del:!!F.id};}
   if(F.f==="signers"){const team=D.office.team,G=D.firm.signers||[];
     if(!team.length)return {title:L("Unterschriften","Signatures"),noSubmit:true,body:`<div class="f wide"><span class="hint">${L("Unterschreiben können Personen aus dem Team. Noch ist niemand erfasst.","People from the team can sign. Nobody has been added yet.")}</span><button type="button" class="btn primary" data-act="sig-person">${L("Person erfassen","Add person")}</button></div>`};
@@ -197,19 +227,36 @@ function submitForm(){
     if(amt>0&&!why) return fail(L("Bitte kurz begründen.","Please give a short reason."));
     if(amt>0){i.ded={amt:r2(amt),why};logInv(i,L("Abzug CHF ","Deduction CHF ")+nf2.format(r2(amt))+": "+why);}else if(i.ded){delete i.ded;logInv(i,L("Abzug entfernt","Deduction removed"));}
     const id=i.id;closeAll();S.drawer=id;render();return toast(amt>0?L("Abzug gespeichert","Deduction saved"):L("Abzug entfernt","Deduction removed"));}
-  if(F.f==="tsrc"){const t=D.tenders.find(x=>x.id===F.id);const u=val("fSUrl");if(u&&!/^https?:\/\//i.test(u))return fail(L("Link muss mit https:// beginnen.","Link must start with https://."),"fSUrl");t.src={url:u,id:val("fSId")};t.sig=val("fSSig")||null;closeAll();render();return toast(L("Gespeichert","Saved"));}
+  if(F.f==="tsrc"){const t=D.tenders.find(x=>x.id===F.id);const u=val("fSUrl");if(u&&!/^https?:\/\//i.test(u))return fail(L("Link muss mit https:// beginnen.","Link must start with https://."),"fSUrl");const vu=val("fTVia");if(vu&&!/^https?:\/\//i.test(vu))return fail(L("Link muss mit https:// beginnen.","Link must start with https://."),"fTVia");
+    t.src={url:u,id:val("fSId")};t.sig=val("fSSig")||null;const plat=val("fTPlat")||"simap";t.via={plat,url:vu||null,name:plat==="andere"?val("fTViaN"):null};t.dueT=val("fTDueT")||null;
+    const ck=id=>!!(document.getElementById(id)||{}).checked;
+    if(ck("fTPaper")||val("fTPaperD"))t.paper=Object.assign({},t.paper,{due:val("fTPaperD")||addDays(t.due,1),how:val("fTPaperH")||null});else delete t.paper;
+    if(val("fTVisD"))t.visit=Object.assign({},t.visit,{d:val("fTVisD"),t:val("fTVisT")||null,where:val("fTVisW")||null,must:ck("fTVisM")});else delete t.visit;
+    closeAll();render();return toast(L("Gespeichert","Saved"));}
   if(F.f==="zk"){const t=D.tenders.find(x=>x.id===F.id);readZk();const zk=F.lines.filter(z=>z.t.trim()).map(z=>({typ:z.typ,t:z.t.trim(),w:num(String(z.w))||0,me:z.me||""}));t[F.w||"zk"]=zk;closeAll();render();return toast(L("Kriterien gespeichert","Criteria saved"));}
   if(F.f==="tender"){if(!val("fTTitle"))return fail(L("Titel fehlt.","Title missing."),"fTTitle");
     if(!val("fTDue"))return fail(L("Eingabefrist fehlt.","Submission deadline missing."),"fTDue");
-    const n=parseInt(val("fTRefN"),10)||0,since=parseInt(val("fTRefSince"),10)||YNOW()-10,min=num(val("fTRefMin"))||0,typ=document.getElementById("fTRefType").value,tag=document.getElementById("fTTeam").value,eng=document.getElementById("fTEng").checked;
-    const reqs=[];if(n>0)reqs.push({k:"refs",n,since,minCost:min,pub:document.getElementById("fTRefPub").checked,types:typ?[typ]:null});if(tag)reqs.push({k:"team",tag});reqs.push({k:"disc",need:eng?["291","292"]:["291"]});
-    const docs=[];if(n>0)docs.push({id:"d1",auto:"refs"});if(tag)docs.push({id:"d2",auto:"team"});docs.push({id:"d3",auto:"self"});
-    const t={id:newId("t"),title:{de:val("fTTitle"),en:val("fTTitle")},client:val("fTClient"),proc:document.getElementById("fTProc").value,phases:"31 bis 53",cost:num(val("fTCost"))||0,qDue:val("fTQDue")||null,due:val("fTDue"),status:"neu",reqs,docs,done:{},own:true,src:val("fTUrl")?{url:val("fTUrl")}:null,zk:[]};if(t.proc==="sel")t.pq={max:parseInt(val("fTMax"),10)||null};t.sig=val("fTSig")||null;
+    const u=val("fTUrl"),vu=val("fTVia");if(u&&!/^https?:\/\//i.test(u))return fail(L("Link muss mit https:// beginnen.","Link must start with https://."),"fTUrl");if(vu&&!/^https?:\/\//i.test(vu))return fail(L("Link muss mit https:// beginnen.","Link must start with https://."),"fTVia");
+    const ni=id=>Math.max(0,parseInt(val(id),10)||0),n=ni("fTRefN"),since=parseInt(val("fTRefSince"),10)||YNOW()-10,min=num(val("fTRefMin"))||0,typ=document.getElementById("fTRefType").value,tag=document.getElementById("fTTeam").value,pub=document.getElementById("fTRefPub").checked;
+    const ck=id=>!!(document.getElementById(id)||{}).checked,disc=val("fTDisc").split(",").filter(Boolean),gp=ck("fTGp");
+    const reqs=[];[["arch",n],["gp",ni("fTRefGp")],["bm",ni("fTRefBm")]].forEach(([area,k])=>{if(k>0)reqs.push(Object.assign({k:"refs",n:k,since,minCost:min,pub,types:typ?[typ]:null},area==="arch"?{}:{area}));});
+    const np=ni("fTRefP");if(np>0)disc.forEach(d=>reqs.push({k:"refs",area:d,n:np,since}));
+    if(tag)reqs.push({k:"team",tag});reqs.push({k:"disc",need:["291"].concat(disc)});
+    const docs=[];if(reqs.some(r=>r.k==="refs"))docs.push({id:"d1",auto:"refs"});if(tag||gp)docs.push({id:"d2",auto:"team"});docs.push({id:"d3",auto:"self"});
+    const plat=val("fTPlat")||"simap",due=val("fTDue");
+    const t={id:newId("t"),title:{de:val("fTTitle"),en:val("fTTitle")},client:val("fTClient"),proc:document.getElementById("fTProc").value,phases:"31 bis 53",cost:num(val("fTCost"))||0,qDue:val("fTQDue")||null,due,dueT:val("fTDueT")||null,status:"neu",reqs,docs,done:{},own:true,src:u?{url:u}:null,via:{plat,url:vu||null,name:plat==="andere"?val("fTViaN"):null},gp,partners:{},zk:[]};
+    if(ck("fTPaper")||val("fTPaperD"))t.paper={due:val("fTPaperD")||addDays(due,1),how:val("fTPaperH")||null};
+    if(val("fTVisD"))t.visit={d:val("fTVisD"),t:val("fTVisT")||null,where:val("fTVisW")||null,must:ck("fTVisM")};
+    if(t.proc==="sel")t.pq={max:parseInt(val("fTMax"),10)||null};t.sig=val("fTSig")||null;
     D.tenders.push(t);S.ttab="verfahren";S.from=null;backTo();go("ausschreibungen");S.tid=t.id;render();return toast(L("Ausschreibung erfasst","Tender added"));}
   if(F.f==="ref"){const O=D.office,name=val("fRName");if(!name)return fail(L("Projekt fehlt.","Project missing."),"fRName");
     const cost=val("fRCost")?num(val("fRCost")):null;if(val("fRCost")&&(cost===null||cost<0))return fail(L("Bausumme als Zahl in Mio. CHF eingeben, z. B. 4.2","Enter the cost in CHF m, e.g. 4.2"),"fRCost");
     const run=document.getElementById("fRRun").checked,year=parseInt(val("fRYear"),10);if(!run&&!(year>1950&&year<=YNOW()+1))return fail(L("Abschlussjahr eingeben oder «läuft noch» wählen.","Enter the year or tick «still running»."),"fRYear");
-    const rec={de:name,en:name,client:val("fRClient"),pub:document.getElementById("fRPub").checked,type:document.getElementById("fRType").value||null,cost:cost||0,year:run?YNOW():year,running:run,phases:val("fRPhases")};
+    const st=parseInt(val("fRStart"),10)||null;if(st&&!(st>1950&&st<=(run?YNOW():year)))return fail(L("Baubeginn als Jahr eingeben, vor dem Abschluss.","Enter the start as a year before completion."),"fRStart");
+    const cm=val("fRCM").trim();if(cm&&!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(cm))return fail(L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid."),"fRCM");
+    const contact={n:val("fRCN").trim(),fn:val("fRCF").trim(),tel:val("fRCT").trim(),mail:cm};
+    const rec={de:name,en:name,client:val("fRClient"),pub:document.getElementById("fRPub").checked,type:document.getElementById("fRType").value||null,cost:cost||0,year:run?YNOW():year,running:run,phases:val("fRPhases"),
+      areas:val("fRAreas").split(",").filter(Boolean),by:val("fRBy")||null,start:st,stand:val("fRStand").trim()||null,contact:Object.values(contact).some(Boolean)?contact:null};
     let r=O.refs.find(x=>x.id===F.id);if(r)Object.assign(r,rec);else{r=Object.assign({id:newId("r")},rec);O.refs.unshift(r);const pr=F.w&&PJ(F.w);if(pr)pr.refId=r.id;}
     S.pfilter="refs";backTo();render();return toast(L("Referenz gespeichert","Reference saved"));}
   if(F.f==="signers"){D.firm.signers=[0,1].map(n=>({m:val("fSg"+n+"m"),role:val("fSg"+n+"r")}));backTo();render();return toast(L("Gespeichert","Saved"));}
@@ -239,6 +286,7 @@ function formDelete(){
   snap();const F=S.form;
   if(F.f==="ref"){D.office.refs=D.office.refs.filter(r=>r.id!==F.id);D.projects.forEach(p=>{if(p.refId===F.id)delete p.refId;});}
   if(F.f==="person"){D.office.team=D.office.team.filter(m=>m.id!==F.id);S.mid=null;}
+  if(F.f==="partner"){D.office.partners=(D.office.partners||[]).filter(p=>p.id!==F.id);(D.tenders||[]).forEach(t=>{Object.keys(t.partners||{}).forEach(d=>{if(t.partners[d]===F.id)delete t.partners[d];});});}
   if(F.f==="career"){const m=D.office.team.find(x=>x.id===F.id);if(m)m.career.splice(+F.w,1);}
   if(F.f==="contractor"){D.contractors=D.contractors.filter(k=>k.id!==F.id);S.kid=null;}
   if(F.f==="contract"){const w=W(F.w);D.contracts=D.contracts.filter(x=>x!==w);S.wid=null;}

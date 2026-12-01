@@ -485,10 +485,16 @@ function viewProfil(){
     <section id="refs" class="tsec" data-fd="${O.refs.length?1:0}"><div class="sh"><h2>${L("Referenzen","References")}</h2><span class="cnt">${O.refs.length}</span>${O.refs.length?tSum(G.pub.length+" "+L("öffentlich","public")+(sugg.length?" · "+sugg.length+" "+L("Vorschläge","suggestions"):"")):tSum(L("noch keine","none yet"),"crit")}<span class="right">${ib("plus",L("Referenz erfassen","Add reference"),'data-act="form" data-f="ref"')}</span></div>
       <div class="stats">${["refs","pub","sugg"].map(tile).join("")}</div>
       <div class="rows">${rows||`<div class="empty"><span>${L("Noch keine Referenzen. Mit + erfassen Sie eine, oder übernehmen Sie ein abgeschlossenes Projekt.","No references yet. Use + to add one, or take over a completed project.")}</span></div>`}</div></section>
+    ${partnerSection()}
     ${docsFold(docsBlock("firm","firm",L("Unterlagen des Büros","Firm documents"),L("Handelsregister, Versicherung, AHV, Betreibungsregister: einmal ablegen, für jede Bewerbung bereit. Mit Gültigkeit warnt arkitecton vor Ablauf.","Register extract, insurance, social security: store once, ready for every bid.")),docsFor("firm","firm"))}
     <section><div class="sh"><h2>${L("Einstellungen","Settings")}</h2></div><div class="rows">${row({act:"nav",v:"einstellungen",c:"n",title:L("Darstellung, Standardwerte, Daten","Appearance, defaults, data"),meta:"",amt:"",label:""})}</div></section>
   </div>`;
 }
+/* partner offices for tenders: engineers and specialists the office works with, with size, people and their references */
+function partnerSection(){const ps=(D.office.partners||[]);
+  const rows=ps.map(p=>{const nr=(D.office.refs||[]).filter(r=>r.by===p.id).length;return row({act:"form",id:p.id,c:"n",title:esc(p.name),meta:[(p.disc||[]).map(d=>"BKP "+d).join(", "),esc(p.city||""),p.staff?p.staff+" "+L("Angestellte","employees"):""].filter(Boolean).join(" · "),amt:"",label:nr+" "+(nr===1?L("Referenz","reference"):L("Referenzen","references")),lc:"n"}).replace('data-act="form"','data-act="form" data-f="partner"');}).join("");
+  return `<section class="tsec" data-fd="${ps.length?1:0}"><div class="sh"><h2>${L("Partnerbüros","Partner offices")}</h2><span class="cnt">${ps.length}</span>${tSum(ps.length?[...new Set(ps.flatMap(p=>p.disc||[]))].sort().map(d=>"BKP "+d).join(", "):L("noch keine","none yet"))}<span class="right">${ib("plus",L("Partnerbüro erfassen","Add partner office"),'data-act="form" data-f="partner"')}</span></div>
+    <div class="rows">${rows||`<div class="empty"><span>${L("Ingenieure und Fachplaner, mit denen Ihr Büro sich bewirbt. Sie stehen dann bei jeder Ausschreibung zur Auswahl und im Teilnahmeformular.","Engineers and specialists your office bids with.")}</span></div>`}</div></section>`;}
 function viewTenders(){
   if(S.tid&&T(S.tid)) return viewTender(T(S.tid));
   const O=D.office;
@@ -557,9 +563,13 @@ const tInfo=(label,body)=>`<details class="inf"><summary>${label}</summary><div 
 function tenderSource(t,c){
   const src=t.src||{},dos=docsFor("tender",t.id).filter(d=>d.dossier),k=!c&&sigCheck(t);
   const link=src.url?`<a class="srclink" href="${esc(src.url)}" target="_blank" rel="noopener">${L("Publikation auf simap.ch","Publication on simap.ch")}${src.id?` · ${L("Projekt-ID ","Project ID ")}${esc(src.id)}`:""} ↗</a>`:`<span class="muted">${L("Noch kein Link zur Publikation","No link to the publication yet")}</span>`;
-  const sum=[src.url?"simap":"",dos.length?L("Dossier","Dossier"):"",t.sig?(t.sig==="qes"?"QES":L(...SIGREQ[t.sig]).split(",")[0]):""].filter(Boolean).join(" · ");
-  const head=`<div class="sh"><h2>${L("Ausschreibung","Tender")}</h2>${tSum(k&&k.c!=="ok"?L("Unterschrift fehlt","Signature missing"):sum||L("unvollständig","incomplete"),k&&k.c!=="ok"?k.c:(!src.url&&!dos.length?"warn":""))}<span class="right">${c?"":ib("edit",L("Link und Unterschrift bearbeiten","Edit link and signature"),`data-act="form" data-f="tsrc" data-id="${t.id}"`)}<label class="ib" data-tip="${L("Ausschreibungsunterlagen (Dossier) als PDF ablegen","Add the tender dossier as PDF")}" aria-label="${L("Dossier ablegen","Add dossier")}">${ico("plus")}<input type="file" multiple accept=".pdf,.doc,.docx,.zip" data-imp="doc" data-id="tdos|${t.id}"></label></span></div>`;
-  const body=`<div class="tsrow">${link}</div>${sigBlock(t,c)}
+  const vi=t.via||{},pl=platOf(t),viaLink=vi.url?`<a class="srclink" href="${esc(vi.url)}" target="_blank" rel="noopener">${L("Eingabe auf ","Submission on ")+esc(platName(t))} ↗</a>`:"";
+  const facts=[[L("Eingabe","Submission"),esc(platName(t))+" · "+fdate(t.due)+(t.dueT?", "+esc(t.dueT)+L(" Uhr",""):"")],t.paper?[L("Auf Papier","On paper"),L("bis ","by ")+fdate(t.paper.due)+(t.paper.how?" · "+esc(t.paper.how):"")+(t.paper.done?" · "+L("versendet","sent"):"")]:null,
+    t.visit?[L("Begehung","Site visit"),fdate(t.visit.d)+(t.visit.t?", "+esc(t.visit.t):"")+(t.visit.where?" · "+esc(t.visit.where):"")+(t.visit.must?" · "+L("obligatorisch","mandatory"):"")]:null].filter(Boolean);
+  const factRows=`<dl class="kv tfacts">${facts.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;
+  const sum=[pl==="simap"?(src.url?"simap":""):platName(t),dos.length?L("Dossier","Dossier"):"",t.sig?(t.sig==="qes"?"QES":L(...SIGREQ[t.sig]).split(",")[0]):""].filter(Boolean).join(" · ");
+  const head=`<div class="sh"><h2>${L("Ausschreibung","Tender")}</h2>${tSum(k&&k.c!=="ok"?L("Unterschrift fehlt","Signature missing"):sum||L("unvollständig","incomplete"),k&&k.c!=="ok"?k.c:(!src.url&&!dos.length?"warn":""))}<span class="right">${c?"":ib("edit",L("Publikation und Eingabe bearbeiten","Edit publication and submission"),`data-act="form" data-f="tsrc" data-id="${t.id}"`)}<label class="ib" data-tip="${L("Ausschreibungsunterlagen (Dossier) als PDF ablegen","Add the tender dossier as PDF")}" aria-label="${L("Dossier ablegen","Add dossier")}">${ico("plus")}<input type="file" multiple accept=".pdf,.doc,.docx,.zip" data-imp="doc" data-id="tdos|${t.id}"></label></span></div>`;
+  const body=`<div class="tsrow">${link}</div>${viaLink?`<div class="tsrow">${viaLink}</div>`:""}${factRows}${sigBlock(t,c)}
     ${dos.length?`<div class="dlist">${dos.map(d=>`<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${L("Dossier","Dossier")} · ${fsize(d.size||0)} · ${fdate(d.date)}</span></button>${docMore(d)}</div>`).join("")}</div>`
       :`<div class="empty">${L("Ausschreibungsunterlagen von simap.ch herunterladen und mit ＋ ablegen.","Download the dossier from simap.ch and add it with ＋.")}</div>`}`;
   return tSec("src",true,"tsrc docs",head,body);
@@ -589,7 +599,10 @@ function phaseBar(t){if(!isSel(t))return "";const ph=phaseOf(t),pq=t.pq||{},st=t
 /* the open points of a tender in preparation, used on the tender and on the tender list; k names the section that holds the point */
 function tenderPoints(t,open,fit){const out=[],add=(c,title,meta,label,k,act,ex)=>out.push({c,title,meta,label,k,act,ex}),phs=phaseOf(t);
   if(fit==="no")add("crit",L("Eignung nicht erfüllt","Not eligible"),L("Teilnahme nur mit Partner oder gar nicht","only with a partner or not at all"),"","elig");
-  else if(fit==="partner")add("warn",L("Eignung nur mit Partner","Eligible only with partner"),"","","elig");
+  else if(fit==="partner"&&fitOf(t).ev.some(e=>e.s==="warn"))add("warn",L("Eignung nur mit Partner","Eligible only with partner"),fitOf(t).ev.some(e=>e.k==="disc"&&e.s==="warn")?L("Partnerbüro wählen","choose a partner office"):"","","elig");
+  /* paper copy after the online submission, and the site visit */
+  if(t.paper&&t.paper.due&&!t.paper.done){const pd=daysTo(t.paper.due);if(pd>=0&&pd<=14)add(pd<=2?"warn":"n",L("Auf Papier einreichen","Submit on paper"),esc(t.paper.how||L("zusätzlich zur Eingabe online","in addition to the online submission")),L("bis ","by ")+fdate(t.paper.due),null,"t-paper",`data-id="${t.id}"`);}
+  if(t.visit&&t.visit.d&&!t.visit.done){const vd=daysTo(t.visit.d);if(vd>=0&&vd<=30)add(t.visit.must&&vd<=7?"warn":"n",L("Begehung","Site visit")+(t.visit.must?L(", obligatorisch",", mandatory"):""),esc([t.visit.t,t.visit.where].filter(Boolean).join(" · ")),fdate(t.visit.d),null,"t-visit",`data-id="${t.id}"`);}
   if(t.status==="neu")add("n",L("Teilnahme entscheiden","Decide on participation"),L("Eignung, Team und Kriterien prüfen","check eligibility, team and criteria"),"","elig");
   if(open.length)add("warn",open.length===1?L("1 Unterlage offen","1 document open"):open.length+" "+L("Unterlagen offen","documents open"),open.map(d=>esc(d.t)).join(" · "),"","docs");
   const cr=crewOf(t),free=cr.filter(x=>!x.m).length,hot=cr.map(crewMember).filter((m,i,a)=>m&&a.indexOf(m)===i).filter(m=>{const l=crewLoad(t,m.id);return l.oth.length&&l.tot>100;});
@@ -623,19 +636,22 @@ function tenderNext(t,docs,open,fit){
   else return "";
   /* after the submission the open points are the steps below; they also appear as tasks on the start page */
   if(waitT(t)||decidedT(t))tenderTasks().filter(x=>x.t===t).forEach(x=>item(x.c,esc(x.title),"",x.label,"t-go",go("after")));
-  return `<section class="tnext"><div class="sh"><span class="kick">${decidedT(t)||t.status==="verzichtet"?L("Stand","Status"):L("Nächster Schritt","Next step")}</span></div><div class="tnh"><h2>${title}</h2>${when?`<span class="when${!c&&dd>=0&&dd<=7?(dd<=2?" l-crit":" l-warn"):""}">${when}</span>`:""}</div>${it.length?`<div class="rows">${it.join("")}</div>`:""}<div class="bar-actions">${acts}</div></section>`;
+  /* at most 3 points, the rest behind «Alle anzeigen» (as on every page) */
+  const nk="t:"+t.id,all=S.nextAll&&S.nextAll[nk],shown=all?it:it.slice(0,3),more=it.length>3?`<button type="button" class="ghost nmore" data-act="next-all" data-k="${nk}">${all?L("Weniger anzeigen","Show less"):L("Alle anzeigen","Show all")+" ("+it.length+")"}</button>`:"";
+  return `<section class="tnext"><div class="sh"><span class="kick">${decidedT(t)||t.status==="verzichtet"?L("Stand","Status"):L("Nächster Schritt","Next step")}</span></div><div class="tnh"><h2>${title}</h2>${when?`<span class="when${!c&&dd>=0&&dd<=7?(dd<=2?" l-crit":" l-warn"):""}">${when}</span>`:""}</div>${shown.length?`<div class="rows">${shown.join("")}</div>`:""}<div class="bar-actions">${more}${acts}</div></section>`;
 }
 function viewTender(t){
   const {ev,fit}=fitOf(t), docs=docsOf(t), dd=daysTo(t.due), c=closedT(t), open=docs.filter(d=>!d.done), phs=phaseOf(t);
   const ICON={ok:"✓",warn:"!",crit:"✕"};
   const docLi=d=>{if(d.linked)return `<li><span class="ic ${d.lc==="crit"?"crit":d.lc==="warn"?"warn":"ok"}" aria-hidden="true">${d.lc==="crit"?"✕":d.lc==="warn"?"!":"✓"}</span><span>${esc(d.t)}<span class="res">${esc(d.sub)}</span>${c?"":`<button type="button" class="ghost link" data-act="t-unlink" data-id="${t.id}" data-d="${d.id}">${L("Andere wählen","Choose another")}</button>`}</span><button type="button" class="ghost tfile" data-act="doc-open" data-id="${d.linked.id}">${L("Öffnen","Open")}</button></li>`;
     const pick=!c&&!d.auto&&!d.done&&docsFor("firm","firm").length&&(d.sugg||!/honorar|angebot|offerte|analyse|vorgehen|a3|preis|formular/i.test(d.t))?(d.sugg?`<button type="button" class="ghost link" data-act="t-link" data-id="${t.id}" data-d="${d.id}" data-f="${d.sugg.id}">${L("Übernehmen: ","Use: ")+esc(d.sugg.name)}</button>`:`<button type="button" class="ghost link" data-act="form" data-f="tlink" data-id="${t.id}" data-w="${d.id}">${L("Aus Büro-Unterlagen wählen","Choose from firm documents")}</button>`):"";
-    return `<li>${d.auto?`<span class="ic ${d.done?"ok":"crit"}" aria-hidden="true">${d.done?"✓":"✕"}</span>`:`<input type="checkbox" id="doc-${d.id}" data-act="t-doc" data-t="${t.id}" data-d="${d.id}"${d.done?" checked":""}${c?" disabled":""}>`}<span><label${d.auto?"":` for="doc-${d.id}"`}>${esc(d.t)}</label>${d.sub?`<span class="res one">${esc(d.sub)}</span>`:""}${pick}</span>${d.file?`<button type="button" class="ghost tfile" data-act="doc-open" data-id="${d.file.id}">${L("Öffnen","Open")}</button>`:""}</li>`;};
+    const fill=d.form&&!c&&formDocOf(t)?`<button type="button" class="ghost link" data-act="t-fill" data-id="${t.id}">${d.done?L("Neu ausfüllen","Fill in again"):L("Jetzt ausfüllen","Fill in now")}</button>`:"";
+    return `<li>${d.auto?`<span class="ic ${d.done?"ok":"crit"}" aria-hidden="true">${d.done?"✓":"✕"}</span>`:`<input type="checkbox" id="doc-${d.id}" data-act="t-doc" data-t="${t.id}" data-d="${d.id}"${d.done?" checked":""}${c?" disabled":""}>`}<span><label${d.auto?"":` for="doc-${d.id}"`}>${esc(d.t)}</label>${d.sub?`<span class="res one">${esc(d.sub)}</span>`:""}${pick}${fill}</span>${d.file?`<button type="button" class="ghost tfile" data-act="doc-open" data-id="${d.file.id}">${L("Öffnen","Open")}</button>`:""}</li>`;};
   /* open documents first: they are what is left to do */
   const dsort=docs.filter(d=>!d.done).concat(docs.filter(d=>d.done));
   const okN=ev.filter(e=>e.s==="ok").length;
   const elig=tSec("elig",!!c||fit==="ok","",`<div class="sh"><h2>${L("Eignung","Eligibility")}</h2><span class="cnt">${okN}/${ev.length}</span>${tSum(tx(FIT[fit]),FIT[fit].c)}</div>`,
-    `<ul class="checks">${ev.map((e,ix)=>`<li${t.reqs[ix]&&t.reqs[ix].src?' class="hasinf"':""}><span class="ic ${e.s}" aria-hidden="true">${ICON[e.s]}</span><span>${esc(e.t)}<span class="res">${esc(e.res)}</span></span>${t.reqs[ix]&&t.reqs[ix].src?tInfo(L("Quelle","Source"),esc(t.reqs[ix].src)):""}</li>`).join("")}</ul>`);
+    `<ul class="checks">${ev.map((e,ix)=>`<li${t.reqs[ix]&&t.reqs[ix].src?' class="hasinf"':""}><span class="ic ${e.s}" aria-hidden="true">${ICON[e.s]}</span><span>${esc(e.t)}<span class="res">${esc(e.res)}</span></span>${t.reqs[ix]&&t.reqs[ix].src?tInfo(L("Quelle","Source"),esc(t.reqs[ix].src)):""}</li>`).join("")}</ul>${refNoteRows(t,c)}`);
   const dlist=tSec("docs",!!c||!open.length,"",`<div class="sh"><h2>${L("Unterlagen","Documents")}</h2><span class="cnt">${docs.length-open.length}/${docs.length}</span>${tSum(open.length?open.length+" "+L("offen","open"):L("vollständig","complete"),open.length?"warn":"ok")}</div>`,
     `<ul class="checks tdocs">${dsort.map(docLi).join("")}</ul>`);
   const files=docsFor("tender",t.id).filter(d=>!d.dossier&&!d.submitted&&!d.prot);
@@ -647,7 +663,7 @@ function viewTender(t){
     ${ph(esc(t.client)+(t.own?"":" · "+L("Beispiel","Example")),esc(tx(t.title)),tx(PROC[t.proc]||PROC.offen)+" · SIA "+esc(t.phases||""),excelBtn("t:"+t.id))}
     ${phaseBar(t)}
     <div class="stats${resultTile(t)?" s4":""}">
-      <div class="stat"><span class="sl">${phs===1?L("Teilnahmeantrag","Request to participate"):L("Eingabe","Submission")}</span><span class="sv${!c&&dd<=7?(dd<=2?" crit":" warn"):""}">${c?(t.status==="verzichtet"?tx(TST[t.status]):L("Eingereicht","Submitted")):dd<0?L("vorbei","closed"):dd===0?L("heute","today"):L("in "+dd+" "+dayWord(dd),"in "+dd+" "+(dd===1?"day":"days"))}</span><span class="ss">${fdate(c&&t.sub?t.sub:t.due)}</span></div>
+      <div class="stat"><span class="sl">${phs===1?L("Teilnahmeantrag","Request to participate"):L("Eingabe","Submission")}</span><span class="sv${!c&&dd<=7?(dd<=2?" crit":" warn"):""}">${c?(t.status==="verzichtet"?tx(TST[t.status]):L("Eingereicht","Submitted")):dd<0?L("vorbei","closed"):dd===0?L("heute","today"):L("in "+dd+" "+dayWord(dd),"in "+dd+" "+(dd===1?"day":"days"))}</span><span class="ss">${fdate(c&&t.sub?t.sub:t.due)}${!c&&t.dueT?", "+esc(t.dueT):""}</span></div>
       ${resultTile(t)}
       <div class="stat"><span class="sl">${L("Eignung","Eligibility")}</span><span class="sv ${FIT[fit].c}">${tx(FIT[fit])}</span><span class="ss">${okN} ${L("von","of")} ${ev.length}</span></div>
       <div class="stat"><span class="sl">${L("Baukosten","Construction cost")}</span><span class="sv">${mio(t.cost)}</span><span class="ss">BKP 291</span></div>
@@ -656,6 +672,7 @@ function viewTender(t){
     ${tenderAfter(t)}
     ${dlist}
     ${elig}
+    ${partnerBlock(t,c)}
     ${crewBlock(t,c)}
     ${crit}
     ${tenderSource(t,c)}

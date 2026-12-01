@@ -1643,3 +1643,9 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .seg button{min-height:40px;box-sizing:border-box;display:inline-flex;align-items:center}
   .rail .firm{min-height:40px}
 }
+/* tender: references per field, facts of the submission, references used for this bid (01.12.2026) */
+.refn{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:6px}
+.refn .fc{display:flex;flex-direction:column;gap:4px}.refn .fc span{font-size:.8125rem;color:var(--muted)}
+.subh2{font-size:.8125rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 4px}
+.tfacts{margin:10px 0 4px}
+.f[hidden],.pkx[hidden]{display:none!important}

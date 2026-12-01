@@ -35,8 +35,9 @@ function sigBlock(t,c){
   return head+`<div class="notice"><span class="ic ${k.c}" aria-hidden="true">!</span><span>${k.c==="crit"?L("Niemand im Büro hat eine QES.","Nobody in the office has a QES."):L("Es braucht eine zweite Person mit QES.","A second person with a QES is needed.")} <button type="button" class="ghost link" data-act="nav" data-v="profil">${L("Im Büroprofil ankreuzen","Tick in the office profile")}</button> · <a class="srclink" href="${SECO_CSP}" target="_blank" rel="noopener">${L("Anbieter","Providers")} ↗</a></span></div>`;}
 
 /* the team for one tender: roles with an assigned person and workload; the eligibility check and the key-people document read it */
-const CREWR={pl:["Projektleitung","Project lead"],stv:["Stellvertretung Projektleitung","Deputy project lead"],bl:["Bauleitung","Site management"]};
-const crewOf=t=>t.crew||[{role:"pl",m:null},{role:"stv",m:null},{role:"bl",m:null}];
+const CREWR={gl:["Gesamtleitung Generalplanung","General planning lead"],pl:["Projektleitung","Project lead"],stv:["Stellvertretung Projektleitung","Deputy project lead"],bl:["Bauleitung","Site management"]};
+/* a general planning tender asks for an overall lead as well */
+const crewOf=t=>t.crew||(t.gp?[{role:"gl",m:null}]:[]).concat([{role:"pl",m:null},{role:"stv",m:null},{role:"bl",m:null}]);
 const crewRole=c=>CREWR[c.role]?L(...CREWR[c.role]):(c.t||L("Rolle","Role"));
 const crewMember=c=>c.m?(((D.office||{}).team)||[]).find(x=>x.id===c.m)||null:null;
 const crewName=c=>{const m=crewMember(c);return m?m.name+(c.pct?" ("+c.pct+" %)":""):L("offen","open");};
@@ -73,6 +74,9 @@ function tenderTasks(){
       if(dd>=0&&dd<=7)add(t,dd<=2?"crit":"warn",bidName(t)+L(" einreichen"," to submit"),dd===0?L("heute","today"):L("in "+dd+" "+dayWord(dd),"in "+dd+" "+(dd===1?"day":"days")));
       if(t.status==="arbeit"&&qd>=0&&qd<=3)add(t,"warn",L("Fragen stellen","Ask questions"),L("bis ","until ")+fdate(t.qDue));
       const k=sigCheck(t);if(k&&k.c!=="ok"&&dd>=0)gaps.push([t,k]);}
+    /* the paper copy follows the online submission (e.g. by A-Post the next day); the site visit is a fixed date */
+    if(t.paper&&t.paper.due&&!t.paper.done&&!decidedT(t)&&t.status!=="verzichtet"){const pd=daysTo(t.paper.due);if(pd>=0&&pd<=7)add(t,pd<=1?"crit":"warn",L("Auf Papier einreichen","Submit on paper"),pd===0?L("heute","today"):L("bis ","by ")+fdate(t.paper.due));}
+    if(t.visit&&t.visit.d&&!t.visit.done&&!decidedT(t)&&t.status!=="verzichtet"){const vd=daysTo(t.visit.d);if(vd>=0&&vd<=7)add(t,t.visit.must?"warn":"n",L("Begehung","Site visit")+(t.visit.must?L(", obligatorisch",", mandatory"):""),fdate(t.visit.d)+(t.visit.t?", "+t.visit.t:""));}
     if(waitT(t)&&!tFiles(t,"submitted").length)add(t,"warn",L("Eingereichte Dateien ablegen","File the submitted documents"),L("simap löscht sie","simap deletes them"));
     if(t.status==="eingereicht"&&!tFiles(t,"prot").length&&!t.protAsked)add(t,"n",L("Offertöffnungsprotokoll verlangen","Request the opening minutes"),L("Preise der anderen","prices of the others"));
     const r=t.res||{},ae=appealEnd(t.status==="nichtausg"?(t.pq||{}).at:r.at);
@@ -139,6 +143,7 @@ function resultTile(t){
 }
 /* forms: record the submission (with the checklist), the decision, and pick a firm document */
 function bidFormDef(F){
+  {const x=teamFormDef(F);if(x)return x;}
   const t=D.tenders.find(x=>x.id===F.id);if(!t)return null;
   const opt=(o,cur)=>Object.keys(o).map(k=>`<option value="${k}"${cur===k?" selected":""}>${esc(L(...o[k]))}</option>`).join("");
   if(F.f==="tsub"){const nm=bidName(t),now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),p1=phaseOf(t)===1;
@@ -179,6 +184,7 @@ function bidFormDef(F){
   return null;
 }
 function bidSubmit(F,fail){
+  if(teamSubmit(F,fail))return true;
   const t=D.tenders.find(x=>x.id===F.id);if(!t||!["tsub","tres","tlink","crew"].includes(F.f))return false;
   const ck=id=>!!(document.getElementById(id)||{}).checked,n=id=>num(val(id));
   if(F.f==="tsub"){if(!ck("fC1")||!ck("fC2")){fail(L("Bitte beide Punkte prüfen und abhaken.","Please check and tick both points."));return true;}
@@ -243,3 +249,184 @@ async function seedBids(){
     DOCS().push({id,scope:"firm",ref:"firm",name:"Betreibungsregisterauszug.pdf",type:"application/pdf",size:b.size,date:ad(-80),until:ad(10)});}
   saveData();
 }
+
+/* ---------- partner offices, references per field, the form of the contracting authority ---------- */
+/* the disciplines of a tender that the own office does not cover: each needs a partner office */
+const partnerNeeds=t=>{const r=(t.reqs||[]).find(x=>x.k==="disc");return r?r.need.filter(d=>!(D.office.disc||[]).includes(d)):[];};
+const partnersFor=d=>((D.office||{}).partners||[]).filter(p=>(p.disc||[]).includes(d));
+const partnerAdr=p=>[p.street,[p.zip,p.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+const PROLE={pl:["Projektleitung","Project lead"],fbl:["Fachbauleitung","Specialist site management"]};
+function teamFormDef(F){
+  if(F.f==="partner"){const p=((D.office||{}).partners||[]).find(x=>x.id===F.id)||{},w=String(F.w||""),pre=p.disc||(w.split("|")[1]?[w.split("|")[1]]:[]);
+    const ppl=r=>((p.people||[]).find(x=>x.role===r)||{}).n||"";
+    return {title:F.id?L("Partnerbüro bearbeiten","Edit partner office"):L("Neues Partnerbüro","New partner office"),body:
+      fld("fPName",L("Name des Büros","Office name"),p.name||"",{wide:true,req:true,ph:L("z. B. Brunner Bauingenieure AG","e.g. Brunner Engineers Ltd")})
+      +`<div class="f wide">${pkLab(L("Fachbereich","Discipline"))}${pks("fPDisc",Object.keys(DISC).filter(d=>d!=="291").map(d=>[d,"BKP "+d,tx(DISC[d])]),pre,{multi:true})}</div>`
+      +fld("fPStreet",L("Strasse","Street"),p.street||"",{wide:true})+fld("fPZip",L("PLZ","Postcode"),p.zip||"",{mode:"numeric"})+fld("fPCity",L("Ort","Town"),p.city||"")
+      +fld("fPStaff",L("Anzahl Angestellte","Number of employees"),p.staff||"",{mode:"numeric",hint:L("Steht im Teilnahmeformular bei der Bürogrösse.","Goes into the participation form.")})
+      +fld("fPPl",L("Projektleitung","Project lead"),ppl("pl"),{ph:L("Vor- und Nachname","First and last name")})+fld("fPFbl",L("Fachbauleitung","Specialist site management"),ppl("fbl"),{ph:L("Vor- und Nachname","First and last name")})
+      +more(L("Weitere Angaben: E-Mail, Telefon","More: email, phone"),fld("fPMail",L("E-Mail","Email"),p.email||"",{type:"email",wide:true})+fld("fPTel",L("Telefon","Phone"),p.phone||"",{wide:true})),del:!!F.id};}
+  if(F.f==="tpart"){const t=T(F.id);if(!t)return null;const need=partnerNeeds(t),cur=t.partners||{};
+    return {title:L("Partnerbüros für diese Bewerbung","Partner offices for this bid"),body:need.map(d=>{const ps=partnersFor(d);
+      return `<div class="f wide"><label for="fTP${d}">${esc(discName(d))}</label><select id="fTP${d}"><option value="">${L("noch offen","not yet")}</option>${ps.map(p=>`<option value="${p.id}"${cur[d]===p.id?" selected":""}>${esc(p.name)}${p.city?" · "+esc(p.city):""}</option>`).join("")}</select>${ps.length?"":`<span class="hint">${L("Noch kein Partnerbüro für diesen Fachbereich.","No partner office for this discipline yet.")}</span>`}<button type="button" class="ghost link" data-act="form" data-f="partner" data-w="${t.id}|${d}">${L("＋ Partnerbüro erfassen","＋ Add partner office")}</button></div>`;}).join("")
+      ||`<p class="hint wide">${L("Ihr Büro deckt alle verlangten Fachbereiche selbst ab.","Your office covers all required disciplines.")}</p>`};}
+  if(F.f==="trefnote"){const t=T(F.id),r=(D.office.refs||[]).find(x=>x.id===F.w);if(!t||!r)return null;
+    return {title:L("Bezug zur Aufgabe","Relation to the task"),body:fctx(esc(tx(r)))+`<div class="f wide"><label for="fRN">${L("Weshalb ist das Referenzprojekt vergleichbar?","Why is the reference comparable?")}</label><textarea id="fRN" rows="5" maxlength="600" placeholder="${L("z. B. Instandsetzung einer Schulanlage im Betrieb, in Etappen, mit Provisorien","e.g. refurbishment of a school in operation, in stages")}">${esc((t.refNotes||{})[r.id]||"")}</textarea><span class="hint">${L("Kurz, höchstens 5 Zeilen. Steht so im Teilnahmeformular.","Short, at most 5 lines. Goes into the participation form.")}</span></div>`};}
+  return null;}
+function teamSubmit(F,fail){
+  if(F.f==="partner"){const name=val("fPName").trim();if(!name){fail(L("Name fehlt.","Name missing."),"fPName");return true;}
+    const O=D.office;O.partners=O.partners||[];const disc=val("fPDisc").split(",").filter(Boolean);if(!disc.length){fail(L("Bitte den Fachbereich antippen.","Please tap the discipline."));return true;}
+    const people=[["pl",val("fPPl").trim()],["fbl",val("fPFbl").trim()]].filter(x=>x[1]).map(([role,n])=>({role,n}));
+    const rec={name,disc,street:val("fPStreet").trim(),zip:val("fPZip").trim(),city:val("fPCity").trim(),staff:parseInt(val("fPStaff"),10)||null,email:val("fPMail").trim(),phone:val("fPTel").trim(),people};
+    let p=O.partners.find(x=>x.id===F.id);if(p)Object.assign(p,rec);else{p=Object.assign({id:newId("pa")},rec);O.partners.push(p);}
+    const [tid,d]=String(F.w||"").split("|"),t=tid&&T(tid);
+    if(t&&d&&disc.includes(d)){t.partners=Object.assign({},t.partners,{[d]:p.id});closeAll();render();toast(L("Partnerbüro gespeichert und gewählt","Partner office saved and chosen"));return true;}
+    backTo();render();toast(L("Partnerbüro gespeichert","Partner office saved"));return true;}
+  if(F.f==="tpart"){const t=T(F.id);if(!t)return false;const tp=Object.assign({},t.partners);partnerNeeds(t).forEach(d=>{const v=val("fTP"+d);if(v)tp[d]=v;else delete tp[d];});
+    t.partners=tp;closeAll();render();toast(L("Partnerbüros gespeichert","Partner offices saved"));return true;}
+  if(F.f==="trefnote"){const t=T(F.id);if(!t)return false;t.refNotes=Object.assign({},t.refNotes,{[F.w]:val("fRN").trim()});if(!t.refNotes[F.w])delete t.refNotes[F.w];closeAll();render();toast(L("Gespeichert","Saved"));return true;}
+  return false;}
+/* the references this bid uses, per field, in the order of the requirements */
+function bidRefs(t){const ev=fitOf(t).ev.filter(e=>e.k==="refs");return ev.map(e=>({area:e.area||"arch",refs:OWN_AREAS.includes(e.area||"arch")||((t.partners||{})[e.area]&&partnerById(t.partners[e.area]))?(e.refs||[]):[]}));}
+/* the section «Partnerbüros»: one row per discipline the own office does not cover */
+function partnerBlock(t,c){const need=partnerNeeds(t);if(!need.length)return "";const tp=t.partners||{},open=need.filter(d=>!tp[d]||!partnerById(tp[d]));
+  const rows=need.map(d=>{const p=tp[d]&&partnerById(tp[d]);const pl=p&&(p.people||[]).map(x=>x.n).filter(Boolean).join(", ");
+    return `<button type="button" class="row" data-act="t-part" data-id="${t.id}">${dot(p?"ok":"warn")}<span class="rt">${esc(discName(d))}</span><span class="rm">${p?esc([p.name,p.staff?p.staff+" "+L("Angestellte","employees"):"",pl].filter(Boolean).join(" · ")):L("Partnerbüro wählen","Choose a partner office")}</span><span class="ra"></span><span class="rl${p?"":" l-warn"}">${p?"":L("offen","open")}</span></button>`;}).join("");
+  const head=`<div class="sh"><h2>${L("Partnerbüros","Partner offices")}</h2><span class="cnt">${need.length-open.length}/${need.length}</span>${tSum(open.length?open.length+" "+L("offen","open"):L("vollständig","complete"),open.length?"warn":"ok")}${c?"":`<span class="right">${ib("edit",L("Partnerbüros wählen","Choose partner offices"),`data-act="t-part" data-id="${t.id}"`)}</span>`}</div>`;
+  return tSec("part",!!c||!open.length,"",head,`<div class="rows">${rows}</div>`);}
+/* «Bezug zur Aufgabe» for each reference used: the form asks for it per reference */
+function refNoteRows(t,c){const seen=new Set(),rows=[];bidRefs(t).forEach(g=>g.refs.forEach(r=>{if(seen.has(r.id))return;seen.add(r.id);const n=(t.refNotes||{})[r.id];
+  rows.push(`<button type="button" class="row" data-act="t-refnote" data-id="${t.id}" data-r="${r.id}"${c?" disabled":""}>${dot(n?"ok":"n")}<span class="rt">${esc(tx(r))}</span><span class="rm">${n?esc(n.slice(0,90))+(n.length>90?"…":""):L("Bezug zur Aufgabe ergänzen","Add the relation to the task")}</span><span class="ra"></span><span class="rl">${esc(tx(AREA[g.area]||{de:""}))}</span></button>`);}));
+  return rows.length?`<div class="subh2">${L("Referenzen für diese Bewerbung","References for this bid")}</div><div class="rows">${rows.join("")}</div>`:"";}
+
+/* the participation form of the contracting authority (Word): arkitecton fills in what it knows and keeps the original untouched */
+const isFormDoc=d=>/\.docx$/i.test(d.name||"")&&/(teilnahme|formular|anmeld|bewerbung|angebotsformular|selbstdeklaration)/i.test(d.name||"");
+function formDocOf(t){const d=docsFor("tender",t.id).find(x=>isFormDoc(x)&&!x.filledFrom);if(!d)return null;const out=t.formOut&&DOCS().find(x=>x.id===t.formOut.doc);
+  return {doc:d,out:out||null,filled:out?fdate(t.formOut.date)+" · "+t.formOut.n+" "+L("Felder","fields"):""};}
+async function libZip(){if(window.JSZip)return window.JSZip;await loadScript("vendor/jszip.min.js");return window.JSZip;}
+async function fillTenderForm(tid){const t=T(tid);if(!t)return;const f=formDocOf(t);if(!f){toast(L("Zuerst das Teilnahmeformular aus dem Dossier ablegen (Word).","First add the participation form from the dossier (Word)."));return;}
+  try{const Z=await libZip(),blob=await FDB.get(f.doc.id);if(!blob)throw new Error("file");const zip=await Z.loadAsync(await blob.arrayBuffer());
+    const xml=await zip.file("word/document.xml").async("string"),r=fillFormXml(xml,t);zip.file("word/document.xml",r.xml);
+    const out=await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+    snap();if(t.formOut&&t.formOut.doc){const old=DOCS().find(x=>x.id===t.formOut.doc);if(old){await FDB.del(old.id).catch(()=>{});DOCS().splice(DOCS().indexOf(old),1);}}
+    const id=newId("f"),name=f.doc.name.replace(/\.docx$/i,"")+" ausgefüllt.docx";await FDB.put(id,out);
+    DOCS().push({id,scope:"tender",ref:t.id,name,type:out.type,size:out.size,date:iso(TODAY),filledFrom:f.doc.id});
+    t.formOut={doc:id,date:iso(TODAY),n:r.n,open:r.open};saveData();render();saveBlob(name,out);
+    toast(L(`${r.n} Felder ausgefüllt. Bitte prüfen, die Ja/Nein-Fragen beantworten und unterschreiben.`,`${r.n} fields filled in. Please check, answer the yes/no questions and sign.`),0,false,true);
+  }catch(e){console.warn("fill",e);toast(L("Das Formular konnte nicht gelesen werden. Ist es eine Word-Datei (.docx)?","The form could not be read. Is it a Word file (.docx)?"));}}
+/* fills legacy Word form fields (FORMTEXT) by the label in front of them; only empty fields, nothing else changes */
+function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",doc=new DOMParser().parseFromString(xml,"application/xml");
+  const q=(el,n)=>Array.from(el.getElementsByTagNameNS(W,n)),txt=el=>q(el,"t").map(x=>x.textContent).join("");
+  /* the form fields of a cell, in order, each with the text nodes of its shown value */
+  const fieldsOf=el=>{const out=[];let cur=null,state=0;q(el,"r").forEach(r=>{const fc=q(r,"fldChar")[0];
+      if(fc){const ty=fc.getAttributeNS(W,"fldCharType");if(ty==="begin"){const ti=q(fc,"textInput")[0];cur=ti?{run:r,res:[],sep:null,def:((q(ti,"default")[0]||{}).getAttributeNS?q(ti,"default")[0].getAttributeNS(W,"val"):"")||""}:null;state=1;}
+        else if(ty==="separate"){if(cur)cur.sep=r;state=2;}else if(ty==="end"){if(cur)out.push(cur);cur=null;state=0;}return;}
+      if(state===2&&cur)q(r,"t").forEach(x=>cur.res.push(x));});return out;};
+  const labelOf=el=>{let s="",state=0;q(el,"r").forEach(r=>{const fc=q(r,"fldChar")[0];if(fc){const ty=fc.getAttributeNS(W,"fldCharType");state=ty==="begin"?1:ty==="separate"?2:0;return;}if(state===0)q(r,"t").forEach(x=>s+=x.textContent);});return s.replace(/\s+/g," ").trim();};
+  let n=0;const open=[];
+  const set=(f,v)=>{if(!f||v==null||v==="")return;const cur=f.res.map(x=>x.textContent).join("").trim();if(cur&&cur!==f.def.trim())return;
+    if(f.res.length){f.res[0].textContent=String(v);f.res[0].setAttribute("xml:space","preserve");f.res.slice(1).forEach(x=>x.textContent="");}
+    else if(f.sep){const r=doc.createElementNS(W,"w:r"),tt=doc.createElementNS(W,"w:t");tt.setAttribute("xml:space","preserve");tt.textContent=String(v);r.appendChild(tt);f.sep.parentNode.insertBefore(r,f.sep.nextSibling);}
+    n++;};
+  const F=D.firm||{},O=D.office||{},crew=crewOf(t),me=(O.team||[])[0]||{},adr=x=>[x.name,x.street,[x.zip,x.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const AREAX=[["gp",/generalplan/i],["bm",/baumanagement|bauleitung/i],["arch",/architektur/i],["292",/bauingenieur/i],["293",/elektro/i],["294",/heizung|lüftung|klima|hlk/i],["295",/sanit/i],["296",/geometer|vermess/i]];
+  const areaOf=s=>{const m=AREAX.find(([,re])=>re.test(s));return m?m[0]:null;};
+  const officeOf=a=>OWN_AREAS.includes(a)?{name:F.name,street:F.street,zip:F.zip,city:F.city,staff:(O.team||[]).length||null}:partnerById((t.partners||{})[a]);
+  const crewName_=role=>{const c=crew.find(x=>x.role===role&&x.m),m=c&&(O.team||[]).find(x=>x.id===c.m);return m?m.name:"";};
+  const refsBy={};bidRefs(t).forEach(g=>{refsBy[g.area]=(refsBy[g.area]||[]).concat(g.refs);});
+  const chf=v=>v?"Fr. "+nf0.format(Math.round(v*1e6)):"";
+  let sec=null,ref=null,refArea=null,refRow=0,inSelf=false;
+  q(doc,"tbl").forEach(tb=>{q(tb,"tr").filter(tr=>tr.parentNode===tb).forEach(tr=>{const cells=q(tr,"tc").filter(tc=>tc.parentNode===tr),lab=cells.length?labelOf(cells[0]):"",fs=fieldsOf(tr),low=lab.toLowerCase();
+    if(!fs.length&&cells.length&&lab&&areaOf(lab)&&lab.length<60){sec=areaOf(lab);return;}
+    const rm=lab.match(/^Referenzprojekt\s+(.+?)\s+(\d+)/i);
+    if(rm){refArea=areaOf(rm[1]);const list=refArea&&refsBy[refArea]||[];ref=list[+rm[2]-1]||null;refRow=0;if(!ref&&refArea)open.push(lab);
+      const by=ref&&ref.by?partnerById(ref.by):null;if(ref)set(fs[fs.length-1],by?by.name:F.name);return;}
+    if(/^uid/i.test(lab))inSelf=true;
+    /* the team: office and size per field */
+    if(fs.length>=2&&/name büro/i.test(fs[0].def)){const a=areaOf(lab),o=a&&officeOf(a);if(o){set(fs[0],adr(o));set(fs[1],o.staff||"");}else if(a)open.push(lab);return;}
+    /* the people per field */
+    if(fs.length>=1&&/vor-\/nachname/i.test(fs[0].def)&&/(leiter|gesamtleit)/i.test(low)&&!ref){
+      const own=OWN_AREAS.includes(sec||"");let nm="",off="";
+      if(/gesamtleit/i.test(low)){nm=crewName_("gl")||crewName_("pl");off=F.name;}
+      else if(own){nm=/bauleit/i.test(low)?crewName_("bl"):crewName_("pl");off=F.name;}
+      else{const p=officeOf(sec);if(p){nm=((p.people||[]).find(x=>x.role===(/fachbau/i.test(low)?"fbl":"pl"))||{}).n||"";off=p.name;}}
+      if(nm){set(fs[0],nm);set(fs[1],off);}else open.push((sec?tx(AREA[sec]||{de:sec})+": ":"")+lab);return;}
+    /* a reference block */
+    if(ref&&!inSelf){refRow++;const ct=ref.contact||{};
+      if(/bezeichnung/i.test(low))set(fs[0],tx(ref));
+      else if(/bautyp/i.test(low)){const nm=tx(ref),k=ref.kind||(/neubau/i.test(nm)?"Neubau":/erweiterung/i.test(nm)?L("Erweiterung","Extension"):/umbau/i.test(nm)?"Umbau":/(instandsetzung|sanierung|renovation)/i.test(nm)?"Instandsetzung":"");set(fs[0],[k,ref.type&&RTYPE[ref.type]?tx(RTYPE[ref.type]):""].filter(Boolean).join(", "));}
+      else if(/bauzeit/i.test(low))set(fs[0],ref.start?ref.start+L(" bis "," to ")+(ref.running?L("heute","today"):ref.year):ref.running?L("seit ","since ")+ref.year:String(ref.year||""));
+      else if(/(bausumme|installationssumme)/i.test(low))set(fs[0],chf(ref.cost));
+      else if(/auftraggeber|bauherrschaft/i.test(low)&&!/auskunft/i.test(low))set(fs[0],ref.client||"");
+      else if(/auskunft/i.test(low)){set(fs[0],ct.n);set(fs[1],ct.tel);if(!ct.n)open.push(tx(ref)+": "+L("Auskunftsperson","contact"));}
+      else if(!lab&&fs.length===2&&/funktion/i.test(fs[0].def)){set(fs[0],ct.fn);set(fs[1],ct.mail);}
+      else if(/projektphasen|phasen/i.test(low))set(fs[0],ref.phases?L("Teilphasen ","Phases ")+ref.phases:"");
+      else if(/bearbeitungsstand/i.test(low))set(fs[0],ref.stand||(ref.running?L("in Ausführung","under construction"):L("abgeschlossen ","completed ")+ref.year));
+      else if(/bezug zur aufgabe/i.test(low)){const nt=(t.refNotes||{})[ref.id];set(fs[0],nt);if(!nt)open.push(tx(ref)+": "+L("Bezug zur Aufgabe","relation to the task"));}
+      return;}
+    /* the company and the self-declaration */
+    if(/uid/i.test(low))set(fs[0],(F.uid||String(F.vatNo||"").replace(/\s*MWST$/i,"")));
+    else if(/firmenbezeichnung/i.test(low))set(fs[0],F.name);
+    else if(/^strasse/i.test(low))set(fs[0],F.street);
+    else if(/^plz/i.test(low))set(fs[0],[F.zip,F.city].filter(Boolean).join(" "));
+    else if(/telefonnr.*e-mail/i.test(low))set(fs[0],[F.phone,realMail(F.email)].filter(Boolean).join(" · "));
+    else if(/kontaktperson/i.test(low))set(fs[0],me.name);
+    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){set(fs[0],me.phone||F.phone);set(fs[1],realMail(me.email)||realMail(F.email));}
+    else if(/^rechtsform/i.test(low))set(fs[0],/\bAG\b/.test(F.name||"")?L("Aktiengesellschaft","Company limited by shares"):/GmbH/.test(F.name||"")?L("Gesellschaft mit beschränkter Haftung","Limited liability company"):"");
+    else if(/^sitz/i.test(low))set(fs[0],F.city);
+    else if(/beschäftigte gesamthaft/i.test(low))set(fs[0],(O.team||[]).length||"");
+    else if(/ort und datum/i.test(low)){}
+  });});
+  /* place and date under the signature */
+  q(doc,"tbl").forEach(tb=>{const rows=q(tb,"tr");rows.forEach((tr,i)=>{if(/ort und datum/i.test(labelOf(tr))&&rows[i+1]){const fs=fieldsOf(rows[i+1]);set(fs[0],(F.city?F.city+", ":"")+fdate(iso(TODAY)));}});});
+  return {xml:new XMLSerializer().serializeToString(doc),n,open:[...new Set(open)]};}
+
+/* ---------- example: a general planning tender with partner offices and the authority's Word form ---------- */
+async function exampleFormDocx(){const Z=await libZip(),z=new Z();
+  const e=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const run=s=>`<w:r><w:t xml:space="preserve">${e(s)}</w:t></w:r>`,par=s=>`<w:p>${s?run(s):""}</w:p>`,head=s=>`<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">${e(s)}</w:t></w:r></w:p>`;
+  const fld=d=>`<w:r><w:fldChar w:fldCharType="begin"><w:ffData><w:name w:val=""/><w:enabled/><w:calcOnExit w:val="0"/><w:textInput>${d?`<w:default w:val="${e(d)}"/>`:""}</w:textInput></w:ffData></w:fldChar></w:r><w:r><w:instrText xml:space="preserve"> FORMTEXT </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t xml:space="preserve">${e(d||"     ")}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+  const cell=(...xs)=>`<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p>${xs.join("")}</w:p></w:tc>`,row=(...cs)=>`<w:tr>${cs.join("")}</w:tr>`;
+  const tbl=rows=>`<w:tbl><w:tblPr><w:tblW w:w="9000" w:type="dxa"/><w:tblBorders><w:insideH w:val="single" w:sz="4" w:color="999999"/></w:tblBorders></w:tblPr>${rows.join("")}</w:tbl>`;
+  const D_=[["Generalplanung (BKP 298.1)"],["Architektur (BKP 291)"],["Baumanagement (BKP 291)"],["Bauingenieurwesen (BKP 292)"],["Elektroingenieurwesen (BKP 293)"],["Heizungs-, Lüftungs-, Klima-Ingenieurwesen (BKP 294)"],["Sanitäringenieurwesen (BKP 295)"]];
+  const people=[["Generalplanung",["Gesamtleiter"]],["Architektur",["Projektleiter"]],["Baumanagement",["Bauleiter"]],["Bauingenieurwesen",["Projektleiter","Fachbauleiter"]],["Elektroingenieurwesen",["Projektleiter","Fachbauleiter"]],["Heizungs-, Lüftungs-, Klima-Ingenieurwesen",["Projektleiter","Fachbauleiter"]],["Sanitäringenieurwesen",["Projektleiter","Fachbauleiter"]]];
+  const refT=(nm,inst)=>tbl([row(cell(run("Referenzprojekt "+nm)),cell(run("Ausgeführt von ")),cell(fld("Büro"))),row(cell(run("Bezeichnung / Ort")),cell(fld())),row(cell(run("Bautyp (Neubau, Umbau, Instandsetzung)")),cell(fld())),row(cell(run("Bauzeit: Jahr Baubeginn bis Jahr Bauende")),cell(fld())),
+    row(cell(run(inst?"Installationssumme in Fr. exkl. MWST":"Bausumme in Fr. exkl. MWST (BKP 1 bis 9)")),cell(fld())),row(cell(run("Auftraggeber / Bauherrschaft")),cell(fld())),row(cell(run("Auskunftsperson Auftraggeber")),cell(fld("Vor-/Nachname")),cell(fld("Telefonnummer"))),row(cell(),cell(fld("Funktion im Projekt")),cell(fld("E-Mail"))),
+    row(cell(run("Beauftragte Projektphasen nach SIA")),cell(fld())),row(cell(run("Aktueller Bearbeitungsstand")),cell(fld())),row(cell(run("Bezug zur Aufgabe")),cell(fld("Weshalb ist das Referenzprojekt vergleichbar? Kurze Beschreibung, max. 5 Zeilen")))]);
+  const body=[head("Antrag auf Teilnahme (Bewerbung) 1. Phase (Präqualifikation)"),par("Beispielformular in arkitecton, aufgebaut wie die Formulare öffentlicher Bauherrschaften."),
+    head("Für das Projekt vorgesehene Organisation"),tbl(D_.map(([l])=>row(cell(run(l)),cell(fld("Name Büro, vollständige Adresse"),run(" Anzahl Angestellte: "),fld())))),
+    head("Für das Projekt vorgesehene Mitarbeitende"),tbl(people.flatMap(([a,rs])=>[row(cell(run(a)),cell())].concat(rs.map(r=>row(cell(run(r+"*in")),cell(fld("Vor-/Nachname")),cell(fld("Büro"))))))),
+    head("Angaben zu den Referenzprojekten"),refT("Generalplanung 1"),par(""),refT("Architektur 1"),par(""),refT("Architektur 2"),par(""),refT("Baumanagement 1"),par(""),refT("Bauingenieurwesen 1",true),par(""),refT("Elektroingenieurwesen 1",true),par(""),refT("HLK-Ingenieurwesen 1",true),par(""),refT("Sanitäringenieurwesen 1",true),
+    head("Angaben zur Unternehmung / Selbstdeklaration"),tbl([["UID-Nummer:"],["Genaue Firmenbezeichnung mit Rechtsform:"],["Strasse, Nummer:"],["PLZ Ort:"],["Allgemeine Telefonnr./E-Mail der Unternehmung:"],["Verantwortliche Kontaktperson:"],["Rechtsform:"],["Sitz:"],["Anzahl Beschäftigte gesamthaft:"]].map(([l])=>row(cell(run(l)),cell(fld(/Kontaktperson/.test(l)?"Vor-/Nachname":""))))),
+    tbl([row(cell(run("Ort und Datum:")),cell(run("Die Unternehmung:"))),row(cell(fld()),cell(run("Stempel und rechtsgültige Unterschrift(en)")))])].join("");
+  z.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+  z.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  z.file("word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return z.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});}
+function seedTender2(){if(!D.example||!D.office)return null;const O=D.office,ad=n=>addDays(iso(TODAY),n),Y=YNOW();
+  O.partners=O.partners||[];if(O.partners.length)return null;
+  const pa=(name,disc,street,zip,city,staff,pl,fbl,mail)=>{const p={id:newId("pa"),name,disc:[disc],street,zip,city,staff,email:mail,phone:"",people:[{role:"pl",n:pl},{role:"fbl",n:fbl}]};O.partners.push(p);return p;};
+  const p2=pa("Brunner Bauingenieure AG","292","Seestrasse 120","8810","Horgen",24,"Reto Brunner","Sandra Imhof",""),
+    p3=pa("Elektroplan Keller GmbH","293","Dorfstrasse 8","8802","Kilchberg",11,"Martin Keller","Jonas Frei",""),
+    p4=pa("Klimatech Partner AG","294","Industriestrasse 22","8820","Wädenswil",18,"Claudia Meier","Luca Steiner",""),
+    p5=pa("Sanitärplan Huber AG","295","Bahnhofstrasse 5","8800","Thalwil",9,"Peter Huber","Nina Roth","");
+  const pref=(p,d,de,client,cost,start,year,cn,cf,ct)=>O.refs.push({id:newId("r"),de,en:de,client,pub:true,type:"schule",cost,year,start,running:false,phases:"31 bis 53",areas:[d],by:p.id,stand:"abgeschlossen "+year,contact:{n:cn,fn:cf,tel:ct,mail:""}});
+  pref(p2,"292","Instandsetzung Schulhaus Rotweg, Horgen","Gemeinde Horgen",1.9,2019,2022,"Urs Fehr","Leiter Liegenschaften","044 728 41 11");
+  pref(p3,"293","Erweiterung Primarschule Dorf, Kilchberg","Gemeinde Kilchberg",0.8,2020,2023,"Karin Bühler","Projektleiterin Bauherrschaft","044 716 31 00");
+  pref(p4,"294","Sanierung Schulanlage Ort, Wädenswil","Stadt Wädenswil",1.4,2018,2021,"Thomas Graf","Leiter Hochbau","044 789 72 00");
+  pref(p5,"295","Neubau Turnhalle Feld, Thalwil","Gemeinde Thalwil",0.6,2019,2021,"Andrea Vogt","Projektleiterin Liegenschaften","044 723 22 11");
+  /* the own references get what forms ask for: start, contact person, status and the fields */
+  const own={r1:{areas:["gp","arch"],start:2021,contact:{n:"Beat Senn",fn:"Leiter Liegenschaften Schulgemeinde",tel:"044 728 15 00",mail:""}},r2:{areas:["arch","bm"],start:2019,contact:{n:"Monika Ritter",fn:"Geschäftsführerin Genossenschaft",tel:"044 720 33 40",mail:""}},
+    r3:{areas:["arch","bm"],start:2019,contact:{n:"Daniel Kunz",fn:"Projektleiter Bauherrschaft",tel:"044 711 72 00",mail:""}},r4:{areas:["arch","bm"],start:2017,contact:{n:"Susanne Lehmann",fn:"Gemeindeschreiberin",tel:"044 724 76 00",mail:""}}};
+  O.refs.forEach(r=>{const x=own[r.id];if(x&&!r.areas){Object.assign(r,x);r.stand=r.running?"in Ausführung":"abgeschlossen "+r.year;}});
+  const t={id:"t9",title:{de:"Instandsetzung Schulanlage Buchholz",en:"Refurbishment of Buchholz school"},client:"Stadt Zürich, Amt für Hochbauten",proc:"sel",phases:"31 bis 53",cost:37,qDue:null,due:ad(37),dueT:"23:59",status:"neu",gp:true,
+    via:{plat:"konkurado",url:"https://konkurado.ch/de/beispiel-buchholz",name:null},paper:{due:ad(38),how:"A-Post an die Projektleitung"},visit:{d:ad(135),t:"14:00",where:"Haupteingang Schulhaus",must:true},
+    reqs:[{k:"refs",area:"gp",n:1,since:Y-12,minCost:0,pub:false,types:null},{k:"refs",n:2,since:Y-12,minCost:0,pub:false,types:null},{k:"refs",area:"bm",n:1,since:Y-12,minCost:0,pub:false,types:null},
+      {k:"refs",area:"292",n:1,since:Y-12},{k:"refs",area:"293",n:1,since:Y-12},{k:"refs",area:"294",n:1,since:Y-12},{k:"refs",area:"295",n:1,since:Y-12},{k:"team",tag:"bl"},{k:"disc",need:["291","292","293","294","295"]}],
+    docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"}],done:{},partners:{"292":p2.id,"293":p3.id,"294":p4.id},refNotes:{},pq:{max:5},sig:"papier",src:{url:"https://www.simap.ch/de/project-detail/beispiel",id:"48703"},zk:[],
+    gek:[{typ:"ref",t:"Projektierungs- und Bauausführungskompetenz",w:70,me:"m"},{typ:"team",t:"Organisatorische Eignung, Projektmanagement",w:30,me:"s"}]};
+  const r1=O.refs.find(r=>r.id==="r1");if(r1)t.refNotes[r1.id]="Schulanlage im Betrieb, in Etappen instand gesetzt, mit Provisorien für den Unterricht.";
+  const tm=O.team||[];if(tm.length)t.crew=[{role:"gl",m:tm[0].id,pct:20},{role:"pl",m:(tm[2]||tm[0]).id,pct:60},{role:"bl",m:(tm[1]||tm[0]).id,pct:40}];
+  D.tenders.push(t);return t;}
+async function seedTender2Files(){const t=(D.tenders||[]).find(x=>x.id==="t9");if(!t||docsFor("tender",t.id).some(isFormDoc))return;
+  const b=await exampleFormDocx(),id=newId("f");await FDB.put(id,b);DOCS().push({id,scope:"tender",ref:t.id,dossier:true,name:"Teilnahmeformular.docx",type:b.type,size:b.size,date:addDays(iso(TODAY),-3)});saveData();}

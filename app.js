@@ -57,7 +57,7 @@ document.addEventListener("click",e=>{
       if(el.dataset.m){const on=el.getAttribute("aria-checked")!=="true";el.setAttribute("aria-checked",on);el.classList.toggle("on",on);inp.value=[...box.querySelectorAll(".pk.on")].map(b=>b.dataset.v).join(",");}
       else{box.querySelectorAll(".pk").forEach(b=>{const on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});inp.value=el.dataset.v;}
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=e.dataset.when!==inp.id+"="+inp.value;});
-      if(/^fQ[RS]$/.test(el.dataset.for))qCalcUpdate();return;}
+      if(/^fQ[RS]$/.test(el.dataset.for)){if(el.dataset.v==="x"){const x=document.getElementById(el.dataset.for+"x");if(x)x.focus();}qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;
@@ -248,9 +248,9 @@ document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[da
 document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
   if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const m=t.value.match(/,\s*([^,]{2,})$/);pl.value=m?m[1].trim():"";if(au)au.hidden=!m;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
-  if(/^fQ(A|M|Sp)$/.test(t.id))qCalcUpdate();});
+  if(/^fQ(A|M|Sp|Rx|Sx)$/.test(t.id))qCalcUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
-document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
+document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");if(e.target.id==="mTo"){const b=document.getElementById("mToErr");if(b)b.textContent="";}const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
 /* ---------- swipe between the main areas on a phone (same order as the tab bar) ----------
    the page follows the finger 1:1, a short flick is enough, and the next page
    slides in from where the old one left: one continuous movement, no blank moment */
@@ -344,6 +344,11 @@ window.addEventListener("hashchange",()=>{const v=location.hash.slice(1);if(deep
 
 try{const l=localStorage.getItem("arkitecton:lang");if(l==="de"||l==="en")S.lang=l;}catch(e){}themeMeta();
 D=loadData();
+/* a new subscription (abo/): its own empty office in its own space, with the office name and the person who signed up; with the server this comes from the account */
+{let acc=null;try{acc=JSON.parse(localStorage.getItem("arkitecton:account")||"null");}catch(e){}
+ if(!D&&acc&&SPACE&&acc.space===SPACE){D=seedEmpty();D.firm.name=acc.firm||"";if(realMail(acc.email))D.firm.email=acc.email;
+   const me=[acc.fn,acc.ln].filter(Boolean).join(" ");if(me)D.office.team.push({id:newId("m"),name:me,qual:"",extra:[],career:[],email:realMail(acc.email)});
+   D.account={id:acc.id,plan:acc.plan,trialEnd:acc.trialEnd,until:acc.until};S.view="buero";saveData();}}
 /* another tab saved: take over its state, unless a form is open (then the next save notices the conflict) */
 addEventListener("storage",e=>{if(e.key!==REVKEY||!e.newValue||e.newValue===myRev||!D||S.form)return;const o=loadData();if(!o)return;D=o;undoSnap=null;render();toast(L("In einem anderen Fenster geändert. Die Ansicht ist aktualisiert.","Changed in another window. The view is updated."));});
 /* after the first screen is up, fetch the Excel and QR libraries in the background */
@@ -351,7 +356,9 @@ setTimeout(()=>{const go_=()=>{libXLSX().catch(()=>{});libQR().catch(()=>{});};(
 {const had=!!D;setTimeout(()=>{if(had&&D)sweepFiles();},15000);}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 runMigrations();
 /* a direct link: #ausschreibung/<id> opens that tender, #rechnungen/handwerker or #rechnungen/honorar the invoices (from the landing page); a browser without data starts with the example first */
-function deepLink(h){const r=h.match(/^rechnungen\/(handwerker|honorar)$/);if(r){if(!D){D=seedExample();runMigrations();}S.view="rechnungen";S.rtab=r[1]==="honorar"?"deb":"kred";try{history.replaceState(null,"",location.pathname+location.search+"#rechnungen");}catch(e){}return true;}
+function deepLink(h){if(D&&(h==="neu-projekt"||h==="einladen")){try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+    if(h==="neu-projekt"){S.view="projekte";setTimeout(()=>openForm("project"),0);}else{S.view="profil";setTimeout(()=>openForm("person",null,"invite"),0);}return true;}
+  const r=h.match(/^rechnungen\/(handwerker|honorar)$/);if(r){if(!D){D=seedExample();runMigrations();}S.view="rechnungen";S.rtab=r[1]==="honorar"?"deb":"kred";try{history.replaceState(null,"",location.pathname+location.search+"#rechnungen");}catch(e){}return true;}
   const m=h.match(/^ausschreibung\/([\w-]+)$/);if(!m)return false;if(!D){D=seedExample();runMigrations();}S.view="ausschreibungen";S.tid=m[1];return true;}
 const h0=location.hash.slice(1);if(!deepLink(h0)&&VIEWS.includes(h0))S.view=h0;
 render();

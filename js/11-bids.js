@@ -118,11 +118,11 @@ function tenderAfter(t){
 function appealLine(t,at,won){const ae=appealEnd(at);if(!ae)return "";const n=daysTo(ae);
   if(won)return `<p class="res">${n>=0?L("Zuschlag wird verbindlich am ","Award becomes binding on ")+fdate(addDays(ae,1))+L(", wenn keine Beschwerde eingeht (Frist bis ",", if no appeal is filed (period until ")+fdate(ae)+L("). Bis dahin noch keine Arbeit beginnen.","). Do not start work before."):L("Zuschlag verbindlich seit ","Award binding since ")+fdate(addDays(ae,1))+L(", sofern keine Beschwerde eingegangen ist.",", unless an appeal was filed.")} ${L("Massgebend ist die Rechtsmittelbelehrung in der Verfügung.","The notice in the decision is binding.")}</p>`;
   return `<p class="res">${L("Beschwerdefrist bis ","Appeal period until ")+fdate(ae)}${n>=0?" ("+(n===0?L("heute","today"):L("noch "+n+" "+dayWord(n),n+" days left"))+")":" ("+L("abgelaufen","over")+")"}. ${L("Massgebend ist die Rechtsmittelbelehrung in der Verfügung.","The notice in the decision is binding.")}</p>`;}
-function resultTable(t){const r=tRes(t),f=v=>v?chf(v,false):"–";
+function resultTable(t){const r=tRes(t),f=v=>v?chf(v,false):L("keine Angabe","not given");
   if(!r.own&&!r.win&&!r.low&&!r.n)return `<p class="res">${L("Zahlen aus dem Offertöffnungsprotokoll und der Zuschlagspublikation erfassen. So sehen Sie mit der Zeit, wo Ihr Büro preislich liegt.","Enter the figures from the minutes and the award notice.")}</p><button type="button" class="btn sm" data-act="t-res" data-id="${t.id}" data-w="edit">${L("Zahlen erfassen","Enter figures")}</button>`;
   const rows=[[L("Ihr Preis","Your price"),f(r.own)],[L("Tiefster Preis","Lowest price"),f(r.low)+(r.dLow!=null&&r.dLow!==0?` <span class="l-${r.dLow>0?"warn":"ok"}">${L("Sie ","you ")+pctTxt(r.dLow)}</span>`:"")]]
     .concat(t.status==="verloren"?[[L("Zuschlagspreis","Winning price"),f(r.win)+(r.dWin!=null?` <span class="l-${r.dWin>0?"warn":"ok"}">${L("Sie ","you ")+pctTxt(r.dWin)}</span>`:"")]]:[])
-    .concat([[L("Angebote","Bids"),r.n?String(r.n)+(r.rank?L(" · Ihr Rang beim Preis: "," · your price rank: ")+r.rank:""):"–"]]);
+    .concat([[L("Angebote","Bids"),r.n?String(r.n)+(r.rank?L(" · Ihr Rang beim Preis: "," · your price rank: ")+r.rank:""):L("keine Angabe","not given")]]);
   return `<div class="rtab">${rows.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join("")}</div>`;}
 
 /* the award (or, in phase 1, the selection) at a glance: pending opens the entry, decided leads to the details */
@@ -217,7 +217,7 @@ function seedCrews(){const tm=((D.office||{}).team)||[],id=n=>(tm[n]||{}).id||nu
 async function seedBids(){
   const ad=n=>addDays(iso(TODAY),n),T=D.tenders,F=(D.firm||{}).name||"Beispiel Architekten GmbH";
   const pdf=async(ref,name,lines,date,flag)=>{const b=samplePdf(lines.concat(["","Beispieldokument, fiktive Daten."]));const id=newId("f");await FDB.put(id,b);DOCS().push(Object.assign({id,scope:"tender",ref,name,type:"application/pdf",size:b.size,date},flag));};
-  const base={phases:"31–53",reqs:[{k:"refs",n:1,since:2016,minCost:1,pub:true,types:null},{k:"team",tag:"pl"},{k:"disc",need:["291"]}],docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"}],done:{d3:true},src:{url:"https://www.simap.ch",id:L("Beispiel","Example")}};
+  const base={phases:"31 bis 53",reqs:[{k:"refs",n:1,since:2016,minCost:1,pub:true,types:null},{k:"team",tag:"pl"},{k:"disc",need:["291"]}],docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"}],done:{d3:true},src:{url:"https://www.simap.ch",id:L("Beispiel","Example")}};
   if(!T.some(t=>t.id==="t7")){T.push(Object.assign({},base,{id:"t7",title:{de:"Erweiterung Feuerwehrgebäude",en:"Fire station extension"},client:"Gemeinde Thalwil",proc:"offen",cost:2.6,sig:"qes",qDue:ad(-92),due:ad(-70),sub:ad(-71),subAt:"16:10",subForm:"simap",status:"verloren",
       res:{at:ad(-12),winner:"Atelier Brändli Architekten AG",win:286400,own:311900,low:279800,n:7,rank:3},zk:[{typ:"preis",t:L(...ZKT.preis),w:40,me:"m"},{typ:"analyse",t:L(...ZKT.analyse),w:35,me:"m"},{typ:"ref",t:L(...ZKT.ref),w:25,me:"s"}]}));
     await pdf("t7","Angebot Feuerwehrgebäude komplett.pdf",["Angebot","Erweiterung Feuerwehrgebaeude",F,"Honorar CHF 311'900 inkl. MWST"],ad(-71),{submitted:true});

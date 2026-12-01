@@ -14,7 +14,9 @@ var ACCESS={
   find:function(h){for(var i=0;i<this.codes.length;i++)if(this.codes[i].h===h)return this.codes[i];return null;},
   live:function(c){return !!c&&(!c.until||Date.now()<=Date.parse(c.until));},
   /* "ok" | "expired" | "none" for the code this browser remembers */
-  state:function(){if(this.off())return "ok";var h="";try{h=localStorage.getItem(this.KEY)||"";}catch(e){}var c=this.find(h);return c?(this.live(c)?"ok":"expired"):"none";},
+  /* an account from the subscription (abo/) opens the app as long as it runs; with the server the login does this */
+  account:function(){try{var a=JSON.parse(localStorage.getItem("arkitecton:account")||"null");return a&&a.until&&Date.now()<=Date.parse(a.until+"T23:59:59")?a:null;}catch(e){return null;}},
+  state:function(){if(this.off()||this.account())return "ok";var h="";try{h=localStorage.getItem(this.KEY)||"";}catch(e){}var c=this.find(h);return c?(this.live(c)?"ok":"expired"):"none";},
   hash:function(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(s).trim().toUpperCase())).then(function(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2);}).join("");});},
   /* resolves to "ok" | "expired" | "wrong"; a valid code is remembered in this browser */
   check:function(code){var self=this;return this.hash(code).then(function(h){var c=self.find(h);if(!c)return "wrong";if(!self.live(c))return "expired";try{localStorage.setItem(self.KEY,h);}catch(e){}return "ok";});}

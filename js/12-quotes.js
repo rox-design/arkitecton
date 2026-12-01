@@ -135,7 +135,12 @@ function firmItems(bkp,except){const g=String(bkp).slice(0,2);
     return {v:k.id,l:k.name,s:[w?"BKP "+w.bkp:t.size?"BKP "+[...t].sort().join(", "):"",k.staff?k.staff+" "+L("Mitarbeiter","staff"):""].filter(Boolean).join(" · "),top:t.has(g),only:!t.has(g)};}).sort((a,b)=>(b.top?1:0)-(a.top?1:0)||a.l.localeCompare(b.l));}
 
 /* ---------- forms of the comparison, the combined contract form and the simpler entries ---------- */
-const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
+const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}${o.pct?" pct":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
+/* percent picker: the usual values to tap, «Anderer» opens a field for any other value (10 %, 2.5 %) */
+const pctPick=(id,label,vals,cur)=>{const c=+cur||0,known=vals.some(v=>v===c);return pks(id,vals.map(v=>[String(v),v+" %"]).concat([["x",L("Anderer","Other")]]),known?String(c):"x",{sm:true,pct:true})
+  +`<div class="pkx" data-when="${id}=x"${known?" hidden":""}><input id="${id}x" inputmode="decimal" autocomplete="off" aria-label="${esc(label)} %" value="${known?"":esc(pf(c))}" placeholder="${L("z. B. 10","e.g. 10")}"><span aria-hidden="true">%</span></div>`;};
+const pf=v=>new Intl.NumberFormat("de-CH",{maximumFractionDigits:2}).format(+v||0);
+const pctVal=id=>{const v=val(id);const n=v==="x"?num(val(id+"x")):+v;return n>0&&n<100?n:0;};
 const pkLab=(t,auto)=>`<span class="l">${t}${auto?` <span class="auto">${auto}</span>`:""}</span>`;
 const more=(t,body,open)=>`<details class="fmore wide"${open?" open":""}><summary>${t}</summary><div class="fields">${body}</div></details>`;
 const fctx=t=>`<p class="fctx wide">${t}</p>`;
@@ -172,8 +177,8 @@ function erfFormDef(F){
       body:fctx(esc(qName(q))+" · "+L("Budget ","budget ")+chf(qAvail(q),false))+(dr.read?`<div class="notice wide"><span class="ic ${dr.ok?"ok":"warn"}" aria-hidden="true">${dr.ok?"✓":"!"}</span><span>${esc(dr.read)}</span></div>`:"")
         +(f.doc||dr.doc?"":`<div class="f wide"><label class="btn">${L("Offerte hochladen: PDF, Excel oder Foto","Upload offer: PDF, Excel or photo")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label></div>`)
         +`<div class="f wide"><label for="fQA">${L("Offertbetrag CHF, ohne MWST","Offer amount CHF, excl. VAT")}${tag("amount")}</label><input id="fQA" inputmode="decimal" autocomplete="off" value="${v("amount","")===""?"":nf2.format(v("amount",""))}" data-q="1"></div>`
-        +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pks("fQR",[["0","0 %"],["2","2 %"],["3","3 %"],["5","5 %"],["7","7 %"]],String(rab),{sm:true})}</div>`
-        +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pks("fQS",[["0","0 %"],["2","2 %"],["3","3 %"]],String(sko),{sm:true})}</div>`
+        +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pctPick("fQR",L("Rabatt","Discount"),[0,2,3,5,7],rab)}</div>`
+        +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pctPick("fQS",L("Skonto","Cash discount"),[0,2,3],sko)}</div>`
         +fld("fQSp",L("Spesen CHF: Fahrt, Übernachtung","Expenses CHF: travel, lodging")+tag("spesen"),v("spesen","")===""||!+v("spesen",0)?"":nf2.format(v("spesen",0)),{mode:"decimal",wide:true,ph:"0.00",hint:L("Ohne Rabatt, im Werkvertrag nach effektivem Aufwand.","No discount; in the contract as effectively spent.")})
         +`<div class="f wide"><div class="calc" id="qCalc"></div></div>`
         +fld("fQStaff",L("Anzahl Mitarbeiter der Firma","Firm's number of staff")+(src.staff?` <span class="auto">${L("erkannt","recognised")}</span>`:k.staff?` <span class="auto">${L("wie letztes Mal","as last time")}</span>`:""),v("staff",k.staff||""),{mode:"numeric"})
@@ -185,8 +190,8 @@ function erfFormDef(F){
         +`<p class="hint wide">${L("arkitecton erstellt den Werkvertrag nach SIA-Norm 118 und öffnet gleich die Mail an die Firma: Zusage mit dem Werkvertrag im Anhang.","arkitecton creates the contract based on SIA 118 and opens the email to the firm right away: award with the contract attached.")}</p>`};}
   if(F.f==="person"&&!F.id){return null;}
   return null;}
-function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const o={amount:num(val("fQA"))||0,spesen:num(val("fQSp"))||0,rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
-  el.innerHTML=`<span>${L("Rabatt","Discount")} ${o.rabatt} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${o.skonto} %</span><span class="r">− ${nf2.format(c.sko)}</span>${c.sp?`<span>${L("Spesen, ohne Rabatt","Expenses, no discount")}</span><span class="r">+ ${nf2.format(c.sp)}</span>`:""}<span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Total inkl. MWST","Total incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
+function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const o={amount:num(val("fQA"))||0,spesen:num(val("fQSp"))||0,rabatt:pctVal("fQR"),skonto:pctVal("fQS"),mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
+  el.innerHTML=`<span>${L("Rabatt","Discount")} ${pf(o.rabatt)} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${pf(o.skonto)} %</span><span class="r">− ${nf2.format(c.sko)}</span>${c.sp?`<span>${L("Spesen, ohne Rabatt","Expenses, no discount")}</span><span class="r">+ ${nf2.format(c.sp)}</span>`:""}<span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Total inkl. MWST","Total incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
 function erfSubmit(F,fail,backTo){
   if(F.f==="e-wkv"){
     let bkp=val("fBkpO")||val("fBkp");if(!bkp)return fail(L("Arbeitsgattung wählen.","Choose the trade."));
@@ -207,7 +212,7 @@ function erfSubmit(F,fail,backTo){
   if(F.f==="q-offer"){const f=QFIRM(q,F.w);if(!f)return;const declined=(document.getElementById("fQX")||{}).checked,a=num(val("fQA"));
     if(!declined&&!(a>0))return fail(L("Offertbetrag eingeben oder «Firma hat abgesagt» wählen.","Enter the offer amount or choose «Firm declined».")+"","fQA");
     snap();const dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{};
-    Object.assign(f,{status:declined?"absage":"erhalten",amount:a>0?r2(a):f.amount,spesen:r2(num(val("fQSp"))||0),rabatt:+val("fQR")||0,skonto:+val("fQS")||0,mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),note:val("fQN")});
+    Object.assign(f,{status:declined?"absage":"erhalten",amount:a>0?r2(a):f.amount,spesen:r2(num(val("fQSp"))||0),rabatt:pctVal("fQR"),skonto:pctVal("fQS"),mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),note:val("fQN")});
     if(dr.doc)f.doc=dr.doc;const st=num(val("fQStaff")),k=K(f.k);if(k&&st>0){k.staff=Math.round(st);f.staff=k.staff;}
     if(declined&&q.rec===f.id)q.rec=null;
     S.qDraft=null;S.form=null;S.quote=q.id;saveData();render();renderOverlay();return toast(declined?L("Absage vermerkt","Declined noted"):L("Offerte gespeichert","Offer saved"));}
@@ -269,9 +274,9 @@ async function quotePDF(q){
   font(8,true);H.forEach((h,i)=>T(h,C[i],y,i>=2?{align:"right"}:{}));y+=2;doc.setLineWidth(.2);doc.line(20,y,277,y);y+=6;
   rk.forEach((x,i)=>{const f=x.f,k=K(f.k)||{},rec=q.rec===f.id;font(9,rec);
     if(rec){doc.setFillColor(235,245,238);doc.rect(19,y-4.6,259,7,"F");}
-    T(x.tot!=null?String(i+1):"·",C[0],y);T(fit(qFirmName(f)+(f.status==="absage"?L(" (abgesagt)"," (declined)"):""),68),C[1],y);T(k.staff||"–",C[2],y,{align:"right"});
+    T(x.tot!=null?String(i+1):"·",C[0],y);T(fit(qFirmName(f)+(f.status==="absage"?L(" (abgesagt)"," (declined)"):""),68),C[1],y);T(k.staff||"",C[2],y,{align:"right"});
     if(x.tot!=null){T(nf2.format(x.a),C[3],y,{align:"right"});T((+f.rabatt||0)+" % · "+nf2.format(x.rab),C[4],y,{align:"right"});T((+f.skonto||0)+" % · "+nf2.format(x.sko),C[5],y,{align:"right"});T(nf2.format(x.mw),C[6],y,{align:"right"});font(9,true);T(nf2.format(x.tot),C[7],y,{align:"right"});font(9,rec);const d=r2(av-x.tot);if(d<0)doc.setTextColor(180,40,30);T((d>=0?"+ ":"- ")+nf2.format(Math.abs(d)),C[8],y,{align:"right"});gray(0);}
-    else{gray(1);T(f.status==="absage"||qOut(f)?"–":L("ausstehend","outstanding"),C[3],y,{align:"right"});gray(0);}
+    else{gray(1);T(f.status==="absage"||qOut(f)?"":L("ausstehend","outstanding"),C[3],y,{align:"right"});gray(0);}
     y+=7.5;if(x.sp){font(7.5);gray(1);T(L(`davon Spesen CHF ${nf2.format(x.sp)}, ohne Rabatt`,`incl. expenses CHF ${nf2.format(x.sp)}, no discount`),C[1],y-3);gray(0);y+=2;}if(f.note){font(7.5);gray(1);T(fit(f.note,120),C[1],y-3);gray(0);y+=2;}});
   doc.line(20,y-3,277,y-3);y+=4;font(7.5);gray(1);T(L("Rabatt auf die Offerte, Skonto auf den Betrag nach Rabatt, MWST auf den Nettobetrag; jeweils auf 5 Rappen gerundet. Beträge in CHF.","Discount on the offer, cash discount on the amount after discount, VAT on the net; each rounded to 5 Rappen. Amounts in CHF."),20,y);gray(0);y+=10;
   const r=q.rec&&got.find(x=>x.f.id===q.rec);
@@ -297,17 +302,20 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
       <div class="msend">
         <button type="button" class="btn mgmail" data-act="mail-go" data-v="google">${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
         <div class="mor" aria-hidden="true">${L("oder","or")}</div>
-        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse eingeben","Enter email address")}"></div>
+        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse eingeben","Enter email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
         <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Senden","Send")}</button>
       </div>
     </div></div>`;}
+const MAILRX=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+/* a mail needs a recipient: without a valid address nothing opens and nothing is marked as sent (with the server the same check runs before sending) */
 function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val("mSub"),bo=val("mBody"),e=encodeURIComponent;
+  {const inp=document.getElementById("mTo"),box=document.getElementById("mToErr");if(!MAILRX.test(to)||!realMail(to)){if(box)box.textContent=to?L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid."):L("Bitte geben Sie die E-Mail-Adresse ein.","Please enter the email address.");if(inp){inp.setAttribute("aria-invalid","true");inp.focus();}return;}}
   if(v==="google")window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(bo)}`,"_blank","noopener");
   else{const a=document.createElement("a");a.href="mailto:"+e(to).replace(/%40/g,"@")+"?subject="+e(su)+"&body="+e(bo);document.body.appendChild(a);a.click();a.remove();}
   D.firm=D.firm||{};D.firm.mailMode=v;
   /* an address typed here is kept with the firm, so the next email has it */
-  {const q0=m.qid&&QT(m.qid),f0=q0&&QFIRM(q0,m.fid),k0=f0&&K(f0.k);if(k0&&!realMail(k0.email)&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))k0.email=to;
-   const p0=q0&&m.kind==="bh"&&D.projects.find(x=>x.id===q0.pid);if(p0&&!realMail(p0.cemail)&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to))p0.cemail=to;}
+  {const q0=m.qid&&QT(m.qid),f0=q0&&QFIRM(q0,m.fid),k0=f0&&K(f0.k);if(k0&&!realMail(k0.email))k0.email=to;
+   const p0=q0&&m.kind==="bh"&&D.projects.find(x=>x.id===q0.pid);if(p0&&!realMail(p0.cemail))p0.cemail=to;}
   if(m.att&&!m.attDone)m.att.make();
   const q=m.qid&&QT(m.qid);if(q){(q.log=q.log||[]).push({d:iso(TODAY),k:m.kind,to,fid:m.fid||null});mailDone(q,m);}
   saveData();S.mail=null;S.quote=m.back;render();renderOverlay();
@@ -353,6 +361,12 @@ Please send your offer by ${fdate(due)} and state the number of staff of your fi
 Kind regards
 ${sig()}`),
     note:L("Pläne und Leistungsbeschrieb in der Mail anhängen.","Attach drawings and specification to the email.")};}
+/* invitation of a colleague to the office in arkitecton */
+function mailInvite(m){const me=(D.office.team||[])[0],first=String(m.name||"").split(" ")[0],url=new URL("../login/",location.href).href,firm=D.firm.name||"";
+  return {kind:"invite",title:L("Einladung an ","Invitation to ")+m.name,ctx:firm,to:m.email||"",
+    subject:L(`Einladung zu arkitecton${firm?", "+firm:""}`,`Invitation to arkitecton${firm?", "+firm:""}`),
+    body:L(`Hallo ${first}\n\n${me&&me!==m?me.name+" lädt dich":"Du bist"} zu arkitecton eingeladen${firm?", der Bauadministration von "+firm:""}. Dort findest du Projekte, Handwerker, Rechnungen und Budget an einem Ort.\n\nAnmelden mit dieser E-Mail-Adresse:\n${url}\n\nFreundliche Grüsse\n${me&&me!==m?me.name:firm}`,
+      `Hello ${first}\n\n${me&&me!==m?me.name+" invites you":"You are invited"} to arkitecton${firm?", the construction administration of "+firm:""}. Projects, contractors, invoices and budget in one place.\n\nLog in with this email address:\n${url}\n\nKind regards\n${me&&me!==m?me.name:firm}`)};}
 function mailAbs(q,f){const p=qP(q),k=K(f.k)||{};
   return {kind:"abs",qid:q.id,fid:f.id,title:L("Absage an ","Rejection to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
     subject:L("Ihre Offerte ","Your offer ")+qName(q)+" · "+p.name,
@@ -370,7 +384,7 @@ async function contractPDF(q,o={}){
   let y=18;const need=h=>{if(y+h>280){doc.addPage();y=20;}};
   const para=(t,x,wd,lh)=>{doc.splitTextToSize(String(t),wd).forEach(l=>{need(lh);T(l,x,y);y+=lh;});};
   const sec=(n,t)=>{y+=2.5;need(14);font(10.5,true);T(n+"  "+t,20,y);y+=6;font(9.5);};
-  const kv=(a,b)=>{need(6);gray(1);T(a,20,y);gray(0);doc.splitTextToSize(String(b||"–"),120).forEach((l,i)=>{if(i)y+=4.6;T(l,70,y);});y+=5;};
+  const kv=(a,b)=>{need(6);gray(1);T(a,20,y);gray(0);doc.splitTextToSize(String(b||""),120).forEach((l,i)=>{if(i)y+=4.6;T(l,70,y);});y+=5;};
   font(9,true);T(F.name||"",20,y);font(8.5);gray(1);T([F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone,F.email].filter(Boolean).join(" · "),20,y+4.5);gray(0);
   y=38;font(20,true);T(L("Werkvertrag","Construction contract"),20,y);y+=7;font(10);gray(1);T(L("nach SIA-Norm 118, Allgemeine Bedingungen für Bauarbeiten","based on SIA standard 118, general conditions for construction work"),20,y);gray(0);y+=4;
   sec("1",L("Vertragsparteien","Parties"));

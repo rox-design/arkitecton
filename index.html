@@ -52,7 +52,7 @@ nav.top a:hover{color:var(--ink);background:var(--soft)}
 .hero{position:relative;padding:72px 0 0;text-align:center;overflow:hidden}
 #ascii{position:absolute;left:50%;top:0;transform:translateX(-50%);width:1100px;max-width:100%;height:420px;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 72%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 72%)}
 .hero>.wrap{position:relative}
-.pill{display:inline-flex;align-items:center;gap:12px;padding:5px 14px 5px 5px;border:1px solid var(--line);border-radius:999px;background:var(--raise);text-decoration:none;font-size:.92rem}
+.pill{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;gap:12px;padding:5px 14px 5px 5px;border:1px solid var(--line);border-radius:999px;background:var(--raise);text-decoration:none;font-size:.92rem}
 .pill b{font-size:.7rem;letter-spacing:.14em;font-weight:600;background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:999px}
 .pill svg{width:14px;height:14px}
 .hero h1{margin:36px auto 0;font-size:clamp(2.6rem,6vw,4.6rem);line-height:1.02;max-width:12ch}
@@ -204,7 +204,7 @@ details .a{padding:0 22px 20px;color:var(--muted)}
 footer{padding:96px 0 0;overflow:hidden}
 .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
 .cols h4{margin:0 0 14px;font-weight:400;color:var(--muted);font-size:.9rem}
-.cols a,.cols span{display:block;text-decoration:none;padding:6px 0}
+.cols a,.cols span{display:flex;align-items:center;min-height:40px;text-decoration:none;padding:2px 0}
 .cols a:hover{text-decoration:underline}
 .word{font-size:clamp(5rem,18vw,15rem);line-height:.8;letter-spacing:-.06em;text-align:center;color:var(--line);font-weight:500;margin-top:80px;user-select:none;transform:translateY(12%)}
 

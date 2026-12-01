@@ -218,8 +218,8 @@ html{scroll-behavior:auto;overflow-anchor:none}
         <div class="done" aria-hidden="true">✓</div>
         <h1 id="h8">Danke, <span id="hi2"></span></h1>
         <p class="sub">Deine Anfrage ist bei uns. Wir melden uns per E-Mail bei <b id="em2"></b> mit einem Angebot für <span id="cnt2"></span> Personen.</p>
-        <div class="acts"><a class="ghost" href="../app/" style="display:grid;place-items:center;text-decoration:none">Bis dahin die Testversion ansehen</a></div>
-        <p class="sim">Entwurf: Mit dem Server geht die Anfrage direkt an arkitecton, und du erhältst eine Bestätigung per E-Mail. Bis dahin wird sie nur angezeigt.</p>
+        <div class="acts"><a class="ghost" href="../#so" style="display:grid;place-items:center;text-decoration:none">So funktioniert arkitecton</a></div>
+        <p class="sim">Entwurf: Die Anfrage ist in diesem Browser gespeichert. Mit dem Server geht sie direkt an arkitecton, und du erhältst eine Bestätigung per E-Mail.</p>
       </section>
 
       <section class="step" id="s6t" aria-labelledby="h6t">
@@ -239,10 +239,10 @@ html{scroll-behavior:auto;overflow-anchor:none}
         <p class="sub"><span id="firmShow"></span> ist eingerichtet. Du kannst sofort loslegen.</p>
         <div class="sum" id="sum"></div>
         <div class="acts">
-          <a class="btn" href="../app/#projekte" style="display:grid;place-items:center;text-decoration:none">Erstes Projekt anlegen</a>
-          <a class="ghost" href="../app/#profil" style="display:grid;place-items:center;text-decoration:none">Kollegen einladen</a>
+          <a class="btn" id="goProj" href="../app/" style="display:grid;place-items:center;text-decoration:none">Erstes Projekt anlegen</a>
+          <a class="ghost" id="goTeam" href="../app/" style="display:grid;place-items:center;text-decoration:none">Kollegen einladen</a>
         </div>
-        <p class="sim">Entwurf: Mit dem Server entsteht hier dein echtes Büro, leer und nur für dich und dein Team. Bis dahin öffnen beide Knöpfe die Testversion.</p>
+        <p class="sim">Entwurf: Dein Büro ist leer angelegt, mit deinem Namen, und nur in diesem Browser gespeichert. Mit dem Server ist es auf allen Geräten da.</p>
       </section>
     </div>
   </main>
@@ -299,12 +299,19 @@ function trial(){const p=PLANS.find(x=>x[0]===S.plan),y=p[3]*12;
   $("safe").textContent="Heute CHF 0 · Kündbar bis "+dfmt(inDays(29)).slice(4);}
 $("pay").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;S.pay=b.dataset.k;trial();});
 $("f5").onsubmit=e=>{e.preventDefault();trial();show("6t");};
-$("f6").onsubmit=e=>{e.preventDefault();const p=PLANS.find(x=>x[0]===S.plan);
+/* the account, exactly as the server will receive it (POST /konto); until then kept in this browser. The app opens it as its own, empty office (?raum=…) */
+const isoD=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/-/g,"");
+function signup(){const id=uid(),acc={id,space:"b"+id.slice(0,10),email:S.em||"",firm:S.firm,fn:S.fn,ln:S.ln,plan:S.plan,pay:S.pay,start:isoD(inDays(0)),trialEnd:isoD(inDays(30)),until:isoD(inDays(30+365))};
+  try{localStorage.setItem("arkitecton:account",JSON.stringify(acc));}catch(e){}return acc;}
+$("f6").onsubmit=e=>{e.preventDefault();const p=PLANS.find(x=>x[0]===S.plan),acc=signup();
+  $("goProj").href="../app/?raum="+acc.space+"#neu-projekt";$("goTeam").href="../app/?raum="+acc.space+"#einladen";
   $("hi").textContent=S.fn;$("firmShow").textContent=S.firm;
   $("sum").innerHTML=`<div><span>Paket</span><b>${p[2]}, ${p[1]}</b></div><div><span>Gratis bis</span><b>${dfmt(inDays(30)).slice(4)}</b></div><div><span>Danach</span><b>CHF ${fmt(p[3]*12)} pro Jahr</b></div><div><span>Zahlung mit</span><b>${PAYS.find(x=>x[0]===S.pay)[1]}</b></div>`;show(6);};
-$("ent").onclick=()=>{$("who").innerHTML=`<div><span>Büro</span><b>${esc(S.firm||"–")}</b></div><div><span>Name</span><b>${esc([S.fn,S.ln].join(" ").trim()||"–")}</b></div><div><span>E-Mail</span><b>${esc(S.em||"–")}</b></div>`;show(7);};
+$("ent").onclick=()=>{$("who").innerHTML=`<div><span>Büro</span><b>${esc(S.firm||"")}</b></div><div><span>Name</span><b>${esc([S.fn,S.ln].join(" ").trim()||"")}</b></div><div><span>E-Mail</span><b>${esc(S.em||"")}</b></div>`;show(7);};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 $("f7").onsubmit=e=>{e.preventDefault();clr();const n=parseInt($("cnt").value,10);if(!(n>=10))return err("cnt","cntErr",$("cnt").value.trim()?"Für weniger als 10 Personen passt eines der Pakete.":"Bitte gib die Anzahl Personen ein.");
+  try{const a=JSON.parse(localStorage.getItem("arkitecton:anfragen")||"[]");a.push({date:isoD(inDays(0)),email:S.em||"",firm:S.firm||"",fn:S.fn||"",ln:S.ln||"",people:n,note:($("msgx")||{}).value||""});localStorage.setItem("arkitecton:anfragen",JSON.stringify(a));}catch(e){}
   $("hi2").textContent=S.fn||"";$("em2").textContent=S.em||"deine Adresse";$("cnt2").textContent=n;show(8);};
 plans();
 /* draft only: leaf through all screens with example data, without typing */

@@ -46,7 +46,7 @@ async function payPDF(i){
   if(ret>0)ln(L("Rückbehalt ","Retention ")+invPct(i)+" %","- "+nf2.format(ret));if(ret<0)ln(L("Freigabe Rückbehalt","Retention released"),"+ "+nf2.format(-ret));
   doc.line(120,y-1,190,y-1);y+=4;ln(L("Zur Zahlung freigegeben CHF","Released for payment CHF"),nf2.format(payout(i)),true);
   y+=4;kv(L("Zahlbar bis","Payable by"),fdate(i.due));kv("IBAN",k.iban||L("fehlt","missing"));if(i.ref)kv(L("Referenz","Reference"),i.ref);
-  const iss=checksFor(i).filter(c=>c.s==="warn");if(iss.length){y+=4;font(9,true);T(L("Hinweise aus der Prüfung","Notes from the check"),20,y);y+=5.5;font(9);iss.forEach(c=>{doc.splitTextToSize("– "+c.t,170).forEach(l=>{T(l,20,y);y+=4.8;});});}
+  const iss=checksFor(i).filter(c=>c.s==="warn");if(iss.length){y+=4;font(9,true);T(L("Hinweise aus der Prüfung","Notes from the check"),20,y);y+=5.5;font(9);iss.forEach(c=>{doc.splitTextToSize("· "+c.t,170).forEach(l=>{T(l,20,y);y+=4.8;});});}
   y=Math.max(y+18,232);sig3(doc,y,p);
   doc.save(L("Zahlungsfreigabe","Payment-release")+"_"+String(k.name).replace(/[^\w]+/g,"-")+"_"+String(i.no).replace(/[^\w]+/g,"-")+".pdf");
 }
@@ -93,7 +93,7 @@ async function costPDF(){
   await libsPDF();
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"}),F=D.firm,t=totals(rows),fc=r2(rows.reduce((a,r)=>a+r.forecast,0)),closed=!!p.closed;
   const fit=(x,w)=>{if(doc.getTextWidth(x)<=w)return x;while(x.length>3&&doc.getTextWidth(x+"…")>w)x=x.slice(0,-1);return x.trimEnd()+"…";};
-  const T=(x,X,Y,o)=>doc.text(String(x),X,Y,o||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);},n0=v=>v?nf0.format(Math.round(v)):"–",gray=on=>doc.setTextColor(on?110:20);
+  const T=(x,X,Y,o)=>doc.text(String(x),X,Y,o||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);},n0=v=>v?nf0.format(Math.round(v)):"",gray=on=>doc.setTextColor(on?110:20);
   let y=20;font(10,true);T(F.name||"",20,y);font(9);[F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone,F.email].filter(Boolean).forEach((l,n)=>T(l,20,y+5+n*4.5));
   font(10);[p.client,p.cstreet,[p.czip,p.ccity].filter(Boolean).join(" ")].filter(Boolean).forEach((l,n)=>T(l,118,52+n*5));
   font(9);T((F.city?F.city+", ":"")+fdate(iso(TODAY)),118,80);
@@ -106,7 +106,7 @@ async function costPDF(){
   const RV=t.rev,C=RV?[98,117,136,155,173,190]:[106,127,148,169,190],NW=RV?50:58,head=[L("Kostenvor.","Estimate")].concat(RV?[L("KV rev.","Revised")]:[],[L("Vergeben","Awarded"),L("Abgerechnet","Billed"),closed?L("Endkosten","Final cost"):L("Prognose","Forecast"),L("Reserve","Reserve")]);
   const th=()=>{font(7.5,true);T("BKP",20,y);T(L("Arbeitsgattung","Trade"),33,y);head.forEach((h,n)=>T(h,C[n],y,{align:"right"}));y+=2;doc.setLineWidth(.2);doc.line(20,y,190,y);y+=4.5;};
   th();
-  const nums=(vals,b)=>{if(!RV)vals.splice(1,1);const last=vals.length-1;font(8,b);vals.forEach((v,n)=>{if(n===last&&v<0)doc.setTextColor(180,40,30);T(v===null?"–":n0(v),C[n],y,{align:"right"});gray(0);});};
+  const nums=(vals,b)=>{if(!RV)vals.splice(1,1);const last=vals.length-1;font(8,b);vals.forEach((v,n)=>{if(n===last&&v<0)doc.setTextColor(180,40,30);T(v===null?"":n0(v),C[n],y,{align:"right"});gray(0);});};
   /* for the client: main groups (2 Gebäude) and groups (21 Rohbau 1) with their subtotals, not every single item */
   bkpOutline(rows,2).forEach(e=>{const rs=e.rows,main=e.lv===0;
     if(main&&y>258){doc.addPage();y=20;th();}else if(y>270){doc.addPage();y=20;th();}
@@ -131,7 +131,7 @@ async function finalPDF(){
   const fc=r2(rows.reduce((a,r)=>a+r.forecast,0)),dev=r2(fc-t.kv),devP=t.kv?dev/t.kv*100:0;
   const fit=(x,w)=>{if(doc.getTextWidth(x)<=w)return x;while(x.length>3&&doc.getTextWidth(x+"…")>w)x=x.slice(0,-1);return x.trimEnd()+"…";};
   const T=(x,X,Y,o)=>doc.text(String(x),X,Y,o||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);},gray=on=>doc.setTextColor(on?110:20);
-  const n0=v=>v?nf0.format(Math.round(v)):"–",sg=v=>!Math.round(v)?"–":(v>0?"+":"-")+nf0.format(Math.abs(Math.round(v)));
+  const n0=v=>v?nf0.format(Math.round(v)):"",sg=v=>!Math.round(v)?"":(v>0?"+":"-")+nf0.format(Math.abs(Math.round(v)));
   let y=20;font(10,true);T(F.name||"",20,y);font(9);[F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone,F.email].filter(Boolean).forEach((l,n)=>T(l,20,y+5+n*4.5));
   font(10);[p.client,p.cstreet,[p.czip,p.ccity].filter(Boolean).join(" ")].filter(Boolean).forEach((l,n)=>T(l,118,52+n*5));
   font(9);T((F.city?F.city+", ":"")+fdate(iso(TODAY)),118,80);

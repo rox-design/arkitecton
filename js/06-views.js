@@ -246,7 +246,7 @@ function viewContractor(k){
       const stats=ws.map(w=>{const iv=inv.filter(i=>i.w===w.id),paid=iv.filter(i=>i.status==="bezahlt").reduce((a,i)=>a+payout(i),0),ret=iv.filter(counted).reduce((a,i)=>a+retention(i),0);
         /* the retention tile only where the contract has one */
         return `${multi?`<div class="ctx">BKP ${w.bkp} ${esc(bName(w.bkp))}</div>`:""}<div class="stats">
-        <button type="button" class="stat" data-act="form" data-f="contract" data-id="${k.id}" data-w="${w.id}"><span class="sl">${L("Werkvertrag","Contract")}</span><span class="sv">${w.sum?chf(w.sum,false):"–"}</span><span class="ss">BKP ${w.bkp}</span></button>
+        <button type="button" class="stat" data-act="form" data-f="contract" data-id="${k.id}" data-w="${w.id}"><span class="sl">${L("Werkvertrag","Contract")}</span><span class="sv">${w.sum?chf(w.sum,false):L("fehlt","missing")}</span><span class="ss">BKP ${w.bkp}</span></button>
         <div class="stat"><span class="sl">${L("Ausbezahlt","Paid out")}</span><span class="sv">${chf(paid,false)}</span><span class="ss">${(n=>n+" "+(n===1?L("Zahlung","payment"):L("Zahlungen","payments")))(iv.filter(i=>i.status==="bezahlt").length)}</span></div>
         ${retPct(w)>0||ret>0?`<div class="stat"><span class="sl">${L("Rückbehalt","Retention")}</span><span class="sv">${chf(ret,false)}</span><span class="ss">${retPct(w)} %</span></div>`:""}</div>`;}).join("");
       const rows=inv.map(i=>{const w=W(i.w);return row({act:"open-inv",id:i.id,c:STATUS[i.status].c,title:typeLabel(i)+(multi?` <span class="sp">· BKP ${w.bkp}</span>`:""),meta:esc(i.no)+" · "+fdate(i.date),amt:chf(i.gross,false),label:stLabel(i.status)});}).join("");
@@ -278,7 +278,7 @@ function viewContractor(k){
     ${S.wid&&W(S.wid)&&W(S.wid).k===k.id?"":docsFold(docsGrouped("contractor",k.id,L("Dokumente","Documents"),L("Offerten, Werkverträge, Versicherungsnachweise mit ＋ ablegen.","Store offers, contracts and certificates with ＋.")),docsOfContractor(k.id))}
   </div>`;
 }
-const ONE_BROW=(r,act,sub,base,pc)=>`<button type="button" class="brow row${S.hl===r.b.bkp?" hl":""}" ${act}><span class="code">${r.b.bkp}</span><div><span>${esc(tx(r.b))}</span><div class="bar"><i class="c-paid" style="width:${pc(r.paid)}%"></i><i class="c-appr" style="width:${pc(r.approved)}%"></i><i class="c-open" style="width:${pc(r.open)}%"></i>${r.kv?`<span class="kv" style="left:${r.kv/base*100}%"></span>`:""}</div><span class="bsub">${sub}</span></div><span class="kvc">${r.kv?chf(r.kv,false):"–"}</span><span class="nums${r.none?" mute":""}">${r.forecast?chf(r.forecast,false):"–"}</span><span class="rest ${r.rest<0?"up":r.none?"mute":""}">${r.kv&&!r.none?chf(r.rest,false):"–"}</span></button>`;
+const ONE_BROW=(r,act,sub,base,pc)=>`<button type="button" class="brow row${S.hl===r.b.bkp?" hl":""}" ${act}><span class="code">${r.b.bkp}</span><div><span>${esc(tx(r.b))}</span><div class="bar"><i class="c-paid" style="width:${pc(r.paid)}%"></i><i class="c-appr" style="width:${pc(r.approved)}%"></i><i class="c-open" style="width:${pc(r.open)}%"></i>${r.kv?`<span class="kv" style="left:${r.kv/base*100}%"></span>`:""}</div><span class="bsub">${sub}</span></div><span class="kvc">${r.kv?chf(r.kv,false):""}</span><span class="nums${r.none?" mute":""}">${r.forecast?chf(r.forecast,false):""}</span><span class="rest ${r.rest<0?"up":r.none?"mute":""}">${r.kv&&!r.none?chf(r.rest,false):""}</span></button>`;
 /* budget positions and the filters behind the Budget tiles; shared by the page and its tile sheets */
 const BUD_F={all:r=>true,aw:r=>r.awarded>0,no:r=>!r.awarded,over:r=>r.rest<0};
 /* the BKP table (grouped by main group with subtotals, a bar per position, legend) for the given positions */
@@ -300,7 +300,7 @@ function budgetTable(rows){
     const kids=[...n.kids.values()].map(g=>{
       const rs=flat(g);
       return [g.code,(()=>{const kv=rs.reduce((a,r)=>a+(r.kv||0),0),aw=rs.reduce((a,r)=>a+(r.forecast||0),0),rest=rs.reduce((a,r)=>a+(r.kv?r.rest:0),0),o=isOpen(g.code,lv);
-      return `<button type="button" class="bgroup lv${lv}" style="--lv:${lv}" data-act="bgrp" data-id="${g.code}" aria-expanded="${o}"><span class="code">${g.code}</span><span class="gn"><i class="car" aria-hidden="true"></i><span>${esc(gName(g.code))}${kv?`<span class="bmob gsub">KV ${nf0.format(kv)} · ${fcL} ${nf0.format(aw)}</span>`:""}</span></span><span class="kvc">${kv?chf(kv,false):"–"}</span><span class="nums">${aw?chf(aw,false):"–"}</span><span class="rest${rest<0?" up":rs.every(r=>r.none)?" mute":""}">${kv&&!rs.every(r=>r.none)?chf(rest,false):"–"}</span></button>${o?draw(g,lv+1):""}`;})()];});
+      return `<button type="button" class="bgroup lv${lv}" style="--lv:${lv}" data-act="bgrp" data-id="${g.code}" aria-expanded="${o}"><span class="code">${g.code}</span><span class="gn"><i class="car" aria-hidden="true"></i><span>${esc(gName(g.code))}${kv?`<span class="bmob gsub">KV ${nf0.format(kv)} · ${fcL} ${nf0.format(aw)}</span>`:""}</span></span><span class="kvc">${kv?chf(kv,false):""}</span><span class="nums">${aw?chf(aw,false):""}</span><span class="rest${rest<0?" up":rs.every(r=>r.none)?" mute":""}">${kv&&!rs.every(r=>r.none)?chf(rest,false):""}</span></button>${o?draw(g,lv+1):""}`;})()];});
     return own.concat(kids).sort((a,b)=>sortK(a[0],b[0])).map(x=>x[1]).join("");};
   const br=draw(root,0);
   return `<div class="btable"><div class="bhead"><span>BKP</span><span>${L("Arbeitsgattung","Trade")}</span><span class="kvc">${L("Kostenvoranschlag","Estimate")}</span><span class="nums">${fcL}</span><span class="rest">${L("Reserve","Reserve")}</span></div>${br}
@@ -373,7 +373,7 @@ function viewSettings(){
     <section><div class="sh"><h2>${L("Daten und Sicherung","Data and backup")}</h2></div>
       <div class="menu setmenu">${menuItems(sheetDef("daten"))}</div>
       <p class="fine" style="color:var(--muted);font-size:.78rem;max-width:62ch">${esc(sheetDef("daten").note||"")}</p>
-    <p class="fine" style="color:var(--faint);font-size:.78rem;margin-top:18px">${L("Version","Version")} ${esc(((document.querySelector('script[src*="app.js"]')||{}).src||"").split("v=")[1]||"–")}</p>
+    <p class="fine" style="color:var(--faint);font-size:.78rem;margin-top:18px">${L("Version","Version")} ${esc(((document.querySelector('script[src*="app.js"]')||{}).src||"").split("v=")[1]||"")}</p>
     </section>
   </div>`;
 }
@@ -535,7 +535,7 @@ function viewPerson(m,tsw){
   return `<div class="page">
     <button type="button" class="back" data-act="back-m">${BACK_I}${L("Büroprofil","Office profile")}</button>
     ${ph(L("Team","Team")+(cr?" · "+tx(ROLES[cr]):""),esc(m.name),esc(m.qual||""),ib("edit",L("Person bearbeiten","Edit person"),`data-act="form" data-f="person" data-id="${m.id}"`))}
-    <div class="stats">${st(L("Berufserfahrung","Experience"),tot?yrs(tot):"0",tot?L("seit ","since ")+startY(m):L("Werdegang erfassen","add career"))}${st(L("Als Projektleiter","As project lead"),pl?yrs(pl):"0",pl?L("Projektleitung","project management"):L("keine Erfahrung erfasst","none recorded"))}${st(L("Als Bauleiter","As site manager"),bl?yrs(bl):"–",xs.includes("blfa")?tx(XQ.blfa):bl?L("Bauleitung","site management"):L("keine Erfahrung erfasst","none recorded"))}</div>
+    <div class="stats">${st(L("Berufserfahrung","Experience"),tot?yrs(tot):"0",tot?L("seit ","since ")+startY(m):L("Werdegang erfassen","add career"))}${st(L("Als Projektleiter","As project lead"),pl?yrs(pl):"0",pl?L("Projektleitung","project management"):L("keine Erfahrung erfasst","none recorded"))}${st(L("Als Bauleiter","As site manager"),bl?yrs(bl):L("keine","none"),xs.includes("blfa")?tx(XQ.blfa):bl?L("Bauleitung","site management"):L("keine Erfahrung erfasst","none recorded"))}</div>
     <section><div class="sh"><h2>${L("Werdegang","Career")}</h2><span class="cnt">${car.length}</span><span class="right"><button type="button" class="ghost" data-act="form" data-f="career" data-id="${m.id}">+ ${L("Station","Position")}</button></span></div><div class="rows">${rows||`<div class="empty"><span>${L("Noch kein Werdegang. Erfassen Sie die Rollen mit Jahren, auch bei früheren Arbeitgebern.","No career yet. Add roles with years, including former employers.")}</span></div>`}</div></section>
     <section><div class="sh"><h2>${L("Zusatzqualifikationen","Additional qualifications")}</h2><span class="cnt">${xs.length}</span></div><div class="rows">${xs.map(x=>`<div class="row static">${dot("ok")}<span class="rt">${tx(XQ[x])}</span><span class="rm"></span><span class="ra"></span><span class="rl"></span></div>`).join("")||`<div class="empty"><span>${L("Keine erfasst. Über den Stift oben ergänzen.","None yet. Add them with the pencil above.")}</span></div>`}</div></section>
   </div>`;

@@ -21,7 +21,7 @@ const TODAY=(()=>{const d=new Date();d.setHours(0,0,0,0);return d;})();
 const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const toDate=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,m-1,d);};
 const addDays=(s,n)=>{const d=toDate(s);d.setDate(d.getDate()+n);return iso(d);};
-const fdate=s=>{if(!s)return "–";const d=toDate(s);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();};
+const fdate=s=>{if(!s)return L("kein Datum","no date");const d=toDate(s);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+"."+d.getFullYear();};
 const daysTo=s=>Math.round((toDate(s)-TODAY)/86400000);
 
 /* ---------- text and numbers ---------- */
@@ -72,18 +72,18 @@ function seedTenders(){
     office:{disc:["291"],
       team:[{role:{de:"Projektleiter",en:"Project lead"},qual:"dipl. Architekt FH",years:18,tags:["pl"]},{role:{de:"Bauleiter",en:"Site manager"},qual:"Bauleiter Hochbau mit eidg. Fachausweis",years:12,tags:["bl"]},{role:{de:"Architekt",en:"Architect"},qual:"MSc ETH Architektur",years:6,tags:[]}],
       refs:[
-        {id:"r1",de:"Erweiterung Schulhaus, Horgen",en:"School extension, Horgen",client:"Schulgemeinde",pub:true,type:"schule",year:2024,cost:6.8,phases:"31–53"},
-        {id:"r2",de:"Instandsetzung Wohnsiedlung, Thalwil",en:"Housing estate refurbishment, Thalwil",client:"Wohnbaugenossenschaft",pub:false,type:"instandsetzung",year:2022,cost:4.2,phases:"31–53"},
-        {id:"r3",de:"Neubau Doppelkindergarten, Adliswil",en:"New double kindergarten, Adliswil",client:"Schulgemeinde",pub:true,type:"schule",year:2021,cost:2.9,phases:"32–53"},
-        {id:"r4",de:"Umbau Gemeindehaus, Rüschlikon",en:"Town hall conversion, Rüschlikon",client:"Politische Gemeinde",pub:true,type:"instandsetzung",year:2019,cost:1.6,phases:"41–53"}]},
+        {id:"r1",de:"Erweiterung Schulhaus, Horgen",en:"School extension, Horgen",client:"Schulgemeinde",pub:true,type:"schule",year:2024,cost:6.8,phases:"31 bis 53"},
+        {id:"r2",de:"Instandsetzung Wohnsiedlung, Thalwil",en:"Housing estate refurbishment, Thalwil",client:"Wohnbaugenossenschaft",pub:false,type:"instandsetzung",year:2022,cost:4.2,phases:"31 bis 53"},
+        {id:"r3",de:"Neubau Doppelkindergarten, Adliswil",en:"New double kindergarten, Adliswil",client:"Schulgemeinde",pub:true,type:"schule",year:2021,cost:2.9,phases:"32 bis 53"},
+        {id:"r4",de:"Umbau Gemeindehaus, Rüschlikon",en:"Town hall conversion, Rüschlikon",client:"Politische Gemeinde",pub:true,type:"instandsetzung",year:2019,cost:1.6,phases:"41 bis 53"}]},
     tenders:[
-      {id:"t1",title:{de:"Instandsetzung Schulanlage",en:"School complex refurbishment"},client:"Stadt Zürich, Amt für Hochbauten",proc:"sel",phases:"31–53",cost:9.5,qDue:addDays(t0,9),due:addDays(t0,23),status:"neu",
+      {id:"t1",title:{de:"Instandsetzung Schulanlage",en:"School complex refurbishment"},client:"Stadt Zürich, Amt für Hochbauten",proc:"sel",phases:"31 bis 53",cost:9.5,qDue:addDays(t0,9),due:addDays(t0,23),status:"neu",
         reqs:[{k:"refs",n:2,since:2016,minCost:2.5,pub:true,types:["schule","instandsetzung"]},{k:"team",tag:"bl"},{k:"disc",need:["291"]}],docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"},A3],done:{}},
-      {id:"t2",title:{de:"Rahmenvertrag Kleinprojekte",en:"Framework contract, small projects"},client:"Stadt Zürich, Amt für Hochbauten",proc:"sel",phases:"31–53",cost:3,qDue:addDays(t0,-1),due:addDays(t0,16),status:"arbeit",
+      {id:"t2",title:{de:"Rahmenvertrag Kleinprojekte",en:"Framework contract, small projects"},client:"Stadt Zürich, Amt für Hochbauten",proc:"sel",phases:"31 bis 53",cost:3,qDue:addDays(t0,-1),due:addDays(t0,16),status:"arbeit",
         reqs:[{k:"refs",n:1,since:2019,minCost:1,pub:true,types:null},{k:"team",tag:"pl"},{k:"disc",need:["291"]}],docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"},A3],done:{d3:true}},
-      {id:"t3",title:{de:"Neubau Kindergarten",en:"New kindergarten"},client:"Gemeinde Kilchberg",proc:"offen",phases:"31–53",cost:7.2,qDue:addDays(t0,14),due:addDays(t0,34),status:"neu",
+      {id:"t3",title:{de:"Neubau Kindergarten",en:"New kindergarten"},client:"Gemeinde Kilchberg",proc:"offen",phases:"31 bis 53",cost:7.2,qDue:addDays(t0,14),due:addDays(t0,34),status:"neu",
         reqs:[{k:"refs",n:1,since:2016,minCost:2.5,pub:true,types:["schule"]},{k:"team",tag:"bl"},{k:"disc",need:["291","292"]}],docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"},{id:"d5",de:"Partnerbüro Bauingenieurwesen",en:"Structural engineering partner"},{id:"d6",de:"Honorarangebot SIA 102",en:"Fee offer SIA 102"}],done:{}},
-      {id:"t4",title:{de:"Instandsetzung Verwaltungsgebäude",en:"Office building refurbishment"},client:"Kanton Zürich, Hochbauamt",proc:"sel",phases:"31–53",cost:28,qDue:addDays(t0,13),due:addDays(t0,29),status:"neu",
+      {id:"t4",title:{de:"Instandsetzung Verwaltungsgebäude",en:"Office building refurbishment"},client:"Kanton Zürich, Hochbauamt",proc:"sel",phases:"31 bis 53",cost:28,qDue:addDays(t0,13),due:addDays(t0,29),status:"neu",
         reqs:[{k:"refs",n:2,since:2014,minCost:15,pub:true,types:null},{k:"team",tag:"bl"},{k:"disc",need:["291"]}],docs:[{id:"d1",auto:"refs"},{id:"d2",auto:"team"},{id:"d3",auto:"self"}],done:{}}
     ]};
 }
@@ -145,7 +145,7 @@ function exampleSwap(to){
 }
 /* a real start: no example tenders, references or team */
 function seedEmpty(){const tt=seedTenders();return {v:1,seq:100,events:[],pid:null,firm:{name:""},projects:[],contractors:[],contracts:[],invoices:[],fees:[],office:Object.assign({},tt.office,{team:[],refs:[]}),tenders:[],example:false};}
-const SAMPLE={name:"Meier Malerei GmbH",street:"Zürcherstrasse 88",zip:"8820",city:"Wädenswil",iban:"CH44 3199 9123 0008 8901 2",amount:12450,ref:"21 00000 00003 13947 14300 09017",no:"2026-417",msg:"Objekt: MFH Seestr. 12, Wädenswil – Malerarbeiten Treppenhaus"};
+const SAMPLE={name:"Meier Malerei GmbH",street:"Zürcherstrasse 88",zip:"8820",city:"Wädenswil",iban:"CH44 3199 9123 0008 8901 2",amount:12450,ref:"21 00000 00003 13947 14300 09017",no:"2026-417",msg:"Objekt: MFH Seestr. 12, Wädenswil, Malerarbeiten Treppenhaus"};
 /* three invoices at once: one new, one more progress payment, one already recorded */
 const SAMPLES=[SAMPLE,
   {name:"Keller Bau AG",street:"Zugerstrasse 41",zip:"8810",city:"Horgen",iban:"CH93 0076 2011 6238 5295 7",amount:45000,ref:"21 00000 00001 10233 41100 00041",no:"AK-092",msg:"Akonto 4 · Objekt: MFH Seestrasse 12, Wädenswil"},

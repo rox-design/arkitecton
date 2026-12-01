@@ -32,6 +32,7 @@ async def main():
     ok('Danach öffnet sich gleich die Mail mit dem Werkvertrag',await pg.evaluate("S.mail&&S.mail.kind")=='wv')
     async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
     ok('Werkvertrag als PDF, benannt wie im Büro (WV Nr, BKP, Firma)',(await d.value).suggested_filename.startswith('WV '))
+    ok('Werkvertrag im Projekt abgelegt (Projektdokumente, Werkverträge)',await pg.evaluate(f"(()=>{{const w=W(QT('{q}').w),d=w&&DOCS().find(x=>x.id===w.wvDoc);return !!d&&d.kind==='wv'&&d.name.startsWith('WV ')}})()"))
     ok('Werkvertrag gesendet vermerkt, Vergleich wieder offen',await pg.evaluate(f"!!QT('{q}').wsent&&S.quote==='{q}'"))
     for i in range(4):
       bt=pg.locator('#overlay .qacts [data-act=q-no]').first

@@ -214,7 +214,7 @@ function erfSubmit(F,fail,backTo){
   if(F.f==="q-award"){const f=QFIRM(q,F.w||q.rec);if(!f)return fail(L("Firma fehlt.","Firm missing."));const c=qCalc(f);
     snap();withP(q.pid,()=>ensureBkp(q.bkp));const w={id:newId("w"),pid:q.pid,k:f.k,bkp:q.bkp,sum:c.tot,ret:SET().ret,offer:null,quote:q.id,no:wvNext(q.pid)};if(f.doc){const dd=DOCS().find(x=>x.id===f.doc);w.offerPdf={doc:f.doc,sum:r2(c.a),date:f.date||iso(TODAY),name:dd?dd.name:""};}D.contracts.push(w);
     Object.assign(q,{award:f.id,awardDate:val("fQAD")||iso(TODAY),w:w.id});saveData();
-    S.form=null;S.quote=q.id;mailOpen(mailWV(q));render();return toast(L("Zusage an ","Awarded to ")+qFirmName(f)+L(": Werkvertrag erstellt",": contract created"),0,0,1);}
+    S.form=null;S.quote=q.id;contractPDF(q,{download:false}).catch(()=>{});mailOpen(mailWV(q));render();return toast(L("Zusage an ","Awarded to ")+qFirmName(f)+L(": Werkvertrag erstellt",": contract created"),0,0,1);}
 }
 
 /* ---------- reading an offer: PDF text, Excel cells, photo kept as document ---------- */
@@ -246,7 +246,7 @@ async function readOffer(file,qid,fid){
   try{if(isPdf(file)){kind="pdf";lines=await pdfText(file);}
     else if(/\.(xlsx|xls|csv)$/i.test(file.name)){kind="xls";await libXLSX();const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});lines=wb.SheetNames.flatMap(n=>XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:false}).map(r=>r.filter(x=>String(x).trim()!=="").join(" ")));}
     else if(/^image\//.test(file.type)){kind="img";}}catch(e){lines=null;}
-  const did=newId("f");await FDB.put(did,file);DOCS().push({id:did,scope:"project",ref:q.pid,name:file.name,type:file.type||"application/octet-stream",size:file.size,date:iso(TODAY)});
+  const did=newId("f");await FDB.put(did,file);DOCS().push({id:did,scope:"doc",ref:q.pid,pid:q.pid,kid:f.k,kind:"of",name:file.name,type:file.type||"application/octet-stream",size:file.size,date:iso(TODAY)});
   const g=lines&&lines.length?guessOffer(lines):{found:{}},n=Object.keys(g.found).length;
   /* address, phone, email and IBAN of the firm come from the offer: no more typing them in */
   let filled=[];if(lines&&lines.length){const k=K(f.k),gf=guessFirm(lines);if(k)Object.keys(gf).forEach(x=>{if(!k[x]&&gf[x]){k[x]=gf[x];filled.push(x);}});}
@@ -363,7 +363,7 @@ function mailAbs(q,f){const p=qP(q),k=K(f.k)||{};
 /* contracts are numbered per project, as in the office's own filing (WV 21, WV 22, ...) */
 const wvNext=pid=>{const ns=D.contracts.filter(w=>w.pid===pid).map(w=>+w.no||0);return Math.max(D.contracts.filter(w=>w.pid===pid).length,...ns,0)+1;};
 const wvName=(q,w,k)=>["WV",w&&w.no,"BKP "+q.bkp,(qName(q).replace(/^BKP \S+ /,"")).split(/[,(]/)[0].trim(),k.name||""].filter(Boolean).join(" ").replace(/[\\/:*?"<>|]+/g,"-")+".pdf";
-async function contractPDF(q){
+async function contractPDF(q,o={}){
   const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),F=D.firm||{},w=W(q.w)||{},ret=w.ret!=null?w.ret:SET().ret;await libsPDF();
   const {jsPDF}=window.jspdf,doc=new jsPDF({unit:"mm",format:"a4"});
   const T=(x,X,Y,o)=>doc.text(String(x),X,Y,o||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);},gray=on=>doc.setTextColor(on?110:20);
@@ -409,7 +409,9 @@ async function contractPDF(q){
   const ob=f.doc&&await FDB.get(f.doc);
   if(ob&&/pdf/i.test(ob.type||"")){try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer()),b=await PDFDocument.load(await ob.arrayBuffer(),{ignoreEncryption:true});
     (await a.copyPages(b,b.getPageIndices())).forEach(pg=>a.addPage(pg));out=new Blob([await a.save()],{type:"application/pdf"});}catch(e){}}
-  saveBlob(name,out);}
+  const w0=W(q.w);if(w0){const old=w0.wvDoc&&DOCS().find(x=>x.id===w0.wvDoc),id=old?old.id:newId("f");await FDB.put(id,out);
+    const d={id,scope:"doc",ref:q.pid,pid:q.pid,kid:f.k,kind:"wv",name,type:"application/pdf",size:out.size,date:iso(TODAY)};if(old)Object.assign(old,d);else DOCS().push(d);w0.wvDoc=id;saveData();}
+  if(o.download!==false)saveBlob(name,out);}
 
 /* ---------- project setup: never at zero, always the next step ---------- */
 function setupSteps(p){return withP(p.id,()=>{const b=(p.budget||[]).length,ws=PC().length;return [
@@ -450,8 +452,10 @@ async function seedQuotes5(){if(!D.example)return;const q=QUOTES().find(x=>x.pid
     [["Arbeiten gemäss Leistungsverzeichnis",nf2.format(c.a)],["Rabatt "+(+f.rabatt||0)+" % auf die Arbeit","- "+nf2.format(c.rab)]].concat(c.sp?[["Fahrt und Übernachtung",nf2.format(c.sp)]]:[]).concat([["Total exkl. MWST",nf2.format(r2(c.a-c.rab+c.sp))],["MWST 8.1 %",nf2.format(r05((c.a-c.rab+c.sp)*.081))]])
       .forEach(([a,b],i)=>{d.text(a,20,76+i*7);d.text(b,190,76+i*7,{align:"right"});});
     d.text("Zahlbar 30 Tage netto"+(+f.skonto?", "+f.skonto+" % Skonto innert 10 Tagen":"")+".",20,120);d.text("Unser Betrieb beschäftigt "+(k.staff||"")+" Mitarbeiter.",20,127);
-    const did=newId("f"),b=new Blob([d.output("arraybuffer")],{type:"application/pdf"}),nm="Offerte "+(k.name||"")+".pdf";await FDB.put(did,b);DOCS().push({id:did,scope:"project",ref:q.pid,name:nm,type:"application/pdf",size:b.size,date:f.date||iso(TODAY)});f.doc=did;}
+    const did=newId("f"),b=new Blob([d.output("arraybuffer")],{type:"application/pdf"}),nm="Offerte "+(k.name||"")+".pdf";await FDB.put(did,b);DOCS().push({id:did,scope:"doc",ref:q.pid,pid:q.pid,kid:f.k,kind:"of",name:nm,type:"application/pdf",size:b.size,date:f.date||iso(TODAY)});f.doc=did;}
   saveData();}
+/* offers of the comparison belong to the project and to the firm, as offers */
+function seedQuotes6(){QUOTES().forEach(q=>q.firms.forEach(f=>{const d=f.doc&&DOCS().find(x=>x.id===f.doc);if(d&&d.scope==="project"){Object.assign(d,{scope:"doc",pid:q.pid,kid:f.k,kind:"of"});}}));}
 function seedQuotes4(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");if(!q)return;q.firms=q.firms.filter(f=>!(/Meier Malerei/.test(qFirmName(f))&&!f.reqSent&&!qGot(f)));}
 function seedQuotes3(){QUOTES().forEach(q=>q.firms.forEach(f=>{if(f.status==="angefragt"&&!f.reqSent&&f.asked&&f.asked<iso(TODAY)){f.reqSent=f.asked;f.due=addDays(f.asked,14);}}));}
 function seedQuotes2(){if(!D.example)return;const q=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");if(!q||q.award||q.firms.length>=4)return;

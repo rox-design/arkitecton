@@ -415,7 +415,8 @@ function popItems(kind,key){
   /* draft: the project switch under the project name */
   if(kind==="switch")return activeProjects().map(x=>Object.assign(it((x.id===D.pid?"✓  ":"")+x.name+(x.place?" · "+x.place:""),"pick-project",`data-id="${x.id}"`),{cur:x.id===D.pid})).concat([Object.assign(it(L("＋ Neues Projekt","＋ New project"),"form-project"),{sep:true}),it(L("Alle Projekte","All projects"),"nav",'data-v="projekte"')]);
   if(kind==="qfirm"){const [qid,fid]=key.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)return [];
-    return [it(qGot(f)?L("Offerte ändern","Edit offer"):L("Offerte erfassen","Enter offer"),"q-offer",`data-id="${qid}" data-c="${fid}"`),Object.assign(it(L("Aus dem Vergleich entfernen","Remove from comparison"),"q-rm",`data-id="${qid}|${fid}"`),{danger:true})];}
+    const w=q.award===fid&&W(q.w);
+    return [...(f.doc?[it(L("Offerte ansehen","View offer"),"doc-open",`data-id="${f.doc}"`)]:[]),...(w&&w.wvDoc?[it(L("Werkvertrag ansehen","View contract"),"doc-open",`data-id="${w.wvDoc}"`)]:[]),it(qGot(f)?L("Offerte ändern","Edit offer"):L("Offerte erfassen","Enter offer"),"q-offer",`data-id="${qid}" data-c="${fid}"`),Object.assign(it(L("Aus dem Vergleich entfernen","Remove from comparison"),"q-rm",`data-id="${qid}|${fid}"`),{danger:true})];}
   if(kind==="doc"){const d=DOCS().find(x=>x.id===key);if(!d)return [];return [it(L("Öffnen","Open"),"doc-open",`data-id="${d.id}"`),it(d.scope==="tender"||d.scope==="firm"?L("Gültigkeit bearbeiten","Edit validity"):L("Bearbeiten","Edit"),"form",`data-f="docvalid" data-id="${d.id}"`),Object.assign(it(L("Löschen","Delete"),"doc-del",`data-id="${d.id}"`),{danger:true})];}
   if(kind==="nav"&&key===S.view){const on=pageActs();return navList.filter(x=>!on.has(itemKey(x)));}
   if(kind==="nav")return navList;

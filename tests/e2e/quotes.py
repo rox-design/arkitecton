@@ -54,8 +54,8 @@ async def main():
     ok('Gewählte Firmen stehen als Marken über dem Feld',await pg.locator('#overlay .cbc').count()==2)
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
     ok('Nach dem Anfragen öffnet sich gleich die Offertanfrage',await pg.evaluate("S.mail&&S.mail.kind")=='req')
-    await pg.fill('#mTo','info@spezialabbruch.example');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
-    ok('Anfrage gesendet vermerkt, Adresse bei der Firma gemerkt',await pg.evaluate(f"(()=>{{const q=QT('{q2}'),f=q.firms.find(f=>f.reqSent===iso(TODAY));return !!f&&!!f.due&&D.contractors.some(k=>k.email==='info@spezialabbruch.example'||K(f.k).email)}})()"))
+    await pg.fill('#mTo','info@spezialabbruch.ch');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
+    ok('Anfrage gesendet vermerkt, Adresse bei der Firma gemerkt',await pg.evaluate(f"(()=>{{const q=QT('{q2}'),f=q.firms.find(f=>f.reqSent===iso(TODAY));return !!f&&!!f.due&&D.contractors.some(k=>k.email==='info@spezialabbruch.ch'||K(f.k).email)}})()"))
     ok('Beide angefragt, die neue Firma angelegt',await pg.evaluate(f"QT('{q2}').firms.length===6&&D.contractors.some(k=>k.name==='Spezialabbruch Test AG')"))
     # remove a firm through its «···», undo brings it back
     await pg.evaluate("closeAll()");q3=await pg.evaluate("QUOTES().find(q=>q.bkp==='112').id")
@@ -71,6 +71,9 @@ async def main():
     ok('Rabatt nur auf die Arbeit, Spesen ohne Rabatt',await pg.evaluate("(()=>{const c=qCalc({amount:10000,rabatt:5,spesen:1000,mwst:8.1});return c.rab===500&&c.net===10500&&c.tot===11350.5})()"))
     ok('Spesen werden aus der Offerte erkannt',await pg.evaluate("guessOffer(['Arbeiten 10000.00','Fahrt und Übernachtung 7010.40','Total exkl. MWST 17010.40']).spesen")==7010.4)
     ok('Firmenangaben aus dem Briefkopf der Offerte',await pg.evaluate("(()=>{const g=guessFirm(['Holzbau Muster AG','Seestrasse 55','8805 Richterswil','Tel. 044 784 11 22','info@holzbau-muster.ch']);return g.zip==='8805'&&g.city==='Richterswil'&&g.street==='Seestrasse 55'&&g.email==='info@holzbau-muster.ch'})()"))
+    await pg.evaluate("closeAll();const q=QUOTES().find(q=>q.bkp==='421'),f=q.firms[0];K(f.k).email='offerten@test.example';mailOpen(mailAbs(q,f))");await pg.wait_for_timeout(200)
+    ok('Erfundene Beispieladressen (.example) stehen nie im Adressfeld',await pg.input_value('#mTo')=='')
+    await pg.evaluate("closeAll()")
     ok('Keine Skriptfehler (Desktop)',not errs,errs)
     await ctx.close()
     for w in (390,320):

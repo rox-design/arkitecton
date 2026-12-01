@@ -12,6 +12,8 @@ const ROOT=/\/app\/(index\.html)?$/.test(location.pathname)?"../":"";
 const DRAFT=(()=>{try{const q=new URLSearchParams(location.search).get("entwurf");if(q==="aus"){sessionStorage.removeItem("ark-entwurf");return "";}if(q)sessionStorage.setItem("ark-entwurf",q);return q||sessionStorage.getItem("ark-entwurf")||"";}catch(e){return "";}})();
 /* simpler entries and the offer comparison (draft «erfassung», adopted on 30.11.2026); kept as a flag so the parts stay easy to find */
 const ERF=true;
+/* addresses invented for the example data end in .example (a reserved domain): they are never put into an email as recipient */
+const realMail=x=>/\.example$/i.test(String(x||"").trim())?"":String(x||"").trim();
 
 
 /* ---------- dates ---------- */

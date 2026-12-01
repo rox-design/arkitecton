@@ -297,6 +297,8 @@ function demo(){if(!S.em){S.em="anna@muster-architekten.ch";$("email").value=S.e
 function jump(n){demo();if(n==="6t")trial();else if(n===6){trial();$("f6").requestSubmit();return;}else if(n===7){$("ent").click();return;}else if(n===8){$("ent").click();$("cnt").value="14";$("f7").requestSubmit();return;}show(n);}
 const _show=show;show=function(n){_show(n);const i=ALL.indexOf(n);$("dPos").textContent=(i+1)+"/"+ALL.length+" "+NAMES[n];$("dPrev").disabled=i<=0;$("dNext").disabled=i>=ALL.length-1;};
 $("dPrev").onclick=()=>jump(ALL[Math.max(0,ALL.indexOf(S.step)-1)]);$("dNext").onclick=()=>jump(ALL[Math.min(ALL.length-1,ALL.indexOf(S.step)+1)]);
+/* draft only: every field is already filled with the example, so every button simply goes on */
+demo();cells.forEach((c,i)=>c.value="A7K2Q9"[i]);$("cnt").value="14";
 {const h=location.hash.slice(1),n=h==="6t"?"6t":+h;ALL.includes(n)?jump(n):show(1);}
 (()=>{const m=$("mosaic"),N=40;let h="";for(let i=0;i<N;i++){const r=Math.random();h+=`<i class="${r<.18?"k":r<.5?"m":r>.97?"r":""}"></i>`;}m.innerHTML=h;
   const c=[...m.children];if(!c.some(x=>x.classList.contains("r")))c[13].className="r";

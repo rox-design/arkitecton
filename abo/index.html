@@ -15,10 +15,10 @@
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
-.dnav{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:4px;background:#b8321a;color:#fff;font-size:.85rem;padding:4px 6px 4px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.dnav{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:4px;background:#b8321a;color:#fff;font-size:.85rem;padding:4px 6px 4px 14px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .dnav span{font-weight:600;margin-right:4px}.dnav b{font-weight:500;min-width:4.6em;text-align:center;white-space:nowrap}
 .dnav button{min-width:44px;min-height:40px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:1.2rem;cursor:pointer}
-.main{padding-bottom:96px}
+@media (max-width:860px){.dnav{left:auto;right:10px;transform:none;top:12px;padding:2px 4px 2px 10px;font-size:.8rem}.dnav span{display:none}.dnav b{min-width:0}}
 .draft{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:5;background:#b8321a;color:#fff;font-size:.8rem;font-weight:600;letter-spacing:.04em;padding:6px 14px;border-radius:999px}
 .split{display:grid;grid-template-columns:minmax(380px,1fr) minmax(420px,1.1fr);min-height:100vh}
 
@@ -89,7 +89,7 @@ input[aria-invalid="true"]{border-color:var(--crit)}
 .code{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .code input{width:100%;min-height:56px;text-align:center;font-size:1.4rem;padding:0;border:1px solid var(--line2);border-radius:12px;background:var(--raise);color:var(--ink);font-family:inherit}
 .code input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
-.ghost[hidden]{display:none}
+.ghost[hidden]{display:none!important}
 .ghost{min-height:48px;width:100%;border:1.5px solid var(--line2);border-radius:999px;background:none;color:var(--ink);font:inherit;font-weight:500;cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .plans{display:grid;gap:10px}
@@ -125,8 +125,8 @@ textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-m
 .sim{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:.85rem;color:var(--muted)}
 @media (max-width:360px){.code{gap:5px}.code input{min-height:48px;font-size:1.2rem}.two{grid-template-columns:1fr}}
 /* the heading stays at the same height on every screen, also on the computer (no vertical centring that moves with the content) */
-.main{justify-content:flex-start;padding-top:max(12vh,72px)}
-@media (max-width:860px){.main{padding-top:72px}}
+.main{justify-content:flex-start;padding-top:max(8vh,48px)}
+@media (max-width:860px){.main{padding-top:20px}.mlogo{margin-bottom:12px}.top{margin-bottom:16px}.step h1{font-size:1.75rem}.tl{margin-top:20px}.tl li{padding-bottom:14px}#f6{margin-top:18px!important}.step form{margin-top:20px}#who{display:none}}
 html{scroll-behavior:auto;overflow-anchor:none}
 </style>
 </head>
@@ -206,7 +206,7 @@ html{scroll-behavior:auto;overflow-anchor:none}
         <p class="sub">Ab 10 Personen machen wir dir ein Angebot nach Mass.</p>
         <form id="f7" novalidate style="display:grid;gap:16px">
           <div><label for="cnt">Wie viele Personen?</label><input id="cnt" type="text" inputmode="numeric" autocomplete="off" placeholder="z. B. 14" aria-describedby="cntErr"><div class="err" id="cntErr" role="alert"></div></div>
-          <div><label for="msgx">Was ist dir wichtig? <span style="color:var(--faint)">freiwillig</span></label><textarea id="msgx" rows="4" placeholder="z. B. mehrere Standorte, Einführung im Team"></textarea></div>
+          <div><label for="msgx">Was ist dir wichtig? <span style="color:var(--faint)">freiwillig</span></label><textarea id="msgx" rows="3" placeholder="z. B. mehrere Standorte, Einführung im Team"></textarea></div>
           <div class="sum" id="who"></div>
           <button class="btn" type="submit">Anfrage senden</button>
         </form>

@@ -58,10 +58,12 @@ function quoteHTML(){
       +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small></span>`:off||!f.reqSent?"":`<span class="qv"><small class="qpend${f.reqSent&&f.due&&f.due<iso(TODAY)?" l-crit":""}">${f.reqSent?(f.due&&f.due<iso(TODAY)?L("überfällig","overdue"):L("ausstehend","outstanding")):L("nicht gesendet","not sent")}</small></span>`);
     const body=pick?`<button type="button" class="qpick" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}" aria-label="${esc(qFirmName(f)+L(" als Empfehlung markieren"," mark as recommended"))}">${main}</button>`:`<div class="qpick">${main}</div>`;
     const b=(act,t,pri)=>`<button type="button" class="btn sm${pri?" primary":""}" data-act="${act}" data-id="${q.id}" data-c="${f.id}">${t}</button>`;
+    const upl=()=>`<label class="btn sm">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`;
     let acts="";
     if(open&&has&&!off)acts=b("q-yes",L("Zusage","Award"),isRec)+b("q-no",L("Absage","Reject"));
-    else if(open&&!has&&!off&&!f.reqSent)acts=b("q-req",L("Anfrage senden","Send inquiry"),true);
-    else if(open&&!has&&!off)acts=`<label class="btn sm">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`+b("q-no",L("Absage","Reject"));
+    /* an offer often comes without a request from arkitecton (phone, own email): it can be uploaded right away */
+    else if(open&&!has&&!off&&!f.reqSent)acts=b("q-req",L("Anfrage senden","Send inquiry"),true)+upl();
+    else if(open&&!has&&!off)acts=upl()+b("q-no",L("Absage","Reject"));
     else if(!open&&isAw&&!q.wsent)acts=b("q-wv",L("Werkvertrag senden","Send contract"),true);
     else if(!open&&!isAw&&!sent)acts=b("q-no",L("Absage senden","Send rejection"));
     return `<li class="qc${isRec||isAw?" on":""}${off||(!open&&!isAw)?" off":""}"><div class="qtop">${body}<button type="button" class="ib qmore" data-act="q-more" data-id="${q.id}" data-c="${f.id}" aria-haspopup="menu" aria-label="${esc(L("Weitere Aktionen für ","More actions for ")+qFirmName(f))}">${ico("more")}</button></div>${acts?`<div class="qacts">${acts}</div>`:""}</li>`;}).join("");
@@ -81,7 +83,7 @@ function quoteHTML(){
       <div class="qkpi"><div><span>${esc(bud)}</span><b>${chf(av,false)}</b></div>${best?`<div><span>${L("Günstigste","Cheapest")}</span><b>${chf(best.tot,false)}</b><small class="${diff>=0?"l-ok":"l-crit"}">${diff>=0?L(`${nf0.format(diff)} unter Budget`,`${nf0.format(diff)} under budget`):L(`${nf0.format(-diff)} über Budget`,`${nf0.format(-diff)} over budget`)}</small></div>`:""}</div>
       ${q.firms.length?`<div class="qhead"><span>${L("Firma","Firm")}</span><span>${L("Total inkl. MWST","Total incl. VAT")}</span></div><ol class="qlist">${rows}</ol>`
       :`<div class="empty"><span>${L("Noch keine Firma angefragt. Üblich sind 3 bis 5 Offerten.","No firm asked yet. 3 to 5 offers are usual.")}</span></div>`}
-      ${open&&q.firms.length&&q.firms.filter(f=>f.status!=="absage").length<3?`<p class="qfew">${L(`Erst ${q.firms.filter(f=>f.status!=="absage").length} Firmen angefragt. Üblich sind 3 bis 5 Offerten.`,`Only ${q.firms.filter(f=>f.status!=="absage").length} firms asked. 3 to 5 offers are usual.`)}</p>`:""}
+      ${open&&q.firms.length&&q.firms.filter(f=>f.status!=="absage").length<3?`<p class="qfew">${L(`Erst ${q.firms.filter(f=>f.status!=="absage").length===1?"1 Firma":q.firms.filter(f=>f.status!=="absage").length+" Firmen"} angefragt. Üblich sind 3 bis 5 Offerten.`,`Only ${q.firms.filter(f=>f.status!=="absage").length} firms asked. 3 to 5 offers are usual.`)}</p>`:""}
       ${q.firms.length&&open?`<button type="button" class="ghost qadd" data-act="q-ask" data-id="${q.id}">${L("＋ Firma anfragen","＋ Ask a firm")}</button>`:""}
       ${open&&q.firms.some(qGot)?`<p class="hint">${L("Eine Firma antippen markiert sie als Empfehlung für die Bauherrschaft.","Tapping a firm marks it as recommended to the client.")}</p>`:""}
     </div>
@@ -225,18 +227,26 @@ function erfSubmit(F,fail,backTo){
 /* ---------- reading an offer: PDF text, Excel cells, photo kept as document ---------- */
 function guessOffer(lines){
   const out={found:{}},txt=lines.join("\n"),pc=re=>{const m=txt.match(re);return m?Number(m[1].replace(",",".")):null;};
-  const rab=pc(/rabatt[^\n%\d]{0,25}(\d{1,2}(?:[.,]\d{1,2})?)\s*%/i),sko=pc(/skonto[^\n%\d]{0,25}(\d{1,2}(?:[.,]\d{1,2})?)\s*%/i),mw=pc(/(?:mwst|mehrwertsteuer|mwst\.)[^\n%\d]{0,25}(\d{1,2}(?:[.,]\d{1,2})?)\s*%/i);
+  /* «Rabatt 3 %» as well as «3 % Rabatt», «Skonto 2 %» as well as «2 % Skonto innert 10 Tagen» */
+  const pc2=w=>{const a=pc(new RegExp(w+"[^\\n%\\d]{0,25}(\\d{1,2}(?:[.,]\\d{1,2})?)\\s*%","i"));return a!=null?a:pc(new RegExp("(\\d{1,2}(?:[.,]\\d{1,2})?)\\s*%\\s*"+w,"i"));};
+  const rab=pc2("rabatt"),sko=pc2("skonto"),mw=pc(/(?:mwst|mehrwertsteuer|mwst\.)[^\n%\d]{0,25}(\d{1,2}(?:[.,]\d{1,2})?)\s*%/i);
   if(rab!=null&&rab<30){out.rabatt=rab;out.found.rabatt=1;}if(sko!=null&&sko<10){out.skonto=sko;out.found.skonto=1;}if(mw!=null&&mw<20)out.mwst=mw;
   const stf=txt.match(/(\d{1,4})\s*(?:mitarbeitende|mitarbeiter(?:innen)?|angestellte|beschäftigte|fachleute)/i)||txt.match(/(?:mitarbeitende|mitarbeiter|angestellte|beschäftigte)[^\n\d]{0,20}(\d{1,4})/i);
   if(stf){out.staff=+stf[1];out.found.staff=1;}
   /* the offer amount before discount and VAT: a total line that says excl./ohne MWST, else the first total, else the largest amount */
   const amt=t=>[...String(t).matchAll(/(?:CHF|Fr\.?)?\s*(\d{1,3}(?:['’ ]\d{3})+|\d{3,})(?:[.,](\d{1,2}))?(?!\d)/g)].map(m=>Number(m[1].replace(/['’ ]/g,"")+"."+(m[2]||"00"))).filter(n=>n>=100&&n<1e8);
-  let a=null;const ex=lines.find(l=>/(total|summe|offertsumme|offertbetrag|zwischentotal|netto)/i.test(l)&&/(exkl|ohne|excl|zzgl|zuzügl)/i.test(l)&&amt(l).length);
+  let a=null;const exI=lines.findIndex(l=>/(total|summe|offertsumme|offertbetrag|zwischentotal|netto)/i.test(l)&&/(exkl|ohne|excl|zzgl|zuzügl)/i.test(l)&&amt(l).length),ex=exI>=0?lines[exI]:null;
   if(ex){a=Math.max(...amt(ex));out.found.amount=1;}
   else{const t=lines.find(l=>/(total|offertsumme|offertbetrag|summe)/i.test(l)&&!/(inkl|incl|mwst|brutto)/i.test(l)&&amt(l).length);if(t){a=Math.max(...amt(t));out.found.amount=1;}
     else{const all=lines.flatMap(amt);if(all.length)a=Math.max(...all);}}
   const spl=lines.filter(l=>/(fahrt|übernachtung|uebernachtung|reise|spesen|hotel)/i.test(l)&&amt(l).length);
   if(spl.length){const sp=spl.map(l=>Math.max(...amt(l))).reduce((x,y)=>x+y,0);if(sp>0&&(!a||sp<a)){out.spesen=r2(sp);out.found.spesen=1;}}
+  /* arkitecton calculates from the work before discount: a total excl. VAT already has the discount taken off and the expenses added, so both are reversed here (otherwise they would count twice) */
+  if(ex&&a){const before=lines.slice(0,exI);
+    const spIn=before.filter(l=>/(fahrt|übernachtung|uebernachtung|reise|spesen|hotel)/i.test(l)&&amt(l).length).map(l=>Math.max(...amt(l))).reduce((x,y)=>x+y,0);
+    const rl=before.find(l=>/rabatt/i.test(l)&&amt(l).length),rAmt=rl?Math.max(...amt(rl)):0;
+    let w=a-spIn;if(rAmt&&rAmt<w)w+=rAmt;else if(out.rabatt&&before.some(l=>/rabatt/i.test(l)))w=w/(1-out.rabatt/100);
+    a=Math.round(w*20)/20;}
   if(a)out.amount=a;return out;}
 /* the firm's details from its offer letterhead: only fills what arkitecton does not know yet */
 function guessFirm(lines){const txt=lines.join("\n"),o={};

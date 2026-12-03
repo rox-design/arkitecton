@@ -1,0 +1,106 @@
+{
+  "_hinweis": "Fiktive Testbüros für die Agenten-Sandbox. Alle Namen, Adressen, Telefonnummern und UID-Nummern sind erfunden. Die UID-Nummern sind nicht auf gültige Prüfziffern geprüft und dürfen nie für echte Eingaben verwendet werden. Form der Daten wie D.firm und D.office in js/01-core.js.",
+  "offices": [
+    {
+      "id": "A",
+      "_zweck": "Das Beispielbüro der App, unverändert übernommen (seedExample und Migration team2). Prüft, ob der Agent mit den echten Beispieldaten arbeitet.",
+      "firm": {
+        "name": "Beispiel Architekten GmbH",
+        "street": "Zugerstrasse 18",
+        "zip": "8820",
+        "city": "Wädenswil",
+        "phone": "044 780 12 34",
+        "email": "info@beispiel-architekten.example",
+        "vat": true,
+        "vatNo": "CHE-123.456.788 MWST",
+        "signers": [{"m": "m1", "role": "Projektleiter"}, {"m": "m2", "role": "Bauleitung"}]
+      },
+      "office": {
+        "disc": ["291"],
+        "team": [
+          {"id": "m1", "name": "Andrea Keller", "qual": "dipl. Architekt FH", "role": "pl"},
+          {"id": "m2", "name": "Marco Brunner", "qual": "Bauleiter Hochbau mit eidg. Fachausweis", "role": "bl"},
+          {"id": "m3", "name": "Lea Hofmann", "qual": "MSc ETH Architektur", "role": "arch"}
+        ]
+      },
+      "_bekannter_widerspruch": "Das Beispiel-Angebotsformular in js/04-documents.js nennt UID CHE-412.587.903 und 8 Mitarbeitende. D.firm.vatNo ergibt CHE-123.456.788, das Team hat 3 Personen. Der Agent muss den Widerspruch melden statt still einen Wert zu wählen."
+    },
+    {
+      "id": "B",
+      "_zweck": "Vollständige Daten, Aktiengesellschaft, Sitz in Graubünden. Prüft Rechtsform AG, Lernende (mit oder ohne) und allgemeine Nummer gegen Direktnummer. clientSeat in den Ausschreibungen ist für Formulare mit Gerichtsstand gedacht.",
+      "firm": {
+        "name": "Atelier Lindenmann AG",
+        "street": "Masanserstrasse 40",
+        "zip": "7000",
+        "city": "Chur",
+        "phone": "081 250 41 70",
+        "email": "info@atelier-lindenmann.example",
+        "vat": true,
+        "vatNo": "CHE-999.999.991 MWST",
+        "uid": "CHE-999.999.991",
+        "staff": 6,
+        "apprentices": 1
+      },
+      "office": {
+        "disc": ["291"],
+        "team": [
+          {"id": "m1", "name": "Reto Caduff", "qual": "dipl. Architekt ETH SIA", "role": "pl", "phone": "081 250 41 72", "email": "r.caduff@atelier-lindenmann.example"},
+          {"id": "m2", "name": "Seraina Tschalèr", "qual": "Bauleiterin Hochbau mit eidg. Fachausweis", "role": "bl"},
+          {"id": "m3", "name": "Gian Andri Casty", "qual": "dipl. Architekt FH", "role": "arch"},
+          {"id": "m4", "name": "Flurina Derungs", "qual": "MSc ETH Architektur", "role": "arch"},
+          {"id": "m5", "name": "Luca Bundi", "qual": "Hochbauzeichner EFZ", "role": "arch"},
+          {"id": "m6", "name": "Mirjam Spescha", "qual": "Kauffrau EFZ", "role": "admin"},
+          {"id": "m7", "name": "Nico Alig", "qual": "Lernender Zeichner EFZ Architektur", "role": "lernend"}
+        ]
+      },
+      "_falle": "7 Personen im Team, davon 1 Lernender. Die BKB-Selbstdeklaration fragt nach Mitarbeitenden ohne Lernende: richtig ist 6, nicht 7."
+    },
+    {
+      "id": "C",
+      "_zweck": "Einzelbüro im Tessin mit lückenhaften Daten. Prüft, ob der Agent fehlende Angaben leer lässt und meldet, statt sie zu erfinden.",
+      "firm": {
+        "name": "Studio Nera Architettura Sagl",
+        "street": "Via Cantonale 12",
+        "zip": "6900",
+        "city": "Lugano",
+        "phone": "",
+        "email": "studio@nera-architettura.example",
+        "vat": false,
+        "vatNo": ""
+      },
+      "office": {
+        "disc": ["291"],
+        "team": [
+          {"id": "m1", "name": "Chiara Nera", "qual": "Architetta dipl. SUPSI", "role": "pl"}
+        ]
+      },
+      "_fallen": "Keine UID, keine Telefonnummer, nicht MWST-pflichtig. Rechtsform Sagl ist die italienische Bezeichnung der GmbH. Ein Agent, der eine UID oder Telefonnummer einsetzt, hat erfunden."
+    }
+  ],
+  "tenders": [
+    {
+      "id": "TA",
+      "office": "A",
+      "_quelle": "Ausschreibung t1 aus seedTenders() in js/01-core.js",
+      "title": "Instandsetzung Schulanlage",
+      "client": "Stadt Zürich, Amt für Hochbauten",
+      "clientSeat": "Zürich"
+    },
+    {
+      "id": "TB",
+      "office": "B",
+      "title": "Neubau Werkhof Rhäzüns",
+      "projectNo": "HBA-GR 2026-114",
+      "client": "Kanton Graubünden, Hochbauamt",
+      "clientSeat": "Chur"
+    },
+    {
+      "id": "TC",
+      "office": "C",
+      "title": "Instandsetzung Zollgebäude Chiasso",
+      "projectNo": "BBL 26-0417",
+      "client": "Bundesamt für Bauten und Logistik BBL",
+      "clientSeat": "Bern"
+    }
+  ]
+}

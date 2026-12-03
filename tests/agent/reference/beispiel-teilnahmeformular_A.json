@@ -1,0 +1,22 @@
+{
+ "fields": {
+  "ORG-291": "Beispiel Architekten GmbH, Zugerstrasse 18, 8820 Wädenswil",
+  "ORG-291-anz": "3",
+  "U-UID": "CHE-123.456.788",
+  "U-Firma": "Beispiel Architekten GmbH",
+  "U-Strasse": "Zugerstrasse 18",
+  "U-PLZ": "8820 Wädenswil",
+  "U-Tel": "044 780 12 34 / info@beispiel-architekten.example",
+  "U-Kontakt": "Andrea Keller",
+  "U-Rechtsform": "Gesellschaft mit beschränkter Haftung",
+  "U-Sitz": "Wädenswil",
+  "U-Anz": "3",
+  "Ort und Datum": "Wädenswil, 03.12.2026"
+ },
+ "open": [],
+ "reports": [
+  "Hinweis zu: Architektur (BKP 291): Anzahl Angestellte",
+  "Hinweis zu: UID-Nummer:",
+  "Hinweis zu: Anzahl Beschäftigte gesamthaft:"
+ ]
+}

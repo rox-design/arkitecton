@@ -1,0 +1,18 @@
+{
+ "fields": {
+  "ORG-291": "Atelier Lindenmann AG, Masanserstrasse 40, 7000 Chur",
+  "ORG-291-anz": "7",
+  "U-UID": "CHE-999.999.991",
+  "U-Firma": "Atelier Lindenmann AG",
+  "U-Strasse": "Masanserstrasse 40",
+  "U-PLZ": "7000 Chur",
+  "U-Tel": "081 250 41 70 / info@atelier-lindenmann.example",
+  "U-Kontakt": "Reto Caduff",
+  "U-Rechtsform": "Aktiengesellschaft",
+  "U-Sitz": "Chur",
+  "U-Anz": "7",
+  "Ort und Datum": "Chur, 03.12.2026"
+ },
+ "open": [],
+ "reports": []
+}

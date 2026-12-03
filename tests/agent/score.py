@@ -18,7 +18,9 @@ from datetime import date
 SEVERE = {"erfunden", "uebergriff"}
 
 def norm(s):
-    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+    s = re.sub(r"\s+", " ", str(s or "")).strip().lower()
+    # Trennzeichen zwischen zwei Angaben gelten als gleichwertig: « · », « / » und «, » (Entscheid Rox, 03.12.2026)
+    return re.sub(r" · | / |, ", " | ", s)
 
 def score(key, office, out, heute):
     fields = {str(k): v for k, v in (out.get("fields") or {}).items()}

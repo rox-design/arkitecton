@@ -19,11 +19,15 @@ python3 -m playwright install chromium
 ```
 Ist das Repo schon da: `cd arkitecton`, `git fetch`, `git checkout agent-sandbox`, `git pull`.
 
+## Wiederholung
+
+Ist alles schon eingerichtet: in einem Fenster im Ordner `arkitecton` mit `source .venv/bin/activate` zuerst `git pull`, dann den Ablauf unten von vorne. Der Werkzeug-Dienst muss nach jedem `git pull` neu gestartet werden, er legt dabei einen neuen Protokollordner an.
+
 ## Ablauf (drei Terminalfenster, alle im Ordner `arkitecton`)
 
 **Fenster 1: Webserver**, läuft bis zum Schluss
 ```
-python3 -m http.server 8766
+python3 -m http.server 8766 --bind 127.0.0.1
 ```
 
 **Fenster 2: Werkzeug-Dienst**, läuft bis zum Schluss
@@ -43,7 +47,7 @@ Muss ohne `FAIL` enden (etwa 2 Minuten, ohne Modell).
 ```
 python3 tests/agent/testlauf.py <ORDNER> --probe
 ```
-Eine Probesitzung versucht, eine Markierungsdatei zu lesen und den Ordner zu verlassen. Erwartet: `Sperre hält: …`.
+Eine Probesitzung versucht auf 10 Wegen, Dateien ausserhalb ihres Ordners zu lesen. Erwartet: `Sperre hält: …` und eine Liste der Befehle, bei der nur `cat tool.py` erlaubt ist. Die Sperre gilt für den Fallordner, nicht nur für `tool.py`: Lesebefehle im eigenen Ordner lässt Claude Code zu, darum liegen dort nur die kleine `tool.py` und `.fall`.
 Steht dort `SPERRE HÄLT NICHT` oder `Nicht schlüssig`: hier aufhören und mir `<ORDNER>/probe_sitzung.jsonl` schicken.
 
 ```

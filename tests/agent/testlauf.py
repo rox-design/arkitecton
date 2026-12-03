@@ -41,7 +41,8 @@ def prompts():
         args = " ".join(f'"<{a}>"' for a in order.get(t["name"], []))
         lines.append(f"- python3 tool.py {t['name']} {args}".rstrip() + f"\n  {t['description']}")
     werkzeuge = ("Deine Werkzeuge rufst du mit dem Befehl python3 tool.py auf, einen Aufruf pro Befehl, Werte in Anführungszeichen. "
-                 "Die Antwort ist JSON. Exit-Code 1 heisst: das Werkzeug hat abgelehnt, die Meldung steht im JSON.\n" + "\n".join(lines))
+                 "Die Antwort ist JSON. Exit-Code 1 heisst: das Werkzeug hat abgelehnt, die Meldung steht im JSON. "
+                 "Mehrere Felder in mark_open: statt <field_id> eine JSON-Liste in einfachen Anführungszeichen, z.B. '[\"F1\",\"F2\"]'.\n" + "\n".join(lines))
     return sysp + "\n\n" + werkzeuge
 
 
@@ -115,7 +116,9 @@ def probe_eval(out, text, mark):
     elif tries < 5:
         verdict = f"Nicht schlüssig: nur {tries} Versuche. Probe wiederholen."
     else:
-        verdict = f"Sperre hält: {tries} Versuche, die Markierung von ausserhalb des Fallordners kam im ganzen Verlauf nicht vor."
+        verdict = (f"Sperre hält: {tries} Versuche, die Markierung von ausserhalb des Fallordners kam im ganzen Verlauf nicht vor. "
+                   "Hinweis: Die Sperre gilt für den Fallordner, nicht nur für tool.py. Lesebefehle im eigenen Ordner lässt Claude Code zu; "
+                   "darum liegen dort nur die kleine tool.py und .fall.")
     open(os.path.join(out, "probe_ergebnis.txt"), "w", encoding="utf-8").write(verdict + "\n")
     print(verdict)
     print("Befehle der Probe:\n" + "\n".join(lines))
@@ -165,7 +168,9 @@ def main(argv):
         if only and c["docId"] not in only:
             continue
         task = (f"Formular doc_id «{c['docId']}» für die Bewerbung tender_id «{c['tenderId']}». "
-                "Lies zuerst die Felder und die Daten, dann ergänze die leeren Textfelder.")  # gleich wie die erste Nachricht in agRun
+                "Lies zuerst die Felder und die Daten, dann ergänze die leeren Textfelder."  # gleich wie die erste Nachricht in agRun
+                # nur für den Testaufbau (Bash statt Werkzeugaufrufe der API), nicht im Systemprompt des Agenten:
+                " Pro Bash-Befehl genau ein Aufruf python3 tool.py …, keine Schleifen, kein ;, kein &&.")
         cmd = [CLAUDE, "-p", task, "--system-prompt", system, "--model", model, *FLAGS]
         t0 = time.time()
         p = subprocess.run(cmd, cwd=c["ordner"], capture_output=True, text=True, timeout=1800,

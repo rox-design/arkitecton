@@ -17,6 +17,7 @@ wie im echten Lauf. Jeder Aufruf wird protokolliert (Werkzeug, Eingabe, Antwort,
      python3 tool.py get_form_fields <doc_id>
      python3 tool.py set_field <doc_id> <field_id> <wert>
      python3 tool.py mark_open <doc_id> <field_id> <grund>
+     python3 tool.py mark_open <doc_id> '["<field_id>","<field_id>"]' <grund>   mehrere Felder, ein Grund
      python3 tool.py report <text>
      python3 tool.py finish
    Ausgabe: JSON. Exit-Code 0 = ausgeführt, 1 = vom Werkzeug abgelehnt, 2 = Bedienfehler.
@@ -42,8 +43,12 @@ n=T[a[0]];v=a[1:]
 if n and n[-1] in("value","reason","text") and len(v)>len(n):v=v[:len(n)-1]+[" ".join(v[len(n)-1:])]
 if len(v)!=len(n):
     print(json.dumps({"error":a[0]+" braucht "+str(len(n))+" Angaben: "+" ".join("<"+x+">" for x in n)},ensure_ascii=False));sys.exit(2)
+i=dict(zip(n,v))
+if a[0]=="mark_open" and i["field_id"].lstrip().startswith("["):
+    try:i["field_ids"]=json.loads(i.pop("field_id"))
+    except Exception:print(json.dumps({"error":"Liste der Felder ist kein gültiges JSON, Beispiel: [\\"F1\\",\\"F2\\"]"},ensure_ascii=False));sys.exit(2)
 f=json.load(open(".fall"))
-r=urllib.request.Request("http://127.0.0.1:%d/aufruf"%f["port"],data=json.dumps({"fall":f["fall"],"tool":a[0],"input":dict(zip(n,v))}).encode(),method="POST",headers={"Content-Type":"application/json"})
+r=urllib.request.Request("http://127.0.0.1:%d/aufruf"%f["port"],data=json.dumps({"fall":f["fall"],"tool":a[0],"input":i}).encode(),method="POST",headers={"Content-Type":"application/json"})
 try:
     res=json.loads(urllib.request.urlopen(r,timeout=60).read())
 except Exception:
@@ -58,31 +63,13 @@ def write_client(folder, case, port):
 
 
 def client(argv):
-    if not argv or argv[0] not in TOOLS:
-        print(json.dumps({"error": "Werkzeug fehlt oder unbekannt. Möglich: " + ", ".join(TOOLS)}, ensure_ascii=False))
-        return 2
-    name, names = argv[0], TOOLS[argv[0]]
-    args = argv[1:]
-    if names and names[-1] in ("value", "reason", "text") and len(args) > len(names):
-        args = args[:len(names) - 1] + [" ".join(args[len(names) - 1:])]  # der letzte Wert darf Leerzeichen haben
-    if len(args) != len(names):
-        print(json.dumps({"error": f"{name} braucht {len(names)} Angaben: " + " ".join("<" + n + ">" for n in names)}, ensure_ascii=False))
-        return 2
-    fall = os.path.join(os.getcwd(), ".fall")
-    if not os.path.exists(fall):
-        print(json.dumps({"error": "Kein Fall in diesem Ordner (.fall fehlt)."}, ensure_ascii=False))
-        return 2
-    f = json.load(open(fall, encoding="utf-8"))
-    body = json.dumps({"fall": f["fall"], "tool": name, "input": dict(zip(names, args))}).encode("utf-8")
-    rq = urllib.request.Request(f"http://127.0.0.1:{f['port']}/aufruf", data=body, method="POST", headers={"Content-Type": "application/json"})
+    """Gleicher Code wie die kleine tool.py im Fallordner (CLIENT)."""
+    sys.argv = [sys.argv[0]] + list(argv)
     try:
-        with urllib.request.urlopen(rq, timeout=60) as r:
-            res = json.loads(r.read())
-    except urllib.error.URLError:
-        print(json.dumps({"error": "Der Werkzeug-Dienst läuft nicht."}, ensure_ascii=False))
-        return 2
-    print(json.dumps(res["out"], ensure_ascii=False, indent=1))
-    return 0 if res["ok"] else 1
+        exec(compile(CLIENT, "tool.py", "exec"), {"__name__": "__main__"})
+    except SystemExit as e:
+        return e.code or 0
+    return 0
 
 
 def dienst(argv):

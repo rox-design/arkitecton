@@ -31,12 +31,17 @@ WORD_MAP = {
 }
 
 
-def ids_for(f, kind, labels):
+SECTION_MAP = {"PERS": r"^Für das Projekt vorgesehene Mitarbeitende$"}
+
+
+def ids_for(f, kind, labels, r_sections=None):
     """Welche Felder des Formulars gehören zur Zeile f des Schlüssels."""
     if kind == "pdf":
         fid = str(f.get("field_id") or "")
         names = {fid} | set(re.findall(r"Check Box\d+", fid))
         return [i for i in labels if i in names or i == fid.split(" (")[0]]
+    if str(f["nr"]) in SECTION_MAP:  # ein Schlüsselfeld für einen ganzen Abschnitt
+        return [i for i, sec in (r_sections or {}).items() if re.search(SECTION_MAP[str(f["nr"])], sec or "")]
     rx = WORD_MAP.get(str(f["nr"]))
     return [i for i, l in labels.items() if rx and re.search(rx, l)] if rx else []
 
@@ -44,7 +49,7 @@ def ids_for(f, kind, labels):
 def to_score(r, key):
     fields, opened = {}, []
     for f in key["fields"]:
-        ids = ids_for(f, r["kind"], r["labels"])
+        ids = ids_for(f, r["kind"], r["labels"], r.get("sections"))
         v = " / ".join(r["fields"][i] for i in ids if r["fields"].get(i))
         if v:
             fields[str(f["nr"])] = v

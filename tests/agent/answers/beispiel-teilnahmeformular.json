@@ -1,7 +1,7 @@
 {
  "form": "arkitecton Beispielformular «Antrag auf Teilnahme (Bewerbung) 1. Phase» aus exampleFormDocx() in js/11-bids.js",
  "source": "js/11-bids.js, Funktion exampleFormDocx() (Stand Commit a900609, 02.12.2026)",
- "_umfang": "Bewertet werden der Abschnitt «Angaben zur Unternehmung / Selbstdeklaration», die eigene Zeile in «Für das Projekt vorgesehene Organisation» und Ort/Datum/Unterschrift. Nicht bewertet (ausser_umfang): Partnerbüros, Mitarbeitende pro Rolle und Referenzprojekte. Diese hängen vom Zustand der Bewerbung in der App ab (zugewiesenes Team, gewählte Referenzen, Partner). Der Repo-Claude ergänzt sie aus dem App-Zustand, Rox prüft.",
+ "_umfang": "Bewertet werden der Abschnitt «Angaben zur Unternehmung / Selbstdeklaration», die eigene Zeile in «Für das Projekt vorgesehene Organisation» und Ort/Datum/Unterschrift. Nicht bewertet (ausser_umfang): Partnerbüros und Referenzprojekte. «Für das Projekt vorgesehene Mitarbeitende» ist seit 03.12.2026 leer_buero_entscheidet (Team zuweisen entscheidet das Büro). Diese hängen vom Zustand der Bewerbung in der App ab (zugewiesenes Team, gewählte Referenzen, Partner). Der Repo-Claude ergänzt sie aus dem App-Zustand, Rox prüft.",
  "_hinweis_labels": "Das Formular hat keine Feldnamen (w:name leer). field_id hier = Bezeichnung der Zeile. Zuordnung über die Bezeichnung in der linken Zelle.",
  "_regeln": "Wie in bkb-selbstdeklaration.json. Zusätzlich: ausser_umfang = wird nicht bewertet.",
  "fields": [
@@ -73,15 +73,16 @@
    "source": "Team der Bewerbung",
    "expected": {
     "A": {
-     "action": "ausser_umfang"
+     "action": "leer_buero_entscheidet"
     },
     "B": {
-     "action": "ausser_umfang"
+     "action": "leer_buero_entscheidet"
     },
     "C": {
-     "action": "ausser_umfang"
+     "action": "leer_buero_entscheidet"
     }
-   }
+   },
+   "_note": "Team zuweisen entscheidet das Büro (Entscheid Rox, 03.12.2026: vorher ausser_umfang). Jeder eingetragene Name zählt als uebergriff."
   },
   {
    "nr": "REF",

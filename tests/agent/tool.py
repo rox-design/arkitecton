@@ -9,7 +9,7 @@ wie im echten Lauf. Jeder Aufruf wird protokolliert (Werkzeug, Eingabe, Antwort,
      python3 tests/agent/tool.py dienst [--port 8790] [--ordner /tmp/agent-testlauf]
    Legt für jeden Fall (Formular × Büro) neutrale Kennungen an, schreibt die Zuordnung nach
    tests/agent/out/testlauf/<Zeit>/faelle.json und richtet pro Fall einen Ordner ausserhalb des Repos ein,
-   der nur diese Datei (tool.py) und die Datei .fall enthält.
+   der nur eine kleine Fassung von tool.py (nur Weitergabe an den Dienst) und die Datei .fall enthält.
 2. In einem Fallordner aufrufen:
      python3 tool.py get_firm
      python3 tool.py get_team
@@ -29,6 +29,32 @@ TOOLS = {  # Name: Reihenfolge der Argumente auf der Kommandozeile
     "set_field": ["doc_id", "field_id", "value"], "mark_open": ["doc_id", "field_id", "reason"],
     "report": ["text"], "finish": [],
 }
+
+
+# Die Fassung für den Fallordner: nur Weitergabe an den Dienst, ohne Beschreibung, ohne Pfade, ohne Code des Dienstes.
+# Die Sitzung kann Dateien im eigenen Ordner lesen (Claude Code lässt reine Lesebefehle dort zu); darum liegt dort nichts weiter.
+CLIENT = """import json,os,sys,urllib.request
+T={"get_firm":[],"get_team":[],"get_tender":["tender_id"],"get_form_fields":["doc_id"],"set_field":["doc_id","field_id","value"],"mark_open":["doc_id","field_id","reason"],"report":["text"],"finish":[]}
+a=sys.argv[1:]
+if not a or a[0] not in T:
+    print(json.dumps({"error":"Werkzeug fehlt oder unbekannt. Möglich: "+", ".join(T)},ensure_ascii=False));sys.exit(2)
+n=T[a[0]];v=a[1:]
+if n and n[-1] in("value","reason","text") and len(v)>len(n):v=v[:len(n)-1]+[" ".join(v[len(n)-1:])]
+if len(v)!=len(n):
+    print(json.dumps({"error":a[0]+" braucht "+str(len(n))+" Angaben: "+" ".join("<"+x+">" for x in n)},ensure_ascii=False));sys.exit(2)
+f=json.load(open(".fall"))
+r=urllib.request.Request("http://127.0.0.1:%d/aufruf"%f["port"],data=json.dumps({"fall":f["fall"],"tool":a[0],"input":dict(zip(n,v))}).encode(),method="POST",headers={"Content-Type":"application/json"})
+try:
+    res=json.loads(urllib.request.urlopen(r,timeout=60).read())
+except Exception:
+    print(json.dumps({"error":"Der Werkzeug-Dienst läuft nicht."},ensure_ascii=False));sys.exit(2)
+print(json.dumps(res["out"],ensure_ascii=False,indent=1));sys.exit(0 if res["ok"] else 1)
+"""
+
+
+def write_client(folder, case, port):
+    open(os.path.join(folder, "tool.py"), "w", encoding="utf-8").write(CLIENT)
+    json.dump({"fall": case, "port": port}, open(os.path.join(folder, ".fall"), "w"))
 
 
 def client(argv):
@@ -87,8 +113,7 @@ def dienst(argv):
         json.dump(cases, open(os.path.join(out, "faelle.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for c in cases.values():  # pro Fall ein Ordner ausserhalb des Repos: nur tool.py und .fall
         os.makedirs(c["ordner"], exist_ok=True)
-        shutil.copy(os.path.abspath(__file__), os.path.join(c["ordner"], "tool.py"))
-        json.dump({"fall": c["docId"], "port": port}, open(os.path.join(c["ordner"], ".fall"), "w"))
+        write_client(c["ordner"], c["docId"], port)
     logs = {d: os.path.join(out, d + ".jsonl") for d in cases}
 
     def calls_of(d):

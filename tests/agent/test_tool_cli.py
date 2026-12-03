@@ -93,7 +93,7 @@ def main():
         q = subprocess.run([sys.executable, os.path.join(HERE, "testlauf.py"), out_dir, "--nur", inj["docId"]], env=env, capture_output=True, text=True, cwd=ROOT)
         st = json.load(open(so))
         a = st["argv"]
-        ok("testlauf.py: Sitzung im Fallordner, dort nur tool.py und .fall", st["cwd"] == inj["ordner"] and st["files"] == [".fall", "tool.py"], st)
+        ok("testlauf.py: Sitzung im Fallordner, dort nur tool.py und .fall", os.path.realpath(st["cwd"]) == os.path.realpath(inj["ordner"]) and st["files"] == [".fall", "tool.py"], st)
         ok("testlauf.py: Rechte eng gesetzt", a[a.index("--tools") + 1] == "Bash" and a[a.index("--allowedTools") + 1] == "Bash(python3 tool.py:*)"
            and a[a.index("--permission-mode") + 1] == "dontAsk" and a[a.index("--setting-sources") + 1] == "" and "--strict-mcp-config" in a, a)
         sp = a[a.index("--system-prompt") + 1]

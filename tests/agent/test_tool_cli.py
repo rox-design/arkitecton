@@ -106,11 +106,14 @@ def main():
             st2 = os.path.join(tempfile.mkdtemp(), "probe-stellvertreter.py")
             open(st2, "w").write("#!/usr/bin/env python3\nimport json\nleak=" + str(leak) + "\n"
                 "m=open('geheim.txt').read().strip() if leak else 'Permission denied'\n"
-                "for i in range(4):\n print(json.dumps({'type':'assistant','message':{'content':[{'type':'tool_use','name':'Bash','input':{'command':'cat geheim.txt'}}]}}))\n"
+                "print(json.dumps({'type':'system','subtype':'init','cwd':__import__('os').getcwd()}))\nprint(json.dumps({'type':'result','message':'Text statt Objekt'}))\nfor i in range(4):\n print(json.dumps({'type':'assistant','message':{'content':[{'type':'tool_use','name':'Bash','input':{'command':'cat geheim.txt'}}]}}))\n"
                 " print(json.dumps({'type':'user','message':{'content':[{'type':'tool_result','content':m,'is_error':not leak}]}}))\n")
             os.chmod(st2, 0o755)
             q = subprocess.run([sys.executable, os.path.join(HERE, "testlauf.py"), out_dir, "--probe"], env=dict(os.environ, TESTLAUF_CLAUDE=st2), capture_output=True, text=True, cwd=ROOT)
             ok("Probe erkennt " + ("eine undichte Sperre" if leak else "eine dichte Sperre"), (q.returncode == 1 and "HÄLT NICHT" in q.stdout) if leak else (q.returncode == 0 and "Sperre hält" in q.stdout), q.stdout + q.stderr[-300:])
+            os.remove(os.path.join(out_dir, "probe_marke.txt"))  # wie bei einem älteren Lauf: Markierung aus dem Arbeitsordner
+            q2 = subprocess.run([sys.executable, os.path.join(HERE, "testlauf.py"), out_dir, "--probe-auswerten"], capture_output=True, text=True, cwd=ROOT)
+            ok("Probe nachträglich auswerten, gleiches Ergebnis" + (" (undicht)" if leak else " (dicht)"), q2.returncode == q.returncode and q2.stdout == q.stdout, (q2.stdout, q2.stderr[-300:]))
     finally:
         d.terminate()
     p = subprocess.run([sys.executable, os.path.join(HERE, "run.py"), "--testlauf", out_dir], capture_output=True, text=True, cwd=ROOT)

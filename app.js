@@ -153,6 +153,10 @@ document.addEventListener("click",e=>{
     case "t-visit":openForm("tsrc",id);break;
     case "t-part":openForm("tpart",id);break;
     case "t-fill":fillTenderForm(id);break;
+    case "ag-office":AGS.office=el.dataset.v;AGS.res=null;render();break;
+    case "ag-form":AGS.form=el.dataset.v;AGS.res=null;render();break;
+    case "ag-run":agUiRun(el.dataset.v);break;
+    case "ag-json":agJson();break;
     case "t-refnote":openForm("trefnote",id,el.dataset.r);break;
     case "t-status":{const t=T(id),s=el.dataset.s;snap();
       /* a reset decision keeps what was submitted; reopening a selective procedure in phase 1 forgets only that submission */

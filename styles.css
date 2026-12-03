@@ -1649,3 +1649,17 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .subh2{font-size:.8125rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 4px}
 .tfacts{margin:10px 0 4px}
 .f[hidden],.pkx[hidden]{display:none!important}
+
+/* Agenten-Sandbox (nur Entwurf ?entwurf=agent, Branch agent-sandbox) */
+.agbox{background:var(--raise);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 24px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.agbox h2{font-size:1.1rem;margin:0 0 6px}.agbox h3{font-size:.95rem;margin:18px 0 6px}
+.agbox .agrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.agbox .agrow .btn{min-height:40px;white-space:normal;text-align:center}
+.agbox .btn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.agbox a{display:inline-flex;align-items:center;min-height:40px}
+.agbox .agtbl{overflow-x:auto;margin-top:8px}
+.agbox table{width:100%;border-collapse:collapse;font-size:.85rem}
+.agbox th,.agbox td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.agbox th{overflow-wrap:normal}
+.agbox .aglog{font-size:.8rem;padding-left:20px}.agbox .aglog li{margin:4px 0;overflow-wrap:anywhere}
+.agbox .aglog code{font-size:.75rem;color:var(--muted)}
+@media (max-width:600px){.agbox{padding:14px}.agbox .agart{display:none}}

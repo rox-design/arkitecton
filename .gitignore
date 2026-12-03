@@ -1,2 +1,6 @@
 .DS_Store
 node_modules/
+# Agenten-Sandbox: Schlüssel und Ausgaben nie ins Repo
+.env.agent
+*.key
+tests/agent/out/

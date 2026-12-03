@@ -5,3 +5,4 @@ node_modules/
 *.key
 tests/agent/out/
 .venv/
+__pycache__/

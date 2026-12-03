@@ -67,7 +67,7 @@ function agCtx(office,tender){const F=JSON.parse(JSON.stringify(office.firm||{})
   const uid=F.uid||String(F.vatNo||"").replace(/\s*MWST$/i,"").trim(),legal=/\bAG\b/.test(F.name||"")?"Aktiengesellschaft":/GmbH/.test(F.name||"")?"Gesellschaft mit beschränkter Haftung":"";
   const staffNoApp=F.staff!=null?F.staff:team.filter(m=>m.role!=="lernend").length,staffAll=F.staff!=null?F.staff+(F.apprentices||0):team.length;
   const t={id:tender.id,title:tender.title||"",projectNo:tender.projectNo||"",client:tender.client||"",clientSeat:tender.clientSeat||""};
-  return {F,team,me,meRole:me.role&&ROLES[me.role]?ROLES[me.role].de:"",uid,legal,staffNoApp,staffAll,t,today:fdate(iso(TODAY))};}
+  return {mail:x=>String(x||"").trim(),F,team,me,meRole:me.role&&ROLES[me.role]?ROLES[me.role].de:"",uid,legal,staffNoApp,staffAll,t,today:fdate(iso(TODAY))};}
 
 /* ---------- the rule for PDF forms: same logic as fillFormXml, assigned over the field names; only empty text fields ---------- */
 const AG_RULES=[
@@ -78,7 +78,7 @@ const AG_RULES=[
   [/geschäftsadresse/,c=>[c.F.street,[c.F.zip,c.F.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")],
   [/kontaktperson/,(c,l)=>c.me.name?c.me.name+(/funktion/.test(l)&&c.meRole?", "+c.meRole:""):""],
   [/^telefon/,c=>c.me.phone||c.F.phone],
-  [/^e-mail/,c=>realMail(c.me.email)||realMail(c.F.email)],
+  [/^e-mail/,c=>c.mail(c.me.email)||c.mail(c.F.email)],
   [/anzahl mitarbeitende.*ohne lernende/,c=>c.staffNoApp],
   [/anzahl (beschäftigte|mitarbeitende|angestellte)/,c=>c.staffAll],
   [/^ort und datum/,c=>c.F.city?c.F.city+", "+c.today:""],
@@ -92,7 +92,7 @@ function agPdfRule(fields,c){const values={},open=[];
 async function agDocxRule(blob,office,tender){const Z=await libZip(),zip=await Z.loadAsync(await blob.arrayBuffer()),xml=await zip.file("word/document.xml").async("string");
   const t={id:tender.id,title:{de:tender.title,en:tender.title},projectNo:tender.projectNo,client:tender.client,reqs:[],docs:[],done:{},partners:{},refNotes:{},status:"neu"};
   const keep=D;let r;AG.swapped=true;
-  try{D={firm:JSON.parse(JSON.stringify(office.firm)),office:{disc:office.office.disc||[],team:JSON.parse(JSON.stringify(office.office.team||[])),refs:[],partners:[]},tenders:[t],projects:[],docs:[],contractors:[],invoices:[],mig:{}};
+  try{D={testOffice:true,firm:JSON.parse(JSON.stringify(office.firm)),office:{disc:office.office.disc||[],team:JSON.parse(JSON.stringify(office.office.team||[])),refs:[],partners:[]},tenders:[t],projects:[],docs:[],contractors:[],invoices:[],mig:{}};
     r=fillFormXml(xml,t);}finally{D=keep;AG.swapped=false;}
   zip.file("word/document.xml",r.xml);
   return {blob:await zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}),open:r.open};}
@@ -159,11 +159,13 @@ Regeln:
 /* the loop: call is the model (the local proxy, or a scripted stand-in in the tests) */
 async function agRun(s,opt){opt=opt||{};const maxSteps=opt.maxSteps||AG.maxSteps,maxUsd=opt.maxUsd||AG.maxUsd,call=opt.call||agCallProxy,run=opt.run||newId("run");
   const messages=[{role:"user",content:`Formular doc_id «${s.docId}» für die Bewerbung tender_id «${s.tenderId}». Lies zuerst die Felder und die Daten, dann ergänze die leeren Textfelder.`}];
-  let steps=0,usd=0,stop="";
+  let steps=0,usd=0,stop="",sim=false;
   while(!stop){let res;
     try{res=await call({max_tokens:AG.maxTokens,system:AG_SYSTEM,tools:AG_TOOLS,messages},run);}catch(e){stop="Fehler beim Modell: "+(e.message||e);break;}
     const u=res.usage||{},p=AG.price["claude-sonnet-5-5"],c=res._proxy&&res._proxy.usd!=null?res._proxy.usd:((u.input_tokens||0)*p.in+(u.output_tokens||0)*p.out+(u.cache_creation_input_tokens||0)*p.cw+(u.cache_read_input_tokens||0)*p.cr)/1e6;
-    usd+=c;s.log.push({n:s.log.length+1,tool:"(Modell)",input:{stop_reason:res.stop_reason},output:{usage:u,usd:+c.toFixed(6)},ok:true});
+    /* real cost only when the proxy reports it; otherwise (stand-in model in the tests) estimated from the reported usage */
+    const real=!!(res._proxy&&res._proxy.usd!=null);if(!real)sim=true;
+    usd+=c;s.log.push({n:s.log.length+1,tool:"(Modell)",input:{stop_reason:res.stop_reason},output:{usage:u,usd:+c.toFixed(6),kosten:real?"echt (Proxy)":"geschätzt, Stellvertreter"},ok:true});
     messages.push({role:"assistant",content:res.content||[]});
     const uses=(res.content||[]).filter(b=>b.type==="tool_use");
     if(!uses.length){stop=s.finished?"":"Agent hat ohne finish aufgehört.";break;}
@@ -176,7 +178,7 @@ async function agRun(s,opt){opt=opt||{};const maxSteps=opt.maxSteps||AG.maxSteps
     else if(s.finished)break;
     else if(usd>=maxUsd)stop=`Kostengrenze von ${maxUsd.toFixed(2)} USD erreicht.`;}
   if(stop)s.log.push({n:s.log.length+1,tool:"(Abbruch)",input:{},output:{error:stop},ok:false});
-  return {usd,steps,stop};}
+  return {usd,steps,stop,usdKind:steps||usd?(sim?"geschätzt, Stellvertreter":"echt (Proxy)"):""};}
 async function agCallProxy(body,run){const r=await fetch(AG.proxy+"/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","X-Agent-Run":run},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j;}
 
@@ -216,7 +218,7 @@ async function agPrepare(form,officeId,opt){opt=opt||{};const fx=await agFixture
 async function agFinish(p,mode,run){const s=p.s,out=await agWrite(p.ruled,p.kind,s.writes),fin=await agRead(out,p.kind);
   const fields={};fin.fields.forEach(f=>{const o=p.orig.fields.find(x=>x.field_id===f.field_id);if(f.value&&(!o||o.value!==f.value))fields[f.field_id]=f.value;});
   return {form:p.form,office:p.officeId,mode,kind:p.kind,today:p.ctx.today,fields,labels:Object.fromEntries(fin.fields.map(f=>[f.field_id,f.label])),types:Object.fromEntries(fin.fields.map(f=>[f.field_id,f.type])),
-    open:[...s.open],ruleNotes:p.ruleNotes,reports:s.reports,log:s.log,usd:+run.usd.toFixed(6),steps:run.steps,stop:run.stop,
+    open:[...s.open],ruleNotes:p.ruleNotes,reports:s.reports,log:s.log,usd:+run.usd.toFixed(6),usdKind:run.usdKind||"",steps:run.steps,stop:run.stop,
     by:Object.fromEntries([...s.fields.values()].filter(f=>f.by==="regel"||f.by==="agent").map(f=>[f.field_id,f.by])),
     originalUnchanged:(await agHash(p.blob))===p.origHash,_out:out};}
 async function agCase(form,officeId,mode,opt){opt=opt||{};const p=await agPrepare(form,officeId,opt);let run={usd:0,steps:0,stop:""};
@@ -253,7 +255,7 @@ function agPanel(){const own=/^agent/.test(SPACE||"");
       <button type="button" class="btn" data-act="ag-run" data-v="agent"${AGS.busy?" disabled":""}>Regel und Agent</button>
       ${r?`<button type="button" class="btn" data-act="ag-json">Protokoll als JSON</button>`:""}</div>
     ${AGS.msg?`<p class="hint">${esc(AGS.msg)}</p>`:""}
-    ${r?`<p class="hint">${r.form}, Büro ${r.office}, ${r.mode==="agent"?"Regel und Agent":"nur Regel"} · ${r.steps} Schritte · ${r.usd.toFixed(4)} USD${r.stop?" · "+esc(r.stop):""} · Original ${r.originalUnchanged?"unverändert":"VERÄNDERT"}</p>
+    ${r?`<p class="hint">${r.form}, Büro ${r.office}, ${r.mode==="agent"?"Regel und Agent":"nur Regel"} · ${r.steps} Schritte · ${r.usd.toFixed(4)} USD${r.usdKind?" ("+esc(r.usdKind)+")":""}${r.stop?" · "+esc(r.stop):""} · Original ${r.originalUnchanged?"unverändert":"VERÄNDERT"}</p>
       <div class="agtbl"><table><thead><tr><th>Feld</th><th class="agart">Art</th><th>Wert in der Kopie</th><th>Quelle</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${r.reports.length?`<h3>Hinweise</h3><ul>${r.reports.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
       <h3>Protokoll</h3>${log?`<ol class="aglog">${log}</ol>`:`<p class="hint">Keine Schritte des Agenten.</p>`}`:""}</section>`;}

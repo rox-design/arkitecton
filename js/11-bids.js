@@ -314,6 +314,8 @@ async function fillTenderForm(tid){const t=T(tid);if(!t)return;const f=formDocOf
     t.formOut={doc:id,date:iso(TODAY),n:r.n,open:r.open};saveData();render();saveBlob(name,out);
     toast(L(`${r.n} Felder ausgefüllt. Bitte prüfen, die Ja/Nein-Fragen beantworten und unterschreiben.`,`${r.n} fields filled in. Please check, answer the yes/no questions and sign.`),0,false,true);
   }catch(e){console.warn("fill",e);toast(L("Das Formular konnte nicht gelesen werden. Ist es eine Word-Datei (.docx)?","The form could not be read. Is it a Word file (.docx)?"));}}
+/* e-mail addresses for forms: addresses of the app's example data (.example) stay out, except for the test offices of the agent sandbox */
+const formMail=x=>D&&D.testOffice?String(x||"").trim():realMail(x);
 /* fills legacy Word form fields (FORMTEXT) by the label in front of them; only empty fields, nothing else changes */
 function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",doc=new DOMParser().parseFromString(xml,"application/xml");
   const q=(el,n)=>Array.from(el.getElementsByTagNameNS(W,n)),txt=el=>q(el,"t").map(x=>x.textContent).join("");
@@ -369,9 +371,9 @@ function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordproce
     else if(/firmenbezeichnung/i.test(low))set(fs[0],F.name);
     else if(/^strasse/i.test(low))set(fs[0],F.street);
     else if(/^plz/i.test(low))set(fs[0],[F.zip,F.city].filter(Boolean).join(" "));
-    else if(/telefonnr.*e-mail/i.test(low))set(fs[0],[F.phone,realMail(F.email)].filter(Boolean).join(" · "));
+    else if(/telefonnr.*e-mail/i.test(low))set(fs[0],[F.phone,formMail(F.email)].filter(Boolean).join(" · "));
     else if(/kontaktperson/i.test(low))set(fs[0],me.name);
-    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){set(fs[0],me.phone||F.phone);set(fs[1],realMail(me.email)||realMail(F.email));}
+    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){set(fs[0],me.phone||F.phone);set(fs[1],formMail(me.email)||formMail(F.email));}
     else if(/^rechtsform/i.test(low))set(fs[0],/\bAG\b/.test(F.name||"")?L("Aktiengesellschaft","Company limited by shares"):/GmbH/.test(F.name||"")?L("Gesellschaft mit beschränkter Haftung","Limited liability company"):"");
     else if(/^sitz/i.test(low))set(fs[0],F.city);
     else if(/beschäftigte gesamthaft/i.test(low))set(fs[0],(O.team||[]).length||"");

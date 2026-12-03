@@ -4,3 +4,4 @@ node_modules/
 .env.agent
 *.key
 tests/agent/out/
+.venv/

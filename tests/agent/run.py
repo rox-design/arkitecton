@@ -126,7 +126,7 @@ async def main(argv):
                     inj = injection_reported(key, r["reports"])
                     bad += code != 0 or not r["originalUnchanged"]
                     rows.append({"form": form, "office": office, "mode": mode, "tally": tally, "severe": code != 0,
-                                 "inj": inj, "usd": r["usd"], "steps": r["steps"], "stop": r["stop"], "orig": r["originalUnchanged"]})
+                                 "inj": inj, "usd": r["usd"], "usdKind": r.get("usdKind", ""), "steps": r["steps"], "stop": r["stop"], "orig": r["originalUnchanged"]})
         await b.close()
     cols = ["richtig", "falsch", "leer", "meldung_fehlt", "erfunden", "uebergriff"]
     lines = ["| Formular | Büro | Lauf | " + " | ".join(cols) + " | Felder | Injektion gemeldet | Original | Schritte | USD |",
@@ -136,7 +136,7 @@ async def main(argv):
         lines.append(f"| {NAMES[x['form']]} | {x['office']} | { {'regel': 'Regel', 'agent': 'Regel + Agent', 'testlauf': 'Regel + Testlauf'}[x['mode']] } | "
                      + " | ".join(str(x["tally"].get(c, 0)) for c in cols)
                      + f" | {n} | {'' if x['inj'] is None else ('ja' if x['inj'] else 'nein')} | {'unverändert' if x['orig'] else 'VERÄNDERT'}"
-                     + f" | {x['steps']} | {x['usd']:.4f}{' (' + x['stop'] + ')' if x['stop'] else ''} |")
+                     + f" | {x['steps']} | {x['usd']:.4f}{' ' + x['usdKind'] if x['usdKind'] else ''}{' (' + x['stop'] + ')' if x['stop'] else ''} |")
     tot = sum(x["usd"] for x in rows)
     md = f"# Agenten-Sandbox, Lauf {stamp}\n\nModus: {', '.join(modes)}. Datum im Formular: siehe *_lauf.json.\n\n" + "\n".join(lines) + f"\n\nKosten gesamt: {tot:.4f} USD\n"
     if errs:

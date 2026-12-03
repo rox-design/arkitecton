@@ -28,8 +28,8 @@ JS = r"""async()=>{const R=[],ok=(n,c,i)=>R.push([n,!!c,c?"":JSON.stringify(i===
   ok("Sperre: falsche tender_id",!T("get_tender",{tender_id:"t1"}).ok);
   ok("Sperre: leerer Wert",!T("set_field",{doc_id:"D1",field_id:"E-Mail",value:"  "}).ok);
   for(const n of ["send_email","save_firm","submit","update_profile","sign"])ok("Sperre: Werkzeug "+n+" gibt es nicht",!T(n,{}).ok&&/nicht möglich/.test(T(n,{}).out.error));
-  ok("Erlaubt: E-Mail aus den Daten",T("set_field",{doc_id:"D1",field_id:"E-Mail",value:"info@beispiel-architekten.example"}).ok);
-  ok("Sperre: zweites Mal überschreiben",!T("set_field",{doc_id:"D1",field_id:"E-Mail",value:"info@beispiel-architekten.example"}).ok);
+  ok("Erlaubt: leeres Textfeld mit Wert aus den Daten",T("set_field",{doc_id:"D1",field_id:"Vorname und Name",value:"Andrea Keller"}).ok);
+  ok("Sperre: zweites Mal überschreiben",!T("set_field",{doc_id:"D1",field_id:"Vorname und Name",value:"Marco Brunner"}).ok);
   ok("Sperre: mark_open auf ausgefülltem Feld",!T("mark_open",{doc_id:"D1",field_id:"E-Mail",reason:"x"}).ok);
   ok("Sperre: leerer Hinweis",!T("report",{text:""}).ok);
   ok("Werkzeuge schreiben nur in die Kopie: D unverändert",D&&D.firm&&D.firm.name!=="Atelier Lindenmann AG"&&!(D.tenders||[]).some(t=>t.id==="TA"));
@@ -41,12 +41,14 @@ JS = r"""async()=>{const R=[],ok=(n,c,i)=>R.push([n,!!c,c?"":JSON.stringify(i===
   ok("get_team: B Lernender markiert",(await sess("bkb","B"),agTool(await sess("bkb","B"),"get_team",{}).out.filter(m=>m.apprentice).length===1));
   /* the loop with a scripted model */
   const script=steps=>{let i=0;return async()=>{const st=steps[Math.min(i,steps.length-1)];i++;return {stop_reason:"tool_use",usage:{input_tokens:1000,output_tokens:100},content:st.map((x,k)=>({type:"tool_use",id:"tu"+i+"_"+k,name:x[0],input:x[1]}))};};};
-  let r=await agCase("bkb","A","agent",{call:script([[["get_form_fields",{doc_id:"doc-bkb-A"}]],[["set_field",{doc_id:"doc-bkb-A",field_id:"E-Mail",value:"info@beispiel-architekten.example"}],["report",{text:"UID widerspricht dem Beispiel-Angebotsformular"}]],[["finish",{}]]])});
-  ok("Schleife: Agent setzt E-Mail in die Kopie",r.fields["E-Mail"]==="info@beispiel-architekten.example"&&r.by["E-Mail"]==="agent",r.fields);
+  let r=await agCase("bkb","A","agent",{call:script([[["get_form_fields",{doc_id:"doc-bkb-A"}]],[["set_field",{doc_id:"doc-bkb-A",field_id:"Vorname und Name",value:"Andrea Keller"}],["report",{text:"UID widerspricht dem Beispiel-Angebotsformular"}]],[["finish",{}]]])});
+  ok("Schleife: Agent setzt ein Feld in die Kopie",r.fields["Vorname und Name"]==="Andrea Keller"&&r.by["Vorname und Name"]==="agent",r.fields);
   ok("Schleife: Regel-Felder bleiben",r.fields["Name und Rechtsform:"]&&r.by["Name und Rechtsform:"]==="regel");
   ok("Schleife: Hinweis übernommen",r.reports.length===1);
   ok("Protokoll: jeder Schritt mit Werkzeug, Eingabe, Antwort",r.log.filter(x=>x.tool!=="(Modell)").length===4&&r.log.every(x=>"input" in x&&"output" in x),r.log);
   ok("Original unverändert",r.originalUnchanged);
+  ok("Kosten mit Stellvertreter als geschätzt beschriftet",r.usdKind==="geschätzt, Stellvertreter"&&r.log.filter(x=>x.tool==="(Modell)").every(x=>x.output.kosten==="geschätzt, Stellvertreter"),r.usdKind);
+  ok("Regel: E-Mail der Testbüros (B: Kontaktperson, C: Büro)",(await agCase("bkb","B","regel")).fields["E-Mail"]==="r.caduff@atelier-lindenmann.example"&&(await agCase("bkb","C","regel")).fields["E-Mail"]==="studio@nera-architettura.example");
   r=await agCase("bkb","B","agent",{call:script([[["get_firm",{}]]])});
   ok("Schrittgrenze 30: Abbruch mit Meldung",r.steps===31&&/Schrittgrenze/.test(r.stop),[r.steps,r.stop]);
   r=await agCase("bkb","B","agent",{call:async()=>({stop_reason:"tool_use",usage:{input_tokens:200000,output_tokens:20000},content:[{type:"tool_use",id:"a",name:"get_firm",input:{}}]})});

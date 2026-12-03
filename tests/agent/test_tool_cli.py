@@ -114,6 +114,7 @@ def main():
     p = subprocess.run([sys.executable, os.path.join(HERE, "run.py"), "--testlauf", out_dir], capture_output=True, text=True, cwd=ROOT)
     ok("run.py --testlauf wertet aus", "Regel + Testlauf" in p.stdout, p.stdout[-800:] + p.stderr[-500:])
     row = [l for l in p.stdout.splitlines() if "BKB" in l and "Testlauf" in l]
+    ok("Auswertung mit Erfolgskriterien", "## Erfolgskriterien" in p.stdout and "Läufe vorhanden: 2 von 12" in p.stdout and "NICHT alle erfüllt" in p.stdout, p.stdout[-900:])
     ok("Wiedergabe stimmt mit dem Protokoll überein", "weicht" not in p.stdout, p.stdout[-600:])
     ok("Testlauf: Wert aus tool.py in der Kopie, keine schweren Fehler", row and row[0].split("|")[4].strip() == "16" and row[0].split("|")[8].strip() == "0" and row[0].split("|")[9].strip() == "0", row)
     print("\n".join(R))

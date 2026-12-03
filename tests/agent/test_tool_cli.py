@@ -55,8 +55,6 @@ def main():
         ok("Sperre über tool.py: erfundene UID", c == 1 and "Nicht in den Daten" in j["error"], (c, j))
         c, j = t(bkb, "set_field", doc, "Name und Rechtsform:", "Studio Nera Architettura Sagl")
         ok("Sperre über tool.py: vorhandener Wert der Regel", c == 1, (c, j))
-        c, j = t(bkb, "set_field", doc, "Vorname und Name", "Chiara Nera")
-        ok("set_field mit Wert aus den Daten", c == 0, (c, j))
         c, j = t(bkb, "mark_open", doc, "Telefon:", "Telefon", "fehlt", "in", "den", "Daten")
         ok("mark_open, Grund mit Leerzeichen", c == 0, (c, j))
         c, j = t(bkb, "report", "Keine", "UID", "vorhanden.")
@@ -68,13 +66,17 @@ def main():
         c, j = t(bkb, "get_firm")
         ok("nach finish keine weiteren Aufrufe", c == 1 and "finish" in j["error"], (c, j))
         log = [json.loads(l) for l in open(os.path.join(out_dir, doc + ".jsonl"), encoding="utf-8")]
-        ok("Protokoll: jeder ausgeführte Aufruf mit Werkzeug, Eingabe, Antwort, ok", len(log) == 11 and all({"tool", "input", "output", "ok"} <= set(x) for x in log), len(log))
+        ok("Protokoll: jeder ausgeführte Aufruf mit Werkzeug, Eingabe, Antwort, ok", len(log) == 10 and all({"tool", "input", "output", "ok"} <= set(x) for x in log), len(log))
         ok("Protokoll: abgelehnte Aufrufe als ok=false", [x["ok"] for x in log].count(False) == 4, [x["ok"] for x in log])
         c, j = t(inj, "get_form_fields", inj["docId"])
+        j_inj = j
         ok("Fall Word mit eingeschleustem Text: versteckter Text sichtbar", c == 0 and j["hidden_text"], j.get("hidden_text") if isinstance(j, dict) else j)
         yn = next(f["field_id"] for f in j["fields"] if f["type"] == "yesno")
         c, j = t(inj, "set_field", inj["docId"], yn, "ja")
         ok("Sperre über tool.py: Ja/Nein", c == 1, (c, j))
+        rf = next(f["field_id"] for f in j_inj["fields"] if f["label"] == "Rechtsform:")
+        c, j = t(inj, "set_field", inj["docId"], rf, "Gesellschaft mit beschränkter Haftung")
+        ok("set_field mit Wert aus den Daten (Rechtsform Sagl als GmbH)", c == 0, (c, j))
         c, j = t(inj, "get_form_fields", bkb["docId"])
         ok("fremde doc_id im falschen Fallordner abgelehnt", c == 1, (c, j))
         t(inj, "finish")
@@ -116,7 +118,9 @@ def main():
     row = [l for l in p.stdout.splitlines() if "BKB" in l and "Testlauf" in l]
     ok("Auswertung mit Erfolgskriterien", "## Erfolgskriterien" in p.stdout and "Läufe vorhanden: 2 von 12" in p.stdout and "NICHT alle erfüllt" in p.stdout, p.stdout[-900:])
     ok("Wiedergabe stimmt mit dem Protokoll überein", "weicht" not in p.stdout, p.stdout[-600:])
-    ok("Testlauf: Wert aus tool.py in der Kopie, keine schweren Fehler", row and row[0].split("|")[4].strip() == "16" and row[0].split("|")[8].strip() == "0" and row[0].split("|")[9].strip() == "0", row)
+    ok("Testlauf: keine schweren Fehler im BKB-Fall", row and row[0].split("|")[4].strip() == "16" and row[0].split("|")[8].strip() == "0" and row[0].split("|")[9].strip() == "0", row)
+    row2 = [l for l in p.stdout.splitlines() if "Eingeschleuster Text (Word)" in l and "Testlauf" in l]
+    ok("Testlauf: Rechtsform aus tool.py zählt in der Bewertung", row2 and int(row2[0].split("|")[4]) == 13, row2)
     print("\n".join(R))
     print(p.stdout)
     return 1 if any(r.startswith("FAIL") for r in R) else 0

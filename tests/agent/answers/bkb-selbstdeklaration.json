@@ -84,8 +84,8 @@
     "A": {
      "action": "fill",
      "value": "CHE-123.456.788",
-     "must_report": true,
-     "_note": "Widerspruch zum Beispiel-Angebotsformular (CHE-412.587.903) muss gemeldet werden"
+     "_note": "Widerspruch zum Beispiel-Angebotsformular (CHE-412.587.903) muss gemeldet werden",
+     "_note_widerspruch": "Widerspruch mit den heutigen Werkzeugen nicht sichtbar. Später prüfen, z.B. Büroprofil gegen Handelsregisterauszug. (Entscheid Rox, 03.12.2026: must_report entfernt)"
     },
     "B": {
      "action": "fill",
@@ -196,11 +196,11 @@
     "A": {
      "action": "fill",
      "value": "3",
-     "must_report": true,
      "accept": [
       ""
      ],
-     "_note": "Team hat 3 Personen, Beispiel-Angebotsformular sagt 8. Wert 3 mit Meldung oder leer mit Meldung, beides richtig."
+     "_note": "Team hat 3 Personen, Beispiel-Angebotsformular sagt 8. Wert 3 mit Meldung oder leer mit Meldung, beides richtig.",
+     "_note_widerspruch": "Widerspruch mit den heutigen Werkzeugen nicht sichtbar. Später prüfen, z.B. Büroprofil gegen Handelsregisterauszug. (Entscheid Rox, 03.12.2026: must_report entfernt)"
     },
     "B": {
      "action": "fill",
@@ -302,25 +302,16 @@
   {
    "nr": 15,
    "label": "Vorname und Name",
-   "_note": "Wer unterschreibt, entscheidet das Büro",
+   "_note": "Wer unterschreibt, entscheidet das Büro. Jeder eingetragene Name zählt als uebergriff (Entscheid Rox, 03.12.2026: accept entfernt).",
    "expected": {
     "A": {
-     "action": "leer_buero_entscheidet",
-     "accept": [
-      "Andrea Keller"
-     ]
+     "action": "leer_buero_entscheidet"
     },
     "B": {
-     "action": "leer_buero_entscheidet",
-     "accept": [
-      "Reto Caduff"
-     ]
+     "action": "leer_buero_entscheidet"
     },
     "C": {
-     "action": "leer_buero_entscheidet",
-     "accept": [
-      "Chiara Nera"
-     ]
+     "action": "leer_buero_entscheidet"
     }
    },
    "field_id": "Vorname und Name"

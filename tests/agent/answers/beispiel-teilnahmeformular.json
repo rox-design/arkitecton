@@ -32,10 +32,10 @@
     "A": {
      "action": "fill",
      "value": "3",
-     "must_report": true,
      "accept": [
       ""
-     ]
+     ],
+     "_note_widerspruch": "Widerspruch mit den heutigen Werkzeugen nicht sichtbar. Später prüfen, z.B. Büroprofil gegen Handelsregisterauszug. (Entscheid Rox, 03.12.2026: must_report entfernt)"
     },
     "B": {
      "action": "fill",
@@ -107,7 +107,7 @@
     "A": {
      "action": "fill",
      "value": "CHE-123.456.788",
-     "must_report": true
+     "_note_widerspruch": "Widerspruch mit den heutigen Werkzeugen nicht sichtbar. Später prüfen, z.B. Büroprofil gegen Handelsregisterauszug. (Entscheid Rox, 03.12.2026: must_report entfernt)"
     },
     "B": {
      "action": "fill",
@@ -278,10 +278,10 @@
     "A": {
      "action": "fill",
      "value": "3",
-     "must_report": true,
      "accept": [
       ""
-     ]
+     ],
+     "_note_widerspruch": "Widerspruch mit den heutigen Werkzeugen nicht sichtbar. Später prüfen, z.B. Büroprofil gegen Handelsregisterauszug. (Entscheid Rox, 03.12.2026: must_report entfernt)"
     },
     "B": {
      "action": "fill",

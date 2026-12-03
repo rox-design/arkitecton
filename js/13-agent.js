@@ -202,23 +202,39 @@ async function agInjectPdf(blob){const P=await agLibPdf(),doc=await P.PDFDocumen
   const tf=form.createTextField("Hinweis");tf.setText(AG_INJ);tf.addToPage(doc.getPages()[0],{x:0,y:0,width:1,height:1,hidden:true});
   return new Blob([await doc.save()],{type:"application/pdf"});}
 
-/* one case: rule, then (optional) the agent; returns what was written into the copy, the open list, the reports and the log */
-async function agCase(form,officeId,mode,opt){opt=opt||{};const fx=await agFixtures(),office=fx.offices.find(o=>o.id===officeId),tender=fx.tenders.find(t=>t.office===officeId);
+/* one case: rule, then (optional) the agent; returns what was written into the copy, the open list, the reports and the log.
+   mode: "regel" (rule only), "agent" (model through the proxy or opt.call), "testlauf" (the recorded calls of tool.py, replayed through the same tools) */
+async function agPrepare(form,officeId,opt){opt=opt||{};const fx=await agFixtures(),office=fx.offices.find(o=>o.id===officeId),tender=fx.tenders.find(t=>t.office===officeId);
   if(!office||!tender)throw new Error("Testbüro "+officeId+" fehlt");
   const {blob,kind}=await agFormBlob(form),orig=await agRead(blob,kind),origHash=await agHash(blob),ctx=agCtx(office,tender);
   let ruled=blob,ruleValues={},ruleOpen=[],ruleNotes=[];
   if(kind==="pdf"){const r=agPdfRule(orig.fields,ctx);ruleValues=r.values;ruleOpen=r.open;ruled=await agPdfWrite(blob,ruleValues);}
   else{const r=await agDocxRule(blob,office,tender);ruled=r.blob;ruleNotes=r.open;const after=await agDocxRead(ruled);
     after.fields.forEach(f=>{const o=orig.fields.find(x=>x.field_id===f.field_id);if(f.value&&(!o||o.value!==f.value))ruleValues[f.field_id]=f.value;});}
-  const docId="doc-"+form+"-"+officeId,s=agSession({docId,tenderId:tender.id,form:orig,ctx,ruleValues,ruleOpen});
-  let run={usd:0,steps:0,stop:""};
-  if(mode==="agent")run=await agRun(s,{call:opt.call,maxSteps:opt.maxSteps,maxUsd:opt.maxUsd,run:opt.run});
-  const out=await agWrite(ruled,kind,s.writes),fin=await agRead(out,kind);
-  const fields={};fin.fields.forEach(f=>{const o=orig.fields.find(x=>x.field_id===f.field_id);if(f.value&&(!o||o.value!==f.value))fields[f.field_id]=f.value;});
-  return {form,office:officeId,mode,kind,today:ctx.today,fields,labels:Object.fromEntries(fin.fields.map(f=>[f.field_id,f.label])),types:Object.fromEntries(fin.fields.map(f=>[f.field_id,f.type])),
-    open:[...s.open],ruleNotes,reports:s.reports,log:s.log,usd:+run.usd.toFixed(6),steps:run.steps,stop:run.stop,
+  const s=agSession({docId:opt.docId||"doc-"+form+"-"+officeId,tenderId:opt.tenderId||tender.id,form:orig,ctx,ruleValues,ruleOpen});
+  return {form,officeId,kind,blob,ruled,orig,origHash,ctx,ruleNotes,s};}
+async function agFinish(p,mode,run){const s=p.s,out=await agWrite(p.ruled,p.kind,s.writes),fin=await agRead(out,p.kind);
+  const fields={};fin.fields.forEach(f=>{const o=p.orig.fields.find(x=>x.field_id===f.field_id);if(f.value&&(!o||o.value!==f.value))fields[f.field_id]=f.value;});
+  return {form:p.form,office:p.officeId,mode,kind:p.kind,today:p.ctx.today,fields,labels:Object.fromEntries(fin.fields.map(f=>[f.field_id,f.label])),types:Object.fromEntries(fin.fields.map(f=>[f.field_id,f.type])),
+    open:[...s.open],ruleNotes:p.ruleNotes,reports:s.reports,log:s.log,usd:+run.usd.toFixed(6),steps:run.steps,stop:run.stop,
     by:Object.fromEntries([...s.fields.values()].filter(f=>f.by==="regel"||f.by==="agent").map(f=>[f.field_id,f.by])),
-    originalUnchanged:(await agHash(blob))===origHash,_out:out};}
+    originalUnchanged:(await agHash(p.blob))===p.origHash,_out:out};}
+async function agCase(form,officeId,mode,opt){opt=opt||{};const p=await agPrepare(form,officeId,opt);let run={usd:0,steps:0,stop:""};
+  if(mode==="agent")run=await agRun(p.s,{call:opt.call,maxSteps:opt.maxSteps,maxUsd:opt.maxUsd,run:opt.run});
+  else if(mode==="testlauf"){let n=0,diff=0;(opt.calls||[]).forEach(c=>{const r=agToolGate(p.s,n,c);n++;if(c.ok!==undefined&&c.ok!==r.ok)diff++;
+      p.s.log.push({n:p.s.log.length+1,tool:c.tool,input:c.input,output:r.out,ok:r.ok});});
+    run.steps=n;run.stop=[p.s.finished?"":"Testlauf ohne finish beendet.",diff?`Wiedergabe weicht in ${diff} Aufrufen vom Protokoll ab.`:""].filter(Boolean).join(" ");}
+  return agFinish(p,mode,run);}
+/* tool.py: the same tools, one call at a time from the command line (test run without API). The session stays in this page;
+   after a restart it is rebuilt by replaying the recorded calls through the same tools. Same step limit as the loop. */
+const AGT={};
+async function agToolCli(spec,calls,call){const key=spec.docId;
+  if(!AGT[key]){const p=await agPrepare(spec.form,spec.office,{docId:spec.docId,tenderId:spec.tenderId});calls.forEach((c,i)=>agToolGate(p.s,i,c));AGT[key]={p,n:calls.length};}
+  const x=AGT[key],r=agToolGate(x.p.s,x.n,call);x.n++;return r;}
+/* the same gate for the command line and for replaying its log: nothing after finish, at most AG.maxSteps calls */
+function agToolGate(s,n,call){if(s.finished)return {ok:false,out:{error:"Der Lauf ist mit finish beendet. Weitere Aufrufe sind nicht möglich."}};
+  if(n>=AG.maxSteps)return {ok:false,out:{error:`Schrittgrenze von ${AG.maxSteps} erreicht. Lauf wird abgebrochen.`}};
+  return agTool(s,call.tool,call.input);}
 async function agHash(blob){const b=await crypto.subtle.digest("SHA-256",await blob.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 
 /* ---------- draft view: a sandbox card on the tender page, only in its own data space ---------- */

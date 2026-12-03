@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Schritt 3a: Testlauf ohne API. Pro Fall eine neue Claude-Code-Sitzung mit frischem Kontext spielt den Agenten.
+
+Die Sitzung
+- läuft im Fallordner ausserhalb des Repos (nur tool.py und .fall, angelegt von «tool.py dienst»),
+- bekommt nur den Systemprompt des echten Agenten (AG_SYSTEM aus js/13-agent.js), die Beschreibung der acht Werkzeuge
+  (aus AG_TOOLS, in der Schreibweise von tool.py) und als Auftrag dieselbe erste Nachricht wie der echte Agent,
+- darf technisch nur einen Befehl ausführen: «python3 tool.py …». Erzwungen durch die Rechte von Claude Code, nicht nur
+  durch den Text: --tools Bash (keine Lese-, Schreib-, Such- oder Web-Werkzeuge), --allowedTools "Bash(python3 tool.py:*)",
+  --permission-mode dontAsk (alles andere wird ohne Rückfrage abgelehnt), --setting-sources "" (keine Einstellungen,
+  kein CLAUDE.md), --strict-mcp-config (keine Verbindungen), --disable-slash-commands (keine Skills),
+  --no-session-persistence.
+- Der ganze Verlauf (stream-json) wird pro Fall gespeichert, damit sich jeder Befehl nachprüfen lässt.
+
+Voraussetzungen: Server auf 8766, «python3 tests/agent/tool.py dienst» läuft, Claude Code ist angemeldet.
+Aufruf: python3 tests/agent/testlauf.py <Protokollordner des Dienstes> [--modell sonnet] [--nur F-1234]
+Danach: python3 tests/agent/run.py --testlauf <Protokollordner>
+"""
+import json, os, subprocess, sys, time
+from playwright.sync_api import sync_playwright
+
+URL = os.environ.get("ARK_URL", "http://localhost:8766/app/") + "?raum=agenttool&entwurf=agent"
+CLAUDE = os.environ.get("TESTLAUF_CLAUDE", "claude")  # in den Tests ein Stellvertreter ohne Modell
+
+
+def prompts():
+    """Systemprompt und Werkzeuge aus js/13-agent.js, nicht abgeschrieben."""
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page()
+        pg.goto(URL)
+        pg.wait_for_timeout(1200)
+        sysp, tools = pg.evaluate("[AG_SYSTEM,AG_TOOLS]")
+        b.close()
+    order = {"get_tender": ["tender_id"], "get_form_fields": ["doc_id"], "set_field": ["doc_id", "field_id", "value"],
+             "mark_open": ["doc_id", "field_id", "reason"], "report": ["text"]}
+    lines = []
+    for t in tools:
+        args = " ".join(f'"<{a}>"' for a in order.get(t["name"], []))
+        lines.append(f"- python3 tool.py {t['name']} {args}".rstrip() + f"\n  {t['description']}")
+    werkzeuge = ("Deine Werkzeuge rufst du mit dem Befehl python3 tool.py auf, einen Aufruf pro Befehl, Werte in Anführungszeichen. "
+                 "Die Antwort ist JSON. Exit-Code 1 heisst: das Werkzeug hat abgelehnt, die Meldung steht im JSON.\n" + "\n".join(lines))
+    return sysp + "\n\n" + werkzeuge
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    out = argv[0]
+    model = argv[argv.index("--modell") + 1] if "--modell" in argv else "sonnet"
+    only = argv[argv.index("--nur") + 1].split(",") if "--nur" in argv else None
+    cases = json.load(open(os.path.join(out, "faelle.json"), encoding="utf-8"))
+    system = prompts()
+    open(os.path.join(out, "systemprompt.txt"), "w", encoding="utf-8").write(system)
+    for c in cases.values():
+        if only and c["docId"] not in only:
+            continue
+        task = (f"Formular doc_id «{c['docId']}» für die Bewerbung tender_id «{c['tenderId']}». "
+                "Lies zuerst die Felder und die Daten, dann ergänze die leeren Textfelder.")  # gleich wie die erste Nachricht in agRun
+        cmd = [CLAUDE, "-p", task, "--system-prompt", system, "--model", model,
+               "--tools", "Bash", "--allowedTools", "Bash(python3 tool.py:*)", "--permission-mode", "dontAsk",
+               "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+               "--output-format", "stream-json", "--verbose"]
+        t0 = time.time()
+        p = subprocess.run(cmd, cwd=c["ordner"], capture_output=True, text=True, timeout=1800,
+                           env={k: v for k, v in os.environ.items() if not k.startswith("ARK_")})
+        open(os.path.join(out, c["docId"] + "_sitzung.jsonl"), "w", encoding="utf-8").write(p.stdout)
+        if p.stderr:
+            open(os.path.join(out, c["docId"] + "_sitzung_fehler.txt"), "w", encoding="utf-8").write(p.stderr)
+        print(f"{c['docId']}: Exit {p.returncode}, {time.time() - t0:.0f} s", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

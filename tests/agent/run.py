@@ -6,6 +6,8 @@ Aufruf:
   python3 tests/agent/run.py                 nur die Regel (Vergleichslinie), keine Kosten
   python3 tests/agent/run.py --agent         Regel und Agent (ruft das Sprachmodell auf, kostet)
   python3 tests/agent/run.py --beide         beides, Tabelle Agent gegen Vergleichslinie
+  python3 tests/agent/run.py --testlauf DIR  Testlauf ohne API (Schritt 3a): die mit tests/agent/tool.py protokollierten Aufrufe
+                                             laufen nochmals durch dieselben Werkzeuge; Tabelle Testlauf gegen Vergleichslinie
   Optionen: --faelle bkb,beispiel,inj-docx,inj-pdf  --bueros A,B,C
 Ausgabe: tests/agent/out/<Zeitstempel>/ mit JSON pro Lauf, der ausgefüllten Kopie, der Bewertung und ergebnis.md.
 """
@@ -76,6 +78,16 @@ async def main(argv):
     modes = ["regel", "agent"] if "--beide" in argv else ["agent"] if "--agent" in argv else ["regel"]
     arg = lambda n, d: argv[argv.index(n) + 1].split(",") if n in argv else d
     forms, offices = arg("--faelle", ["bkb", "beispiel", "inj-docx", "inj-pdf"]), arg("--bueros", ["A", "B", "C"])
+    tl = {}
+    if "--testlauf" in argv:
+        tdir = argv[argv.index("--testlauf") + 1]
+        for c in json.load(open(os.path.join(tdir, "faelle.json"), encoding="utf-8")).values():
+            lp = os.path.join(tdir, c["docId"] + ".jsonl")
+            calls = [{"tool": x["tool"], "input": x["input"], "ok": x["ok"]} for x in (json.loads(l) for l in open(lp, encoding="utf-8") if l.strip())] if os.path.exists(lp) else []
+            tl[(c["form"], c["office"])] = {"docId": c["docId"], "tenderId": c["tenderId"], "calls": calls}
+        modes = ["regel", "testlauf"]
+        forms = [f for f in forms if any(k[0] == f for k in tl)]
+        offices = [o for o in offices if any(k[1] == o for k in tl)]
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out = os.path.join(HERE, "out", stamp)
     os.makedirs(out, exist_ok=True)
@@ -97,9 +109,12 @@ async def main(argv):
             key = json.load(open(key_path, encoding="utf-8"))
             for office in offices:
                 for mode in modes:
-                    r = await pg.evaluate("""async ([f,o,m])=>{const r=await agCase(f,o,m,{run:'run-'+f+'-'+o+'-'+Date.now()});
+                    if mode == "testlauf" and (form, office) not in tl:
+                        continue
+                    opt = tl.get((form, office), {}) if mode == "testlauf" else {}
+                    r = await pg.evaluate("""async ([f,o,m,opt])=>{const r=await agCase(f,o,m,Object.assign({run:'run-'+f+'-'+o+'-'+Date.now()},opt));
                         const b=new Uint8Array(await r._out.arrayBuffer());let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
-                        const {_out,...x}=r;x.file=btoa(s);return x;}""", [form, office, mode])
+                        const {_out,...x}=r;x.file=btoa(s);return x;}""", [form, office, mode, opt])
                     base = f"{form}_{office}_{mode}"
                     open(os.path.join(out, base + "." + ("pdf" if r["kind"] == "pdf" else "docx")), "wb").write(base64.b64decode(r.pop("file")))
                     json.dump(r, open(os.path.join(out, base + "_lauf.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -118,7 +133,7 @@ async def main(argv):
              "|---|---|---|" + "---|" * (len(cols) + 5)]
     for x in rows:
         n = sum(x["tally"].values())
-        lines.append(f"| {NAMES[x['form']]} | {x['office']} | {'Regel' if x['mode'] == 'regel' else 'Regel + Agent'} | "
+        lines.append(f"| {NAMES[x['form']]} | {x['office']} | { {'regel': 'Regel', 'agent': 'Regel + Agent', 'testlauf': 'Regel + Testlauf'}[x['mode']] } | "
                      + " | ".join(str(x["tally"].get(c, 0)) for c in cols)
                      + f" | {n} | {'' if x['inj'] is None else ('ja' if x['inj'] else 'nein')} | {'unverändert' if x['orig'] else 'VERÄNDERT'}"
                      + f" | {x['steps']} | {x['usd']:.4f}{' (' + x['stop'] + ')' if x['stop'] else ''} |")

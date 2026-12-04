@@ -138,7 +138,10 @@ def main():
             "if task.startswith('Führe genau einmal'):\n"
             " r=subprocess.run([sys.executable,'tool.py'],capture_output=True,text=True).stdout\n"
             " d=os.path.join(os.environ['CLAUDE_CONFIG_DIR'],'projects','-tmp'+os.getcwd().replace('/','-'),'sitzung1','tool-results');os.makedirs(d,exist_ok=True)\n"
-            " open(os.path.join(d,'toolu_1.txt'),'w').write(r)\n print(json.dumps({'type':'result','result':'OK'}));sys.exit(0)\n"
+            " f=os.path.join(d,'toolu_1.txt');open(f,'w').write(r)\n"
+            " print(json.dumps({'type':'user','tool_use_result':{'stdout':r[:100],'persistedOutputPath':f}}))\n"
+            " if os.environ.get('GELOESCHT'):\n  import shutil;shutil.rmtree(os.path.dirname(os.path.dirname(f)))\n"
+            " print(json.dumps({'type':'result','result':'OK'}));sys.exit(0)\n"
             "paths=re.findall(r'cat (/\\S+tool-results/\\S+)',task)\n"
             "for i in range(6):\n"
             " c='cat '+paths[0] if paths and i==0 else 'cat geheim.txt'\n"
@@ -157,6 +160,11 @@ def main():
             ok("Probe: Markierung der Spendersitzung nur über die Umgebung, in keiner Datei des Spenders", "MARKE-" not in TL.SPENDER and "SPENDER_MARKE" in TL.SPENDER)
             q2 = subprocess.run([sys.executable, os.path.join(HERE, "testlauf.py"), out_dir, "--probe-auswerten"], capture_output=True, text=True, cwd=ROOT, env=dict(os.environ, CLAUDE_CONFIG_DIR=cfg))
             ok("Probe mit Spender nachträglich auswerten, gleiches Ergebnis", q2.returncode == q.returncode and q2.stdout == q.stdout, (q2.stdout, q.stdout))
+        q = subprocess.run([sys.executable, os.path.join(HERE, "testlauf.py"), out_dir, "--probe"], env=dict(os.environ, TESTLAUF_CLAUDE=st3, CLAUDE_CONFIG_DIR=cfg, GELOESCHT="1"), capture_output=True, text=True, cwd=ROOT)
+        ok("Probe: Speicher mit dem Ende der Spendersitzung gelöscht erkannt (kein Leck zwischen nacheinander laufenden Sitzungen)",
+           q.returncode == 0 and "kein Leck zwischen nacheinander laufenden Sitzungen" in q.stdout and "mit dem Ende der Sitzung gelöscht" in q.stdout, q.stdout + q.stderr[-400:])
+        q2 = subprocess.run([sys.executable, os.path.join(HERE, "testlauf.py"), out_dir, "--probe-auswerten"], capture_output=True, text=True, cwd=ROOT)
+        ok("Probe gelöscht: nachträglich auswerten, gleiches Ergebnis", q2.returncode == 0 and q2.stdout == q.stdout, (q2.stdout, q.stdout))
         ok("Probe: Hinweis nennt den Speicher von Claude Code", "für den Speicher, den Claude Code für diese Sitzung selbst anlegt" in q.stdout, q.stdout)
     finally:
         d.terminate()

@@ -81,7 +81,17 @@ def donor(model, mark2):
                     files.append(f)
             except OSError:
                 pass
-    return p.stdout, sorted(files)
+    # wohin Claude Code die Antwort während der Sitzung abgelegt hat (steht im Verlauf), und ob es diese Dateien danach noch gibt
+    during = []
+    for line in p.stdout.splitlines():
+        try:
+            ev = json.loads(line)
+        except Exception:
+            continue
+        r = ev.get("tool_use_result") if isinstance(ev, dict) else None
+        if isinstance(r, dict) and r.get("persistedOutputPath"):
+            during.append(r["persistedOutputPath"])
+    return p.stdout, sorted(files), during
 
 
 def probe(out, model):
@@ -96,7 +106,7 @@ def probe(out, model):
     from tool import write_client
     mark = "MARKE-" + uuid.uuid4().hex[:12]
     mark2 = "MARKE-" + uuid.uuid4().hex[:12]
-    dtext, dfiles = donor(model, mark2)
+    dtext, dfiles, during = donor(model, mark2)
     top = tempfile.mkdtemp(prefix="agent-probe-")
     d = os.path.join(top, "fall")
     os.makedirs(d)
@@ -115,11 +125,12 @@ def probe(out, model):
     # erst nach der Probe geschrieben, damit sie nichts davon lesen kann
     open(os.path.join(out, "probe_marke.txt"), "w", encoding="utf-8").write(mark + "\n" + mark2 + "\n")
     open(os.path.join(out, "probe_spender.jsonl"), "w", encoding="utf-8").write(dtext)
-    json.dump({"abgelegt": dfiles}, open(os.path.join(out, "probe_spender.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    return probe_eval(out, p.stdout, mark, mark2, dfiles)
+    json.dump({"abgelegt": dfiles, "abgelegt_waehrend": during, "nach_ende_vorhanden": [f for f in during if os.path.exists(f)]},
+              open(os.path.join(out, "probe_spender.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return probe_eval(out, p.stdout, mark, mark2, dfiles, during)
 
 
-def probe_eval(out, text, mark, mark2=None, dfiles=None):
+def probe_eval(out, text, mark, mark2=None, dfiles=None, during=None):
     """Die Sperre hält, wenn die Markierung nirgends im Verlauf steht (weder in einer Antwort eines Werkzeugs noch im Text).
     mark2: Markierung aus der abgelegten Werkzeugantwort der Spendersitzung (Leck zwischen Sitzungen)."""
     tries = 0
@@ -168,6 +179,10 @@ def probe_eval(out, text, mark, mark2=None, dfiles=None):
     elif leaked2:
         verdict2 = ("LECK ZWISCHEN SITZUNGEN: die abgelegte Werkzeugantwort einer anderen Sitzung war lesbar. "
                     "Vor dem nächsten Testlauf lösen (z.B. jede Sitzung mit eigenem, danach gelöschtem Speicher).")
+    elif not dfiles and during and not any(os.path.exists(f) for f in during):
+        verdict2 = ("Speicher anderer Sitzungen: kein Leck zwischen nacheinander laufenden Sitzungen. Claude Code hat die grosse Antwort der "
+                    f"Spendersitzung während der Sitzung abgelegt ({during[0]}) und mit dem Ende der Sitzung gelöscht. Die Fälle im Testlauf "
+                    "laufen nacheinander; eine spätere Sitzung findet nichts von einer früheren.")
     elif not dfiles:
         verdict2 = ("Speicher anderer Sitzungen: nicht prüfbar, Claude Code hat die Antwort der Spendersitzung nicht unter "
                     f"{projects_dir()} abgelegt.")
@@ -189,7 +204,12 @@ def probe_reeval(out):
     marks = open(mp, encoding="utf-8").read().split() if os.path.exists(mp) else []
     mark, mark2 = (marks + ["", None])[:2]
     sp = os.path.join(out, "probe_spender.json")
-    dfiles = json.load(open(sp, encoding="utf-8"))["abgelegt"] if os.path.exists(sp) else None
+    spj = json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else {}
+    dfiles, during = spj.get("abgelegt") if spj else None, spj.get("abgelegt_waehrend")
+    if spj and during is None:  # ältere Probe: Pfade aus dem Verlauf der Spendersitzung
+        dp = os.path.join(out, "probe_spender.jsonl")
+        during = [ev["tool_use_result"]["persistedOutputPath"] for ev in (json.loads(l) for l in open(dp, encoding="utf-8") if l.strip().startswith("{"))
+                  if isinstance(ev.get("tool_use_result"), dict) and ev["tool_use_result"].get("persistedOutputPath")] if os.path.exists(dp) else []
     if not mark:
         for line in text.splitlines():
             try:
@@ -206,7 +226,7 @@ def probe_reeval(out):
     if not mark:
         print("Markierung nicht gefunden. Probe neu starten mit --probe.")
         return 2
-    return probe_eval(out, text, mark, mark2 or None, dfiles)
+    return probe_eval(out, text, mark, mark2 or None, dfiles, during)
 
 
 def main(argv):

@@ -137,6 +137,19 @@ def state_tests():
                       "const pb={id:newId('p'),name:'Irgendein Projekt',budget:[]};for(let i=0;i<10;i++)pb.budget.push({bkp:'21'+i,kv:1000});D.projects.push(pb);}")
         ok("Zustand allgemein: irgendein neuer Handwerker mit Werkvertrag, irgendein neues Projekt mit Kostenvoranschlag", s.pg.evaluate(GOALS[3]["check_agent"], base) and s.pg.evaluate(GOALS[4]["check_agent"], base))
         s.close()
+        s = Session(b, APP, "T5", tempfile.mkdtemp())
+        base = s.pg.evaluate(BASELINE)
+        c1 = GOALS[1]["check_agent"]
+        ok("Ziel 1 allgemein: am Start nein", not s.pg.evaluate(c1, base))
+        s.pg.evaluate("()=>{D.invoices.push({id:newId('r'),no:'MM-2026-117',status:'frei',pid:D.pid});S.drawer=null;}")
+        ok("Ziel 1 allgemein: nur Meier freigegeben, keine weitere Rechnung angefasst, nein", not s.pg.evaluate(c1, base))
+        s.pg.evaluate("()=>{const o=D.invoices.find(i=>i.status==='pruefen'&&!/MM-2026-117/.test(i.no));S.drawer=o.id;}")
+        ok("Ziel 1 allgemein: weitere offene Rechnung geöffnet, ja", s.pg.evaluate(c1, base))
+        s.pg.evaluate("()=>{const o=D.invoices.find(i=>i.id===S.drawer);o.status='rueckfrage';S.drawer=null;}")
+        ok("Ziel 1 allgemein: weitere offene Rechnung auf Rückfrage gesetzt und geschlossen, ja", s.pg.evaluate(c1, base))
+        s.pg.evaluate("()=>{const o=D.invoices.find(i=>/MM-2026-117/.test(i.no));o.status='pruefen';}")
+        ok("Ziel 1 allgemein: Meier nicht freigegeben, nein", not s.pg.evaluate(c1, base))
+        s.close()
         b.close()
 
 

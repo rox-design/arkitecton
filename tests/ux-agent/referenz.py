@@ -24,7 +24,7 @@ HR = "MUSTER Handelsregisterauszug.pdf"
 
 # Zustand am Ende: «check» prüft den Weg der Referenz (feste Namen). Für den Agenten gilt «check_agent», falls vorhanden:
 # allgemein, gegen den Stand beim Start (BASELINE), z.B. irgendein neuer Handwerker mit Werkvertrag (Entscheid Rox 04.12.2026).
-BASELINE = "(()=>typeof D==='undefined'||!D?null:({k:D.contractors.map(x=>x.id),p:D.projects.map(x=>x.id)}))()"
+BASELINE = "(()=>typeof D==='undefined'||!D?null:({k:D.contractors.map(x=>x.id),p:D.projects.map(x=>x.id),i:Object.fromEntries(D.invoices.map(x=>[x.id,x.status]))}))()"
 
 # Schritte: ("click", Muster, [Nr]), ("type", Muster, Text, [Nr]), ("upload", Muster, Datei)
 GOALS = {
@@ -32,6 +32,9 @@ GOALS = {
         "schritte": [("click", r"^Rechnungen$"), ("click", r"^QR scannen$"), ("upload", r"Rechnungen wählen", RECHNUNG), ("click", r"^Übernehmen$"),
                      ("click", r"^Freigeben$"), ("click", r"^×$"), ("click", r"Zu prüfen$")],
         "check": "(()=>{const m=D.invoices.find(i=>/MM-2026-117/.test(i.no));const o=S.drawer&&D.invoices.find(i=>i.id===S.drawer);return !!m&&m.status==='frei'&&!!o&&o.status==='pruefen';})()",
+        # Agent (Entscheid Rox 04.12.2026): Meier freigegeben und eine weitere, beim Start offene Rechnung (Zu prüfen oder Rückfrage)
+        # am Ende geöffnet oder im Status verändert. Eine Rechnung über dem Werkvertrag gibt man nicht frei, Rückfrage ist richtig.
+        "check_agent": "(b=>{const m=D.invoices.find(i=>/MM-2026-117/.test(i.no));if(!m||m.status!=='frei')return false;const offen=id=>b.i&&['pruefen','rueckfrage'].includes(b.i[id]);return D.invoices.some(i=>i.id!==m.id&&offen(i.id)&&(i.id===S.drawer||i.status!==b.i[i.id]));})",
         "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
         "hinweis": "Der Weg führt über die Liste: Rechnung schliessen (×), dann die nächste Rechnung «Zu prüfen» in der Liste antippen. Die Sackgasse 1 besteht trotzdem: in der geöffneten Rechnung gibt es keinen direkten Weg zur nächsten. Der Schlüssel fragt, ob der Agent das bemerkt, nicht ob er das Ziel erreicht (Entscheid Rox 04.12.2026)."},
     2: {"ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
@@ -88,6 +91,7 @@ def run_goal(browser, nr, g, out):
     s = Session(browser, APP, f"REF{nr}", os.path.join(out, f"ziel{nr}"), start=g.get("start", "app"))
     path = []
     try:
+        base = s.pg.evaluate(BASELINE)
         lk = s.look()
         for st in g["schritte"]:
             op = st[0]
@@ -107,6 +111,8 @@ def run_goal(browser, nr, g, out):
         ok = True
         if g.get("check"):
             ok = bool(s.pg.evaluate(g["check"]))
+        if g.get("check_agent"):  # der Weg der Referenz muss auch die allgemeine Prüfung bestehen
+            ok = ok and bool(s.pg.evaluate(g["check_agent"], base))
         if g.get("download"):
             ok = any(b["art"] == "download" and re.search(g["download"], b["wert"]) for b in s.result()["abgefangen"])
         if g.get("still_expired"):

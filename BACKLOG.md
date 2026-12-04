@@ -55,3 +55,9 @@ To do together with the server and sync decision:
 ## Teilnahmeformulare (seit 01.12.2026)
 - Umgesetzt: Word-Formulare mit Formularfeldern (FORMTEXT) werden nach der Bezeichnung vor dem Feld ausgefüllt. Getestet mit dem Formular der Stadt Zürich (Sihlweid): 120 Felder.
 - Offen: Formulare ohne Formularfelder (leere Tabellenzellen), PDF-Formulare (AcroForm), Ja/Nein-Kästchen der Selbstdeklaration aus gespeicherten Antworten des Büros, Angaben wie Gesellschaftskapital, Versicherung, Steueramt im Büroprofil. Doppelte Referenz in zwei Fachbereichen vermeiden, wenn genug Referenzen da sind.
+
+## Agenten-Sandbox (Branch agent-sandbox, Stand 04.12.2026)
+- 3b (echter Lauf mit API) zurückgestellt, bis es Formulare aus Schritt 4 gibt (.doc, Formulare ohne Felder).
+- Schritt 4: jeder Fall mehrmals (z.B. 3 Läufe), damit die Stabilität des Agenten sichtbar wird.
+- Vor dem nächsten Testlauf: Probe mit Spendersitzung auf dem Mac laufen lassen (testlauf.py --probe). Zeigt sie ein Leck zwischen Sitzungen, zuerst lösen.
+- Regel-Erweiterung (Word offen markieren, Sagl, Widersprüche, versteckter Text) auf main erst nach Ja von Rox.

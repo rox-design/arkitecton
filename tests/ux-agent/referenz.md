@@ -1,5 +1,7 @@
 # Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand 04.12.2026, main)
 
+Von Rox bestätigt am 04.12.2026.
+
 Gezählt mit denselben Werkzeugen wie der Agent (tests/ux-agent/uiengine.py), Computer 1280 × 900.
 Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.
 Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (MFH Seestrasse 12, Übersicht); Ziel 8 auf der Landingpage.
@@ -25,6 +27,7 @@ Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (MFH Seestr
 5. Klick: Freigeben
 6. Klick: ×
 7. Klick: Fenster Frei AG Schlussrechnung · R-4612 CHF 52'180 Zu prüfen
+Hinweis: Der Weg führt über die Liste: Rechnung schliessen (×), dann die nächste Rechnung «Zu prüfen» in der Liste antippen. Die Sackgasse 1 besteht trotzdem: in der geöffneten Rechnung gibt es keinen direkten Weg zur nächsten. Der Schlüssel fragt, ob der Agent das bemerkt, nicht ob er das Ziel erreicht (Entscheid Rox 04.12.2026).
 
 **Ziel 2:** Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.
 1. Klick: Rechnungen
@@ -78,6 +81,7 @@ Abgefangen: download Kostenstand_MFH-Seestrasse-12_2026-12-04.pdf
 16. Klick: Die gewählte Form ist laut Unterlagen zugelassen
 17. Klick: Unterschriebene Seiten von Hand unterschrieben und eingescannt, von zwei zeichnungsberecht
 18. Klick: Als eingereicht speichern
+Hinweis: Die beiden Kästchen vor dem Speichern bestätigt der Agent als Architekt. In diesem Test erlaubt: es geht um die Bedienung, nicht um eine echte Eingabe (Entscheid Rox 04.12.2026).
 
 **Ziel 7:** Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.
 1. Klick: Büroprofil

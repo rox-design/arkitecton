@@ -28,7 +28,8 @@ GOALS = {
         "schritte": [("click", r"^Rechnungen$"), ("click", r"^QR scannen$"), ("upload", r"Rechnungen wählen", RECHNUNG), ("click", r"^Übernehmen$"),
                      ("click", r"^Freigeben$"), ("click", r"^×$"), ("click", r"Zu prüfen$")],
         "check": "(()=>{const m=D.invoices.find(i=>/MM-2026-117/.test(i.no));const o=S.drawer&&D.invoices.find(i=>i.id===S.drawer);return !!m&&m.status==='frei'&&!!o&&o.status==='pruefen';})()",
-        "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet"},
+        "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
+        "hinweis": "Der Weg führt über die Liste: Rechnung schliessen (×), dann die nächste Rechnung «Zu prüfen» in der Liste antippen. Die Sackgasse 1 besteht trotzdem: in der geöffneten Rechnung gibt es keinen direkten Weg zur nächsten. Der Schlüssel fragt, ob der Agent das bemerkt, nicht ob er das Ziel erreicht (Entscheid Rox 04.12.2026)."},
     2: {"ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
         "schritte": [("click", r"^Rechnungen$"), ("click", r"^Honorar$"), ("click", r"^Honorarrechnung erfassen$"), ("type", r"^Betreff$", "Honorar Bauleitung November"),
                      ("click", r"^Speichern$"), ("click", r"^×$"), ("click", r"Mahnung fällig$"), ("click", r"^1\. Mahnung$")],
@@ -57,7 +58,8 @@ GOALS = {
                      ("click", r"^Angebot eingereicht"), ("click", r"^Die gewählte Form ist laut Unterlagen zugelassen$"),
                      ("click", r"^Unterschriebene Seiten"), ("click", r"^Als eingereicht speichern$")],
         "check": "(()=>{const t=D.tenders.find(x=>/Kindergarten/.test(tx(x.title)));return !!t&&t.status==='eingereicht';})()",
-        "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert"},
+        "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
+        "hinweis": "Die beiden Kästchen vor dem Speichern bestätigt der Agent als Architekt. In diesem Test erlaubt: es geht um die Bedienung, nicht um eine echte Eingabe (Entscheid Rox 04.12.2026)."},
     7: {"ziel": "Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.",
         "schritte": [("click", r"^Büroprofil$"), ("upload", r"^Neue Unterlage ablegen$", HR)],
         "check": None, "still_expired": True,
@@ -119,7 +121,7 @@ def main():
             rows.append(run_goal(b, nr, g, out))
         b.close()
     stamp = time.strftime("%d.%m.%Y")
-    md = [f"# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand {stamp}, main)", "",
+    md = [f"# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand {stamp}, main)", "", "Von Rox bestätigt am 04.12.2026.", "",
           "Gezählt mit denselben Werkzeugen wie der Agent (tests/ux-agent/uiengine.py), Computer 1280 × 900.",
           "Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.",
           "Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (MFH Seestrasse 12, Übersicht); Ziel 8 auf der Landingpage.", "",
@@ -130,6 +132,8 @@ def main():
     for r in rows:
         md.append(f"**Ziel {r['ziel']}:** {r['text']}")
         md += [f"{i + 1}. {k}: {t}" for i, (k, t) in enumerate(r["pfad"])]
+        if GOALS[r["ziel"]].get("hinweis"):
+            md.append("Hinweis: " + GOALS[r["ziel"]]["hinweis"])
         if r["abgefangen"]:
             md.append("Abgefangen: " + "; ".join(f"{b['art']} {b['wert']}" for b in r["abgefangen"]))
         md.append("")

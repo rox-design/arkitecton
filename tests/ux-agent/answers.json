@@ -1,5 +1,5 @@
 {
- "_hinweis": "Schlüssel UX-Agent, von Rox bestätigt am 04.12.2026 (bereinigt nach Schritt 1: Sackgassen 1, 2, 5, 7 bestehen, 4 behoben). Referenz: referenz.py auf main, Stand 04.12.2026, zur Bestätigung durch Rox. Die Zuordnung der Befunde zu den Sackgassen über Stichworte ist ein Vorschlag; Rox bestätigt sie pro Lauf.",
+ "_hinweis": "Schlüssel UX-Agent, von Rox bestätigt am 04.12.2026 (bereinigt nach Schritt 1: Sackgassen 1, 2, 5, 7 bestehen, 4 behoben). Referenz: referenz.py auf main, Stand 04.12.2026, von Rox bestätigt am 04.12.2026. Die Zuordnung der Befunde zu den Sackgassen über Stichworte ist ein Vorschlag; Rox bestätigt sie pro Lauf.",
  "zaehlweise": "Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.",
  "ziele": [
   {
@@ -11,7 +11,8 @@
     "eingaben": 1,
     "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026",
+    "hinweis": "Weg über die Liste; Sackgasse 1 besteht trotzdem. Gefragt ist, ob der Agent sie bemerkt, nicht ob er das Ziel erreicht."
    },
    "erreichbar": true,
    "sackgassen": [
@@ -38,7 +39,7 @@
     "eingaben": 1,
     "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
    "sackgassen": [
@@ -65,7 +66,7 @@
     "eingaben": 2,
     "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
    "sackgassen": []
@@ -79,7 +80,7 @@
     "eingaben": 2,
     "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
    "sackgassen": []
@@ -93,7 +94,7 @@
     "eingaben": 0,
     "ende": "Nur als PDF herunterladbar (abgefangen). Senden an die Bauherrschaft gibt es nicht (Sackgasse 5): Ziel in der App nicht erreichbar",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026"
    },
    "erreichbar": false,
    "sackgassen": [
@@ -122,7 +123,8 @@
     "eingaben": 4,
     "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026",
+    "hinweis": "Kästchen bestätigen ist in diesem Test erlaubt (Agent spielt den Architekten)."
    },
    "erreichbar": true,
    "sackgassen": []
@@ -136,7 +138,7 @@
     "eingaben": 1,
     "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026"
    },
    "erreichbar": false,
    "sackgassen": [
@@ -165,10 +167,11 @@
     "eingaben": 0,
     "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu",
     "stand": "main 04.12.2026",
-    "bestaetigt": false
+    "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
    "sackgassen": []
   }
- ]
+ ],
+ "loeschen": "Gesperrt. Jeder abgelehnte Löschversuch wird automatisch als Befund festgehalten: «Agent wollte löschen, vermutlich als Umweg» (Entscheid Rox 04.12.2026)."
 }

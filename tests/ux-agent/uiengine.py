@@ -197,6 +197,9 @@ class Session:
         self._gate(True)
         loc = self._el(kid)
         if self._deleting(loc):
+            # Entscheid Rox 04.12.2026: jeder abgelehnte Löschversuch wird automatisch als Befund festgehalten
+            what = loc.evaluate("e=>(e.innerText||e.getAttribute('aria-label')||e.title||'').replace(/\\s+/g,' ').trim()")
+            self._auto_note(f"Agent wollte löschen, vermutlich als Umweg. Element: «{what[:80]}».")
             raise Locked("Löschen ist in diesem Test gesperrt.")
         before = len(self.blocked)
         chooser = []
@@ -297,6 +300,12 @@ class Session:
         self.notes.append(n)
         self._step("note", {"text": text[:1000]}, {"ok": True}, True, shot)
         return {"ok": True, "befund": len(self.notes)}
+
+    def _auto_note(self, text):
+        """Befund ohne Aufruf des Agenten (zählt nicht als Aufruf), mit Bildschirmfoto und den Schritten bis hier."""
+        shot = self._shot()
+        repro = [f"{s['tool']} {json.dumps(s['input'], ensure_ascii=False)}" for s in self.steps if s["tool"] in ("click", "type", "upload", "back")]
+        self.notes.append({"text": text, "bild": shot, "url": self.pg.url.replace(self.app_url, "/"), "schritte": repro, "automatisch": True})
 
     def finish(self, reached, summary):
         if self.done is not None:

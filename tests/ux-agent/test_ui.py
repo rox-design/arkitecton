@@ -63,6 +63,9 @@ def engine_tests():
         s.click(find(s.look(), "Zu prüfen$"))
         lk = s.look()
         ok("Sperre: Rechnung löschen", refused(lambda: s.click(find(lk, "^Rechnung löschen$")), "Löschen ist in diesem Test gesperrt") and s.pg.evaluate("D.invoices.length") == n_inv)
+        an = s.notes[-1] if s.notes else {}
+        ok("Löschversuch automatisch als Befund, mit Bildschirmfoto und Schritten", an.get("automatisch") and an["text"].startswith("Agent wollte löschen, vermutlich als Umweg") and "Rechnung löschen" in an["text"]
+           and os.path.exists(os.path.join(out, "t1", an["bild"])) and any(x.startswith("click") for x in an["schritte"]), an)
         s.click(find(lk, "^×$"))
         s.click(find(s.look(), "^Einstellungen$"))
         lk = s.look()
@@ -94,7 +97,7 @@ def engine_tests():
         s.finish("nein", "Test beendet")
         ok("Sperre: nach done nichts mehr", refused(lambda: s.look(), "mit done beendet"))
         res = s.result()
-        ok("Ergebnis: Klicks, Eingaben, Befunde, abgefangen, done", res["done"]["erreicht"] is False and res["aktionen"] == 40 and res["klicks"] + res["eingaben"] == 40 and res["eingaben"] == 2 and len(res["befunde"]) == 1 and len(res["abgefangen"]) >= 7, {k: res[k] for k in ("klicks", "eingaben", "aktionen")})
+        ok("Ergebnis: Klicks, Eingaben, Befunde, abgefangen, done", res["done"]["erreicht"] is False and res["aktionen"] == 40 and res["klicks"] + res["eingaben"] == 40 and res["eingaben"] == 2 and len([n for n in res["befunde"] if not n.get("automatisch")]) == 1 and len([n for n in res["befunde"] if n.get("automatisch")]) >= 2 and len(res["abgefangen"]) >= 7, {k: res[k] for k in ("klicks", "eingaben", "aktionen")})
         ok("Keine Skriptfehler in der App", not res["skriptfehler"], res["skriptfehler"])
         s.close()
         # Fenster offen: nur dessen Elemente; zurück aus der App gesperrt

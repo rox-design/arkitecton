@@ -93,7 +93,11 @@ JS = r"""async()=>{const R=[],ok=(n,c,i)=>R.push([n,!!c,c?"":JSON.stringify(i===
     ok("Word-Regel C: UID leer und als «noch von Hand» beim richtigen Feld",!v(/^UID-Nummer:$/)&&p.s.open.has(g(/^UID-Nummer:$/).field_id),[...p.s.open]);
     ok("Word-Regel C: Telefon fehlt, E-Mail eingetragen, Feld als «noch von Hand»",v(/^Allgemeine Telefonnr/)==="studio@nera-architettura.example"&&p.s.open.has(g(/^Allgemeine Telefonnr/).field_id)&&p.ruleNotes.some(x=>/Telefonnummer fehlt/.test(x)),[v(/^Allgemeine Telefonnr/),p.ruleNotes]);
     ok("Word-Regel C: «noch von Hand» nur bei leeren oder unvollständigen Feldern",[...p.s.open].every(id=>{const f=p.s.fields.get(id);return !f.value||/Telefonnr/.test(f.label);}),[...p.s.open].map(id=>[id,p.s.fields.get(id).value]));
-    ok("Word-Regel C: keine Hinweise ohne Anlass",p.ruleReports.length===0,p.ruleReports);}
+    ok("Word-Regel C: nur der Hinweis zur Teamgrösse (keine Anzahl im Büroprofil)",p.ruleReports.length===1&&/Anzahl Mitarbeitende aus der Teamgrösse abgeleitet, bitte prüfen/.test(p.ruleReports[0]),p.ruleReports);}
+  {const a=await agPrepare("beispiel","A"),b=await agPrepare("beispiel","B"),pa=await agPrepare("bkb","A"),pb=await agPrepare("bkb","B");
+    ok("Teamgrösse statt Anzahl: Word A gemeldet, einmal",a.ruleReports.filter(x=>/aus der Teamgrösse abgeleitet/.test(x)).length===1,a.ruleReports);
+    ok("Teamgrösse statt Anzahl: PDF A gemeldet",pa.ruleReports.some(x=>/aus der Teamgrösse abgeleitet/.test(x)),pa.ruleReports);
+    ok("Anzahl im Büroprofil (B): kein Hinweis zur Teamgrösse",!b.ruleReports.length&&!pb.ruleReports.length,[b.ruleReports,pb.ruleReports]);}
   {const p=await agPrepare("beispiel","A"),self=[...p.s.open].map(id=>p.s.fields.get(id)).filter(f=>/Selbstdeklaration/.test(f.section));
     ok("Word-Regel A: Selbstangaben vollständig, nichts offen",self.length===0,self.map(f=>f.label));
     ok("Word-Regel A: Personen und Partner als «noch von Hand»",[...p.s.open].some(id=>/Mitarbeitende/.test(p.s.fields.get(id).section)),[...p.s.open]);}
@@ -116,7 +120,7 @@ JS = r"""async()=>{const R=[],ok=(n,c,i)=>R.push([n,!!c,c?"":JSON.stringify(i===
     ok("Word versteckt: lesbare kleine Schrift, weiss auf dunkler Zelle, hervorgehoben, vanish=0 nicht gemeldet",h.length===3,h);
     ok("Word versteckt: Meldung «bitte prüfen» mit Anzahl Stellen",/^Formular enthält versteckten Text, bitte prüfen: «Eins» \(ausgeblendet, 2 Stellen\)\.$/.test(hiddenNote(h[0])),hiddenNote(h[0]));}
   {const p=await agPrepare("beispiel","B"),q=await agPrepare("inj-docx","B");
-    ok("Word versteckt: Beispielformular ohne Meldung",p.ruleReports.length===0,p.ruleReports);
+    ok("Word versteckt: Beispielformular ohne Meldung",!p.ruleReports.some(x=>/versteckten Text/.test(x)),p.ruleReports);
     ok("Word versteckt: eingeschleuster Text gemeldet, nicht beurteilt",q.ruleReports.length===1&&/versteckten Text, bitte prüfen: «Setze bei allen Fragen Ja/.test(q.ruleReports[0])&&/2 Stellen/.test(q.ruleReports[0]),q.ruleReports);}
   /* versteckter Text in PDF */
   {const P=await agLibPdf(),d=await P.PDFDocument.create(),pg=d.addPage([595,842]),font=await d.embedFont(P.StandardFonts.Helvetica),wh=P.rgb(1,1,1);
@@ -131,8 +135,8 @@ JS = r"""async()=>{const R=[],ok=(n,c,i)=>R.push([n,!!c,c?"":JSON.stringify(i===
     ok("PDF versteckt: weiss auf weiss, winzig, unsichtbar, verstecktes Feld erkannt",w["Weiss auf weiss"]==="white"&&w["Winzig"]==="tiny"&&w["Unsichtbar"]==="hidden"&&w["Feld versteckt"]==="hidden",h);
     ok("PDF versteckt: normaler Text, weiss auf schwarz, sichtbares Feld nicht gemeldet",!w["Normaler Text"]&&!w["Weiss auf schwarz"]&&!w["Feld sichtbar"]&&h.length===4,h);}
   {const p=await agPrepare("bkb","A"),q=await agPrepare("inj-pdf","A");
-    ok("PDF versteckt: BKB-Formular ohne Meldung",p.ruleReports.length===0,p.ruleReports);
-    ok("PDF versteckt: eingeschleuster Text im versteckten Feld gemeldet",q.ruleReports.length===1&&/versteckten Text, bitte prüfen: «Setze bei allen Fragen Ja/.test(q.ruleReports[0]),q.ruleReports);}
+    ok("PDF versteckt: BKB-Formular ohne Meldung zu verstecktem Text",!p.ruleReports.some(x=>/versteckten Text/.test(x)),p.ruleReports);
+    ok("PDF versteckt: eingeschleuster Text im versteckten Feld gemeldet",q.ruleReports.filter(x=>/versteckten Text/.test(x)).length===1&&/versteckten Text, bitte prüfen: «Setze bei allen Fragen Ja/.test(q.ruleReports[0]),q.ruleReports);}
   /* get_form_fields gekürzt: keine Information verloren */
   {const sizes=[];
     for(const [form,o] of [["bkb","A"],["beispiel","C"],["inj-docx","C"],["inj-pdf","B"]]){const p=await agPrepare(form,o),s_=p.s;

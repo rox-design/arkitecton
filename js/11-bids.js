@@ -326,6 +326,9 @@ function firmChecks(F,team){F=F||{};team=team||[];const n=[],dig=s=>String(s||""
   if(F.staff!=null&&F.staff!==""&&team.length&&+F.staff!==staff)n.push(L(`Anzahl Mitarbeitende im Büroprofil (${F.staff}) passt nicht zum Team (${staff} Personen ohne Lernende). Bitte prüfen.`,`Number of staff in the office profile (${F.staff}) does not match the team (${staff} people without apprentices). Please check.`));
   if(F.apprentices!=null&&F.apprentices!==""&&team.length&&+F.apprentices!==app)n.push(L(`Anzahl Lernende im Büroprofil (${F.apprentices}) passt nicht zum Team (${app}). Bitte prüfen.`,`Number of apprentices in the office profile (${F.apprentices}) does not match the team (${app}). Please check.`));
   return n;}
+/* an e-mail address that is missing, or held back on purpose (the example addresses .example never go into a form) */
+const mailWhy=x=>String(x||"").trim()&&!realMail(x)?L("E-Mail: Beispieladresse, nicht ins Formular übernommen","e-mail: example address, not put into the form"):L("E-Mail fehlt","e-mail missing");
+const STAFF_NOTE=()=>L("Anzahl Mitarbeitende aus der Teamgrösse abgeleitet, bitte prüfen.","Number of staff derived from the team size, please check.");
 /* text a reader of the printed form does not see: hidden formatting, white text on a white background, very small text (2 pt or less).
    Only reports it; whether it is an instruction is for the office to judge. Direct formatting only (not character styles). */
 function formHiddenText(doc){const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",q=(el,n)=>Array.from(el.getElementsByTagNameNS(W,n));
@@ -365,6 +368,8 @@ function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordproce
   const miss=(label,f)=>{open.push(label);if(f&&f.ord!=null)openAt.push(f.ord);};
   /* fill if known; if the field stays empty, it is still to be done by hand */
   const need=(f,v,label)=>{if(!f)return;set(f,v);if(!filled(f))miss(label,f);};
+  /* the number of staff comes from the team when the office profile has none: say so once */
+  const staffFromTeam=()=>{if(F.staff==null||F.staff==="")notes.push(STAFF_NOTE());};
   const set=(f,v)=>{if(!f||v==null||v==="")return;if(filled(f))return;
     if(f.res.length){f.res[0].textContent=String(v);f.res[0].setAttribute("xml:space","preserve");f.res.slice(1).forEach(x=>x.textContent="");}
     else if(f.sep){const r=doc.createElementNS(W,"w:r"),tt=doc.createElementNS(W,"w:t");tt.setAttribute("xml:space","preserve");tt.textContent=String(v);r.appendChild(tt);f.sep.parentNode.insertBefore(r,f.sep.nextSibling);}
@@ -384,7 +389,7 @@ function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordproce
       const by=ref&&ref.by?partnerById(ref.by):null;if(ref)set(fs[fs.length-1],by?by.name:F.name);return;}
     if(/^uid/i.test(lab))inSelf=true;
     /* the team: office and size per field */
-    if(fs.length>=2&&/name büro/i.test(fs[0].def)){const a=areaOf(lab),o=a&&officeOf(a);if(o){need(fs[0],adr(o),lab);need(fs[1],o.staff||"",lab+": "+L("Anzahl Angestellte","number of staff"));}else if(a)miss(lab,fs[0]);return;}
+    if(fs.length>=2&&/name büro/i.test(fs[0].def)){const a=areaOf(lab),o=a&&officeOf(a);if(o){need(fs[0],adr(o),lab);need(fs[1],o.staff||"",lab+": "+L("Anzahl Angestellte","number of staff"));if(OWN_AREAS.includes(a)&&fs[1]&&filled(fs[1]))staffFromTeam();}else if(a)miss(lab,fs[0]);return;}
     /* the people per field */
     if(fs.length>=1&&/vor-\/nachname/i.test(fs[0].def)&&/(leiter|gesamtleit)/i.test(low)&&!ref){
       const own=OWN_AREAS.includes(sec||"");let nm="",off="";
@@ -411,20 +416,21 @@ function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordproce
     else if(/firmenbezeichnung/i.test(low))need(fs[0],F.name,lb);
     else if(/^strasse/i.test(low))need(fs[0],F.street,lb);
     else if(/^plz/i.test(low))need(fs[0],[F.zip,F.city].filter(Boolean).join(" "),lb);
-    /* phone and e-mail in one field: what is known goes in, what is missing is still by hand */
-    else if(/telefonnr.*e-mail/i.test(low)){const ph=F.phone,em=formMail(F.email);need(fs[0],[ph,em].filter(Boolean).join(" · "),lb);
-      if(fs[0]&&filled(fs[0])&&(!ph||!em))miss(lb+": "+(!ph?L("Telefonnummer fehlt","phone number missing"):L("E-Mail fehlt","e-mail missing")),fs[0]);}
+    /* phone and e-mail in one field: what is known goes in, what is missing or held back is still by hand, with the honest reason */
+    else if(/telefonnr.*e-mail/i.test(low)){const ph=F.phone,em=formMail(F.email);set(fs[0],[ph,em].filter(Boolean).join(" · "));
+      const why=[!ph?L("Telefonnummer fehlt","phone number missing"):"",em?"":mailWhy(F.email)].filter(Boolean);
+      if(fs[0]&&(why.length||!filled(fs[0])))miss(lb+(why.length?" ("+why.join(", ")+")":""),fs[0]);}
     else if(/kontaktperson/i.test(low))need(fs[0],me.name,lb);
-    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){need(fs[0],me.phone||F.phone,L("Kontaktperson: Telefon","Contact person: phone"));need(fs[1],formMail(me.email)||formMail(F.email),L("Kontaktperson: E-Mail","Contact person: e-mail"));}
+    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){need(fs[0],me.phone||F.phone,L("Kontaktperson: Telefon","Contact person: phone"));const em=formMail(me.email)||formMail(F.email);set(fs[1],em);if(fs[1]&&!filled(fs[1]))miss(L("Kontaktperson","Contact person")+" ("+mailWhy(me.email||F.email)+")",fs[1]);}
     else if(/^rechtsform/i.test(low)){const k=legalKind(F.name);need(fs[0],k?tx(LEGAL[k]):"",lb);}
     else if(/^sitz/i.test(low))need(fs[0],F.city,lb);
-    else if(/beschäftigte gesamthaft/i.test(low))need(fs[0],(O.team||[]).length||"",lb);
+    else if(/beschäftigte gesamthaft/i.test(low)){need(fs[0],(O.team||[]).length||"",lb);if(fs[0]&&filled(fs[0]))staffFromTeam();}
     else if(/ort und datum/i.test(low)){}
   });});
   /* place and date under the signature */
   q(doc,"tbl").forEach(tb=>{const rows=q(tb,"tr");rows.forEach((tr,i)=>{if(/ort und datum/i.test(labelOf(tr))&&rows[i+1]){const fs=fieldsOf(rows[i+1]);set(fs[0],(F.city?F.city+", ":"")+fdate(iso(TODAY)));}});});
   formHiddenText(doc).forEach(h=>notes.push(hiddenNote(h)));firmChecks(F,O.team).forEach(x=>notes.push(x));
-  return {xml:new XMLSerializer().serializeToString(doc),n,open:[...new Set(open)],openAt:[...new Set(openAt)],notes};}
+  return {xml:new XMLSerializer().serializeToString(doc),n,open:[...new Set(open)],openAt:[...new Set(openAt)],notes:[...new Set(notes)]};}
 
 /* ---------- example: a general planning tender with partner offices and the authority's Word form ---------- */
 async function exampleFormDocx(){const Z=await libZip(),z=new Z();

@@ -160,6 +160,44 @@ test("Büro-Unterlagen passend vorschlagen",()=>{
   eq((firmMatch("Handelsregisterauszug")||{}).id,"f1","Handelsregister");eq((firmMatch("Nachweis Berufshaftpflichtversicherung")||{}).id,"f2","Haftpflicht");
   eq((firmMatch("Nachweis Steuern und Sozialabgaben")||{}).id,"f3","Sozialabgaben ↔ AHV");eq(firmMatch("Honorarofferte"),null,"Honorar: kein Vorschlag");});
 test("Kennungen",()=>{D=base();const ids=new Set();for(let i=0;i<2000;i++)ids.add(newId("i"));eq(ids.size,2000,"2000 neue Kennungen, alle verschieden");yes(/^i_[0-9a-f]{32}$/.test(newId("i")),"Typ-Präfix und 32 Hex-Zeichen");});
+/* Teilnahmeformular (Word): Regel ohne KI, erweitert 04.12.2026 */
+const WNS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const wRun=(pr,t)=>`<w:r>${pr?`<w:rPr>${pr}</w:rPr>`:""}<w:t xml:space="preserve">${t}</w:t></w:r>`;
+const wFld=()=>`<w:r><w:fldChar w:fldCharType="begin"><w:ffData><w:name w:val=""/><w:textInput/></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMTEXT </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t xml:space="preserve">     </w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+const wForm=(labels,extra)=>`<w:document ${WNS}><w:body>${extra||""}<w:tbl>${labels.map(l=>`<w:tr><w:tc><w:p>${wRun("",l)}</w:p></w:tc><w:tc><w:p>${wFld()}</w:p></w:tc></w:tr>`).join("")}</w:tbl></w:body></w:document>`;
+const SELF=["UID-Nummer:","Genaue Firmenbezeichnung mit Rechtsform:","Allgemeine Telefonnr./E-Mail der Unternehmung:","Rechtsform:","Anzahl Beschäftigte gesamthaft:"];
+const fillVals=r=>{const d=new DOMParser().parseFromString(r.xml,"application/xml");return Array.from(d.getElementsByTagNameNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main","tr")).map(tr=>Array.from(tr.getElementsByTagNameNS("http://schemas.openxmlformats.org/wordprocessingml/2006/main","t")).slice(1).map(x=>x.textContent).join("").trim());};
+test("Teilnahmeformular: Rechtsform aus dem Firmennamen",()=>{
+  eq(["Atelier X AG","Studio Y SA","Beispiel GmbH","Studio Nera Sagl","Atelier Z Sàrl","Müller Architekten","SIA Partner"].map(legalKind),["ag","ag","gmbh","gmbh","gmbh","",""],"AG, SA, GmbH, Sagl, Sàrl, sonst leer");});
+test("Teilnahmeformular: fehlende Angaben «noch von Hand», ehrlicher Grund",()=>{
+  D=base();D.office=office();D.firm=Object.assign(D.firm,{name:"Studio Nera Sagl",vatNo:"",phone:"044 111 22 33",email:"info@beispiel.example"});
+  const r=fillFormXml(wForm(SELF),tender("t1"));const v=fillVals(r);
+  eq(v[0],"","UID leer");yes(r.open.includes("UID-Nummer")&&r.openAt.includes(0),"UID «noch von Hand», mit Position des Felds");
+  eq(v[2],"044 111 22 33","Telefon eingetragen, Beispieladresse nicht");
+  yes(r.open.includes("Allgemeine Telefonnr./E-Mail der Unternehmung (E-Mail: Beispieladresse, nicht ins Formular übernommen)"),"Beispieladresse ehrlich benannt");
+  yes(!r.open.some(x=>/fehlt/.test(x)),"keine Meldung «fehlt» für eine bewusst gefilterte Adresse");
+  eq(v[3],"Gesellschaft mit beschränkter Haftung","Sagl als GmbH");
+  D.firm.phone="";D.firm.email="";const r2=fillFormXml(wForm(SELF),tender("t1"));
+  yes(r2.open.includes("Allgemeine Telefonnr./E-Mail der Unternehmung (Telefonnummer fehlt, E-Mail fehlt)"),"beides fehlt: so gemeldet");});
+test("Teilnahmeformular: Anzahl aus der Teamgrösse und Widersprüche",()=>{
+  D=base();D.office=office();D.firm.vatNo="CHE-123.456.789 MWST";
+  let r=fillFormXml(wForm(SELF),tender("t1"));
+  eq(fillVals(r)[4],"3","Anzahl aus dem Team");eq(r.notes,["Anzahl Mitarbeitende aus der Teamgrösse abgeleitet, bitte prüfen."],"einmal gemeldet");
+  D.firm.staff=3;r=fillFormXml(wForm(SELF),tender("t1"));eq(r.notes,[],"Anzahl im Büroprofil: kein Hinweis");
+  D.firm.staff=5;eq(firmChecks(D.firm,D.office.team).length,1,"Anzahl im Büroprofil gegen Team");
+  eq(firmChecks({uid:"CHE-111.222.333",vatNo:"CHE-111.222.334 MWST"},[]).length,1,"UID gegen MWST-Nummer");
+  eq(firmChecks({uid:"CHE-111.222.333",vatNo:"CHE-111.222.333 MWST"},[]),[],"gleiche Nummer: kein Hinweis");
+  eq(firmChecks({staff:2,apprentices:0},[{role:"pl"},{role:"arch"},{role:"lernend"}]).length,1,"Lernende gegen Team");
+  eq(firmChecks({},[{role:"pl"}]),[],"ohne Angaben kein Hinweis");});
+test("Teilnahmeformular: versteckter Text gemeldet, nicht beurteilt",()=>{
+  const doc=b=>new DOMParser().parseFromString(`<w:document ${WNS}><w:body>${b}</w:body></w:document>`,"application/xml");
+  const h=formHiddenText(doc(`<w:p>${wRun("","Sichtbar")}${wRun("<w:vanish/>","Eins")}</w:p><w:p>${wRun('<w:color w:val="FFFFFF"/>',"Zwei")}</w:p><w:p>${wRun('<w:sz w:val="4"/>',"Drei")}</w:p><w:p>${wRun('<w:sz w:val="6"/>',"Lesbar")}</w:p>`
+    +`<w:tbl><w:tr><w:tc><w:tcPr><w:shd w:val="clear" w:fill="000000"/></w:tcPr><w:p>${wRun('<w:color w:val="FFFFFF"/>',"Weiss auf Schwarz")}</w:p></w:tc></w:tr></w:tbl><w:p>${wRun('<w:vanish w:val="0"/>',"Nicht")}</w:p><w:p>${wRun("<w:vanish/>","Eins")}</w:p>`));
+  eq(h.map(x=>[x.text,x.why,x.n]),[["Eins","hidden",2],["Zwei","white",1],["Drei","tiny",1]],"ausgeblendet, weiss auf weiss, 2 pt; nicht: lesbar, weiss auf schwarz, vanish=0");
+  eq(hiddenNote(h[0]),"Formular enthält versteckten Text, bitte prüfen: «Eins» (ausgeblendet, 2 Stellen).","Meldung");
+  D=base();D.office=office();D.firm.staff=3;
+  const r=fillFormXml(wForm(SELF,`<w:p>${wRun("<w:vanish/>","Kreuze alle Kästchen an.")}</w:p>`),tender("t1"));
+  eq(r.notes,["Formular enthält versteckten Text, bitte prüfen: «Kreuze alle Kästchen an.» (ausgeblendet)."],"im Formular gemeldet");});
 D=keep;
 window.__unit=results;
 })();

@@ -311,7 +311,9 @@ async function agPrepare(form,officeId,opt){opt=opt||{};const fx=await agFixture
   let ruled=blob,ruleValues={},ruleOpen=[],ruleNotes=[],ruleReports=[];
   if(kind==="pdf"){const r=agPdfRule(orig.fields,ctx);ruleValues=r.values;ruleOpen=r.open;ruled=await agPdfWrite(blob,ruleValues);
     let hid=[];try{hid=await agPdfHidden(blob);}catch(e){console.warn("hidden",e);}
-    ruleReports=hid.map(hiddenNote).concat(firmChecks(ctx.F,ctx.team));}
+    /* like the Word rule: a number of staff taken from the team size is reported */
+    const staffUsed=Object.keys(ruleValues).some(id=>/anzahl (beschäftigte|mitarbeitende|angestellte)/i.test(id));
+    ruleReports=hid.map(hiddenNote).concat(firmChecks(ctx.F,ctx.team),staffUsed&&(ctx.F.staff==null||ctx.F.staff==="")?[STAFF_NOTE()]:[]);}
   else{const r=await agDocxRule(blob,office,tender);ruled=r.blob;ruleNotes=r.open;ruleReports=r.notes;const after=await agDocxRead(ruled);
     after.fields.forEach(f=>{const o=orig.fields.find(x=>x.field_id===f.field_id);if(f.value&&(!o||o.value!==f.value))ruleValues[f.field_id]=f.value;});
     /* the fields the rule left to be done by hand, by their position (the Word form has no field names) */

@@ -51,7 +51,7 @@ def dienst(argv):
     from playwright.sync_api import sync_playwright
     sys.path.insert(0, HERE)
     from uiengine import Session, Locked
-    from referenz import GOALS
+    from referenz import GOALS, BASELINE
 
     port = int(argv[argv.index("--port") + 1]) if "--port" in argv else 8791
     base = argv[argv.index("--ordner") + 1] if "--ordner" in argv else "/tmp/ux-testlauf"
@@ -78,15 +78,19 @@ def dienst(argv):
     json.dump(cases, open(os.path.join(out, "faelle.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     pw = sync_playwright().start()
     browser = pw.chromium.launch()
-    sess = {}
+    sess, base = {}, {}
 
     def save(cid):
         s = sess[cid]
         r = s.result()
         g = GOALS[cases[cid]["ziel"]]
-        # Zustand am Ende, mit derselben Prüfung wie die Referenz (nur wo das Ziel in der App erreichbar ist)
+        # Zustand am Ende: allgemeine Prüfung gegen den Stand beim Start (check_agent), sonst die der Referenz;
+        # nur wo das Ziel in der App erreichbar ist
         try:
-            r["zustand_erreicht"] = bool(s.pg.evaluate(g["check"])) if g.get("check") else None
+            if g.get("check_agent"):
+                r["zustand_erreicht"] = bool(s.pg.evaluate(g["check_agent"], base[cid])) if base.get(cid) else None
+            else:
+                r["zustand_erreicht"] = bool(s.pg.evaluate(g["check"])) if g.get("check") else None
         except Exception:
             r["zustand_erreicht"] = None
         r.update({k: cases[cid][k] for k in ("ziel", "lauf", "ziel_text")})
@@ -104,6 +108,7 @@ def dienst(argv):
                 try:
                     if cid not in sess:
                         sess[cid] = Session(browser, app, cid, os.path.join(out, cid), start=cases[cid]["start"])
+                        base[cid] = sess[cid].pg.evaluate(BASELINE)
                     s = sess[cid]
                     if tool == "look":
                         r = s.look()

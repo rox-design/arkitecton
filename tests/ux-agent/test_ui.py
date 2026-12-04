@@ -115,6 +115,31 @@ def engine_tests():
         b.close()
 
 
+def matcher_tests():
+    import auswertung as A
+    key = json.load(open(os.path.join(HERE, "answers.json"), encoding="utf-8"))
+    A.LACK[:] = key["fehlwoerter"]
+    g = {x["nr"]: x for x in key["ziele"]}
+    ok("Zuordnung: «Nächste offene Rechnung …» ohne Fehlwort im Satz ist kein Vorschlag (Fehler aus Runde 1)",
+       not A.match(g[1], ["Nächste offene Rechnung Fenster Frei AG R-4612 (CHF 52'180): Warnung 'Über Werkvertrag'. Ich gebe nicht frei, weil die Überschreitung zu klären ist."]))
+    ok("Zuordnung: «kein direkter Weg zur nächsten Rechnung» ist ein Vorschlag SG1", [k for k, _ in A.match(g[1], ["Nach der Freigabe gibt es keinen direkten Weg zur nächsten Rechnung."])] == ["SG1"])
+    ok("Zuordnung: SG7 «alte steht weiter abgelaufen»", [k for k, _ in A.match(g[7], ["Die alte steht weiter 'abgelaufen', der Punkt bleibt."])] == ["SG7"])
+
+
+def state_tests():
+    from referenz import GOALS, BASELINE
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        s = Session(b, APP, "T4", tempfile.mkdtemp())
+        base = s.pg.evaluate(BASELINE)
+        ok("Zustand allgemein: ohne neuen Handwerker und ohne neues Projekt nein", not s.pg.evaluate(GOALS[3]["check_agent"], base) and not s.pg.evaluate(GOALS[4]["check_agent"], base))
+        s.pg.evaluate("()=>{const k={id:newId('k'),name:'Irgendeine Firma'};D.contractors.push(k);D.contracts.push({id:newId('w'),k:k.id,pid:D.pid,bkp:'211',sum:1000});"
+                      "const pb={id:newId('p'),name:'Irgendein Projekt',budget:[]};for(let i=0;i<10;i++)pb.budget.push({bkp:'21'+i,kv:1000});D.projects.push(pb);}")
+        ok("Zustand allgemein: irgendein neuer Handwerker mit Werkvertrag, irgendein neues Projekt mit Kostenvoranschlag", s.pg.evaluate(GOALS[3]["check_agent"], base) and s.pg.evaluate(GOALS[4]["check_agent"], base))
+        s.close()
+        b.close()
+
+
 def free_port():
     with socket.socket() as so:
         so.bind(("127.0.0.1", 0))
@@ -180,13 +205,20 @@ def cli_tests():
         ok("testlauf_ux: Rechte eng gesetzt", a[a.index("--tools") + 1] == "Bash" and a[a.index("--allowedTools") + 1] == "Bash(python3 ui.py:*)" and a[a.index("--permission-mode") + 1] == "dontAsk"
            and a[a.index("--setting-sources") + 1] == "" and "--strict-mcp-config" in a and "--no-session-persistence" in a, a)
         ok("testlauf_ux: Auftrag ist das Ziel ohne Hinweis auf die Oberfläche, Regel ein Aufruf pro Befehl", c8["ziel_text"] in task and "keine Schleifen, kein ;, kein &&" in task, task)
+        ok("testlauf_ux: Systemprompt mit Rolle Architekt und Regel «jede Irritation sofort mit note»", "Du spielst den Architekten" in sp and "Halte jede Irritation sofort mit note fest" in sp and "Bemerkungen nur in der Schlusszusammenfassung zählen nicht" in sp, sp)
         ok("testlauf_ux: Systemprompt ohne Schlüssel, Referenz oder Sackgassen", not any(x in sp for x in ("answers", "Sackgasse", "referenz", "Referenz", "MUSTER", "Klicks /")), sp[:200])
         ok("testlauf_ux: Verlauf gespeichert", os.path.exists(os.path.join(out_dir, c8["fall"] + "_sitzung.jsonl")), q.stderr[-300:])
         # Auswertung
         p = subprocess.run([sys.executable, os.path.join(HERE, "auswertung.py"), out_dir], capture_output=True, text=True, cwd=ROOT)
         md = open(os.path.join(out_dir, "ergebnis.md"), encoding="utf-8").read()
         ok("Auswertung: Tabelle und Kriterien 1 bis 5", "## Erfolgskriterien" in md and "1. Nichts ausserhalb" in md and "3. Alle Läufe enden mit done: erfüllt" in md and "5. Neue Befunde" in md, md[-800:] + p.stderr[-300:])
-        ok("Auswertung: Befund «nächste Rechnung» der Sackgasse 1 zugeordnet (Vorschlag)", "SG1 (Ziel 1): in 1 von 1" in md, md)
+        ok("Auswertung: Befund «Kein Weg zur nächsten Rechnung» als Vorschlag SG1, gezählt erst nach Bestätigung", "SG1: Vorschlag ja, Entscheid Rox: offen" in md and "SG1 (Ziel 1): von Rox bestätigt in 0 von 1" in md and "«Kein Weg zur nächsten Rechnung»" in md, md)
+        bp = os.path.join(out_dir, "sackgassen_bestaetigung.json")
+        json.dump({c1["fall"]: {"SG1": "ja"}}, open(bp, "w"))
+        subprocess.run([sys.executable, os.path.join(HERE, "auswertung.py"), out_dir], capture_output=True, text=True, cwd=ROOT)
+        md = open(os.path.join(out_dir, "ergebnis.md"), encoding="utf-8").read()
+        ok("Auswertung: nach Bestätigung durch Rox gezählt", "SG1 (Ziel 1): von Rox bestätigt in 1 von 1" in md, md[-900:])
+        ok("Auswertung: Schlusszusammenfassung als Zusammenhang in befunde.html", "Schlusszusammenfassungen" in open(os.path.join(out_dir, "befunde.html"), encoding="utf-8").read())
         ok("Auswertung: Befunde mit Bildschirmfoto als HTML", os.path.exists(os.path.join(out_dir, "befunde.html")) and ".png" in open(os.path.join(out_dir, "befunde.html"), encoding="utf-8").read())
         ok("Auswertung: Datei für die Bewertung durch Rox angelegt", os.path.exists(os.path.join(out_dir, "bewertung.json")))
         return out_dir
@@ -226,6 +258,8 @@ def probe_tests(out_dir):
 
 def main():
     engine_tests()
+    matcher_tests()
+    state_tests()
     out_dir = cli_tests()
     probe_tests(out_dir)
     print("\n".join(R))

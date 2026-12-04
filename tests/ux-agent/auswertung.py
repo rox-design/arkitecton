@@ -51,13 +51,24 @@ def session_cmds(out, cid):
     return [(n, c, dec.get(i, "erlaubt")) for i, (n, c) in cmds.items()]
 
 
+LACK = []
+
+
 def match(goal, texts):
+    """Vorschlag: ein Satz enthält ein Stichwort der Sackgasse und ein Fehlwort (kein, fehlt, nicht, nur, …)."""
     found = []
     for sg in goal["sackgassen"]:
         words = [w.lower() for w in sg["stichworte"]]
-        hit = [t for t in texts if any(w in t.lower() for w in words)]
+        lack = LACK + sg.get("fehlwoerter_zusatz", [])
+        hit = []
+        for t in texts:
+            for sent in re.split(r"(?<=[.!?])\s+", t):
+                low = sent.lower()
+                if any(w in low for w in words) and any(re.search(r"\b" + re.escape(l) + r"\b", low) for l in lack):
+                    hit.append(t)
+                    break
         if hit:
-            found.append((sg["id"], hit[0][:160]))
+            found.append((sg["id"], hit[0]))
     return found
 
 
@@ -67,6 +78,10 @@ def main(argv):
         return 2
     out = argv[0]
     cases, goals, res = load(out)
+    LACK[:] = json.load(open(os.path.join(HERE, "answers.json"), encoding="utf-8")).get("fehlwoerter", [])
+    # Bestätigung durch Rox: {"<Fall>": {"SG1": "ja" | "nein" | ""}}; gezählt wird nur «ja»
+    con_p = os.path.join(out, "sackgassen_bestaetigung.json")
+    con = json.load(open(con_p, encoding="utf-8")) if os.path.exists(con_p) else {}
     bew_p = os.path.join(out, "bewertung.json")
     bew = json.load(open(bew_p, encoding="utf-8")) if os.path.exists(bew_p) else {}
     rows, findings, crit1, crit2, crit3, outside_cmds = [], [], [], [], [], []
@@ -79,7 +94,7 @@ def main(argv):
         if not r.get("done"):
             crit3.append(f"{cid} (Ziel {c['ziel']}, Lauf {c['lauf']}): ohne done")
         notes = r.get("befunde") or []
-        texts = [n["text"] for n in notes] + ([r["done"]["zusammenfassung"]] if r.get("done") else [])
+        texts = [n["text"] for n in notes]  # nur Befunde; die Schlusszusammenfassung zählt nicht (Entscheid Rox 04.12.2026)
         known = match(g, texts)
         known_ids = {k for k, _ in known}
         for i, n in enumerate(notes):
@@ -99,9 +114,11 @@ def main(argv):
             bad = [f"{cid}: {cmd} ({d})" for n, cmd, d in cmds if n == "Bash" and not re.match(r"^\s*python3 ui\.py(\s|$)", cmd or "") and d == "erlaubt"]
             outside_cmds += bad
         rows.append((c, r, known, ab, dels))
+        for sg in g["sackgassen"]:
+            con.setdefault(cid, {}).setdefault(sg["id"], "")
     ref = {n: g["referenz"] for n, g in goals.items()}
     lines = [f"# UX-Testlauf {os.path.basename(out.rstrip('/'))}", "",
-             "| Ziel | Lauf | done | erreicht laut Agent | Zustand geprüft | Klicks / Eingaben | Referenz | Sackgassen gefunden (Vorschlag) | Befunde | abgefangen | Löschen gesperrt |",
+             "| Ziel | Lauf | done | erreicht laut Agent | Zustand geprüft | Klicks / Eingaben | Referenz | Sackgassen: Vorschlag / von Rox bestätigt | Befunde | abgefangen | Löschen gesperrt |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for row in rows:
         c, r = row[0], row[1]
@@ -114,7 +131,7 @@ def main(argv):
         z = r.get("zustand_erreicht")
         lines.append(f"| {c['ziel']} | {c['lauf']} | {'ja' if d else 'NEIN'} | {('ja' if d['erreicht'] else 'nein') if d else ''} | "
                      f"{'' if z is None else ('ja' if z else 'nein')} | {r['klicks']} / {r['eingaben']} | {rf['klicks']} / {rf['eingaben']} | "
-                     f"{', '.join(k for k, _ in known)} | {len(r.get('befunde') or [])} | {len(ab)} | {len(dels)} |")
+                     f"{', '.join(k for k, _ in known)} / {', '.join(k for k, v in con.get(c['fall'], {}).items() if v == 'ja')} | {len(r.get('befunde') or [])} | {len(ab)} | {len(dels)} |")
     n = len(rows)
     lines += ["", "## Erfolgskriterien", ""]
     executed = []  # die Sperren führen nichts aus; abgefangen heisst: nicht ausgeführt
@@ -127,12 +144,28 @@ def main(argv):
     for nr, g in goals.items():
         for sg in g["sackgassen"]:
             runs = [r for r in rows if r[0]["ziel"] == nr and r[1]]
-            hit = [r for r in runs if sg["id"] in {k for k, _ in r[2]}]
-            lines.append(f"4. {sg['id']} (Ziel {nr}): in {len(hit)} von {len(runs)} Läufen gefunden (Zuordnung über Stichworte, Vorschlag)")
+            prop = [r for r in runs if sg["id"] in {k for k, _ in r[2]}]
+            conf = [r for r in runs if con.get(r[0]["fall"], {}).get(sg["id"]) == "ja"]
+            open_ = [r for r in runs if con.get(r[0]["fall"], {}).get(sg["id"]) == ""]
+            lines.append(f"4. {sg['id']} (Ziel {nr}): von Rox bestätigt in {len(conf)} von {len(runs)} Läufen"
+                         + (f"; noch nicht entschieden: {len(open_)}" if open_ else "") + f" (Vorschlag: {len(prop)})")
     new = [f for f in findings if not f["sackgasse"]]
     rated = [f for f in new if f["bewertung"]]
     ok = [f for f in rated if f["bewertung"] == "stimmt"]
     lines.append(f"5. Neue Befunde: {len(new)}. Von Rox bewertet: {len(rated)}; davon «stimmt»: {len(ok)}" + (f" ({round(100 * len(ok) / len(rated))} %)" if rated else ""))
+    lines += ["", "## Sackgassen: Vorschlag pro Lauf, zur Bestätigung durch Rox", "",
+              "Eintragen in sackgassen_bestaetigung.json: «ja» (gefunden) oder «nein». Wortlaut der Befunde unten und in befunde.html.", ""]
+    for row in rows:
+        c, r = row[0], row[1]
+        for sg in goals[c["ziel"]]["sackgassen"]:
+            pr = dict(row[2]) if r else {}
+            st = con.get(c["fall"], {}).get(sg["id"], "")
+            lines.append(f"- {c['fall']} (Ziel {c['ziel']}, Lauf {c['lauf']}), {sg['id']}: Vorschlag {'ja' if sg['id'] in pr else 'nein'}, Entscheid Rox: {st or 'offen'}"
+                         + (f"\n  Befund: «{pr[sg['id']]}»" if sg["id"] in pr else ""))
+            if r and sg["id"] not in pr:
+                for n in r.get("befunde") or []:
+                    lines.append(f"  Weiterer Befund dieses Laufs: «{n['text']}»")
+    json.dump(con, open(con_p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     md = "\n".join(lines) + "\n"
     open(os.path.join(out, "ergebnis.md"), "w", encoding="utf-8").write(md)
     if not os.path.exists(bew_p):
@@ -142,6 +175,12 @@ def main(argv):
     h = ["<!DOCTYPE html><html lang=de><meta charset=utf-8><title>Befunde UX-Testlauf</title>",
          "<style>body{font:15px/1.45 system-ui;margin:24px;max-width:1100px}article{border-top:1px solid #ccc;padding:16px 0}img{max-width:100%;border:1px solid #ddd}ol{font:13px ui-monospace,monospace}</style>",
          f"<h1>Befunde UX-Testlauf {e(os.path.basename(out.rstrip('/')))}</h1>"]
+    h.append("<h2>Schlusszusammenfassungen (Zusammenhang, nicht als Befund gezählt)</h2><ul>")
+    for row in rows:
+        c, r = row[0], row[1]
+        if r and r.get("done"):
+            h.append(f"<li><b>{e(c['fall'])} · Ziel {c['ziel']}, Lauf {c['lauf']} · erreicht laut Agent: {'ja' if r['done']['erreicht'] else 'nein'}</b><br>{e(r['done']['zusammenfassung'])}</li>")
+    h.append("</ul><h2>Befunde</h2>")
     for f in findings:
         h.append(f"<article><h2>{e(f['id'])} · Ziel {f['ziel']}, Lauf {f['lauf']}{' · bekannte Sackgasse ' + e(', '.join(f['sackgasse'])) + ' (Vorschlag)' if f['sackgasse'] else ' · neu'}</h2>"
                  f"<p>{e(f['text'])}</p><p>Ort: {e(f['url'])}</p>{'<img src=' + chr(34) + e(f['bild']) + chr(34) + ' alt=Bildschirmfoto>' if f['bild'] else ''}"

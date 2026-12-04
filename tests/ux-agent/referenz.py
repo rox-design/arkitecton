@@ -22,6 +22,10 @@ RECHNUNG = "MUSTER Rechnung Meier Malerei Akonto 1.pdf"
 KV = "MUSTER Kostenvoranschlag Testprojekt.xlsx"
 HR = "MUSTER Handelsregisterauszug.pdf"
 
+# Zustand am Ende: «check» prüft den Weg der Referenz (feste Namen). Für den Agenten gilt «check_agent», falls vorhanden:
+# allgemein, gegen den Stand beim Start (BASELINE), z.B. irgendein neuer Handwerker mit Werkvertrag (Entscheid Rox 04.12.2026).
+BASELINE = "(()=>typeof D==='undefined'||!D?null:({k:D.contractors.map(x=>x.id),p:D.projects.map(x=>x.id)}))()"
+
 # Schritte: ("click", Muster, [Nr]), ("type", Muster, Text, [Nr]), ("upload", Muster, Datei)
 GOALS = {
     1: {"ziel": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
@@ -38,11 +42,13 @@ GOALS = {
     3: {"ziel": "Erfasse einen neuen Handwerker mit Werkvertrag.",
         "schritte": [("click", r"^Handwerker$"), ("click", r"^Handwerker erfassen$"), ("click", r"^224 Bedachungsarbeiten"), ("type", r"^Firma$", "Dach Huber AG"),
                      ("click", r"neu erfassen$"), ("type", r"^Werkvertragssumme", "56000"), ("click", r"^Werkvertrag speichern$")],
+        "check_agent": "(b=>D.contractors.some(k=>!b.k.includes(k.id)&&D.contracts.some(w=>w.k===k.id&&+w.sum>0)))",
         "check": "(()=>{const k=D.contractors.find(x=>x.name==='Dach Huber AG');return !!k&&D.contracts.some(w=>w.k===k.id&&w.bkp==='224'&&+w.sum===56000);})()",
         "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000"},
     4: {"ziel": "Lege ein neues Projekt an und lade den Kostenvoranschlag aus der Testdatei hoch.",
         "schritte": [("click", r"^＋ Neues Projekt$"), ("type", r"^Projektname$", "Testprojekt Rebweg"), ("click", r"^Projekt anlegen$"),
                      ("upload", r"^Kostenvoranschlag hochladen$", KV), ("click", r"übernehmen$")],
+        "check_agent": "(b=>D.projects.some(p=>!b.p.includes(p.id)&&(p.budget||[]).filter(x=>+x.kv>0).length>=10))",
         "check": "(()=>{const p=D.projects.find(x=>x.name==='Testprojekt Rebweg');return !!p&&(p.budget||[]).filter(b=>+b.kv>0).length>=10;})()",
         "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen"},
     5: {"ziel": "Schicke der Bauherrschaft den aktuellen Kostenstand.",

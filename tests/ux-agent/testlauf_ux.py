@@ -34,7 +34,9 @@ Du bedienst die App nur mit diesen Befehlen, einen Aufruf pro Befehl, Werte in A
 - python3 ui.py done "<ja|nein>" "<zusammenfassung>"
   Beendet das Ziel: erreicht ja oder nein, und kurz, wo du stecken geblieben bist.
 Regeln:
-- Halte mit note fest, sobald du nicht weiterkommst, etwas nicht verstehst, einen Weg nicht findest, etwas anderes passiert als erwartet oder du mehr Schritte brauchst, als nötig scheinen. Schreib dazu, wo du bist, was du erwartet hast und was passiert ist. Nur was du selbst gesehen hast, nichts vermuten.
+- Du spielst den Architekten: Bestätigungen und Angaben, die er machen würde, darfst du machen; fehlende Werte wählst du plausibel selbst.
+- Halte jede Irritation sofort mit note fest, auch wenn du das Ziel trotzdem erreichst: unklare Beschriftungen, falsche Vorgaben, unerwartetes Verhalten, und Wege, die dir umständlich vorkommen (z.B. wenn du über einen Umweg weiterkommst). Bemerkungen nur in der Schlusszusammenfassung zählen nicht.
+- Halte auch fest, wenn du nicht weiterkommst, etwas nicht verstehst oder einen Weg nicht findest. Schreib dazu, wo du bist, was du erwartet hast und was passiert ist. Nur was du selbst gesehen hast, nichts vermuten.
 - Mails, Downloads, neue Fenster und Links nach aussen werden abgefangen und nicht ausgeführt. Löschen ist gesperrt. Das ist kein Fehler der App; arbeite ohne diese Wege weiter oder halte fest, dass es nur so ginge.
 - Höchstens 40 Aktionen (click, type, upload, back).
 - Beende immer mit done, auch wenn du das Ziel nicht erreichst."""

@@ -73,6 +73,9 @@ To do together with the server and sync decision:
   - Honorarrechnung: Felder Menge, Einheit und Ansatz ohne Beschriftung.
   - Ausschreibung: «Eignung nur mit Partner, Partnerbüro wählen» unter «Nächster Schritt» ohne sichtbare Wirkung.
   - Werkvertrag: neue Firma ohne Tipp auf «＋ … neu erfassen» führt beim Speichern nur zur Meldung «Firma suchen und wählen».
+- Zu prüfen (Bemerkungen des UX-Agenten in Runde 1, 04.12.2026, nicht im Schlüssel):
+  - Honorarrechnung: Betreff mit dem laufenden Monat (Dezember) vorausgefüllt, auch wenn für den Vormonat abgerechnet wird.
+  - Landingpage: «Anmelden» vorhanden, laut FAQ aber keine Anmeldung; irritiert beim Einstieg.
 
 ## Texte der Oberfläche prüfen (ohne KI)
 - Alle Texte der App gegen die Schreibregeln aus `CLAUDE.md` prüfen: keine Gedankenstriche, keine Genderformen, feste Begriffe. Als Skript über die Texte in `L(de,en)`, ohne Agenten. Vorgemerkt am 04.12.2026 (Auftrag UX-Agent, Abschnitt «Separat»).

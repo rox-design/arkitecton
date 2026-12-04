@@ -176,8 +176,10 @@ function agTool(s,name,inp){inp=inp||{};const fail=m=>({ok:false,out:{error:m}})
       /* one field (field_id) or several with one reason (field_ids); all or nothing */
       const ids=Array.isArray(inp.field_ids)?inp.field_ids.map(String):inp.field_id!=null?[String(inp.field_id)]:[];
       if(!ids.length)return fail("field_id oder field_ids fehlt.");if(ids.length>60)return fail("Höchstens 60 Felder pro Aufruf.");
-      const bad=ids.map(id=>{const f=s.fields.get(id);return !f?`Unbekanntes Feld «${id}»`:f.value?`Feld «${id}» hat schon einen Wert und ist nicht offen`:"";}).filter(Boolean);
-      if(bad.length)return fail(bad.join(". ")+". Nichts gemeldet.");
+      const why_=id=>{const f=s.fields.get(id);return !f?`Unbekanntes Feld «${id}»`:f.value?`Feld «${id}» hat schon einen Wert und ist nicht offen`:"";};
+      const bad=ids.filter(why_);
+      /* names each refused field and gives the rest, so the agent can leave them out and report again; nothing is lost silently */
+      if(bad.length){const rest=ids.filter(id=>!bad.includes(id));return {ok:false,out:{error:bad.map(why_).join(". ")+". Nichts gemeldet."+(rest.length?" Ohne die abgelehnten Felder nochmals melden: field_ids aus «nochmals_melden».":""),abgelehnt:bad,nochmals_melden:rest}};}
       const why=String(inp.reason||"").slice(0,300);ids.forEach(id=>{s.open.add(id);s.fields.get(id).openReason=why;});return okv({ok:true,field_ids:ids});}
     case "report":{const tx_=String(inp.text||"").trim();if(!tx_)return fail("Leerer Hinweis.");s.reports.push(tx_.slice(0,1000));return okv({ok:true});}
     case "finish":s.finished=true;return okv({ok:true});

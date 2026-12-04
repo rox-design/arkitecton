@@ -78,7 +78,10 @@ JS = r"""async()=>{const R=[],ok=(n,c,i)=>R.push([n,!!c,c?"":JSON.stringify(i===
   /* mark_open mit Liste */
   s=await sess("bkb","C");
   ok("mark_open: mehrere Felder, ein Grund",(r=>r.ok&&r.out.field_ids.length===2)(agTool(s,"mark_open",{doc_id:"D1",field_ids:["Telefon:","Datum1_af_date"],reason:"fehlt oder unklar"}))&&s.open.has("Datum1_af_date"));
-  ok("mark_open: ganz oder gar nicht",!agTool(s,"mark_open",{doc_id:"D1",field_ids:["Vorname und Name","Name und Rechtsform:"],reason:"x"}).ok&&!s.open.has("Vorname und Name"));
+  {const r=agTool(s,"mark_open",{doc_id:"D1",field_ids:["Vorname und Name","Name und Rechtsform:"],reason:"x"});
+    ok("mark_open: ganz oder gar nicht",!r.ok&&!s.open.has("Vorname und Name"));
+    ok("mark_open abgelehnt: nennt das Feld und den Rest zum nochmals Melden",/Name und Rechtsform:» hat schon einen Wert/.test(r.out.error)&&r.out.abgelehnt.join()==="Name und Rechtsform:"&&r.out.nochmals_melden.join()==="Vorname und Name",r.out);
+    ok("mark_open: nochmals ohne das abgelehnte Feld geht durch",agTool(s,"mark_open",{doc_id:"D1",field_ids:r.out.nochmals_melden,reason:"x"}).ok&&s.open.has("Vorname und Name"));}
   ok("mark_open: unbekanntes Feld in der Liste abgelehnt",!agTool(s,"mark_open",{doc_id:"D1",field_ids:["Gibt es nicht"],reason:"x"}).ok);
   ok("Systemprompt: unklare Felder nie ausfüllen, Team entscheidet das Büro",/Ist unklar, wofür ein Feld ist, fülle es nie aus/.test(AG_SYSTEM)&&/Trage keine Personen in Rollen ein/.test(AG_SYSTEM));
   ok("Systemprompt: kein Satz zum Testaufbau",!/Bash|keine Schleifen/.test(AG_SYSTEM));

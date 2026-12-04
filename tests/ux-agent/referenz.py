@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Referenz: der kürzeste bekannte Weg pro Ziel auf dem heutigen Stand, mit denselben Werkzeugen wie der Agent gezählt.
+
+Zählweise (gleich wie beim Agenten, uiengine.py):
+- Klick: ein Knopf, Link, Reiter, Kachel, Kästchen oder «zurück»
+- Eingabe: Text in ein Feld tippen, eine Auswahl in einer Liste treffen oder eine Datei wählen (das Öffnen des Dateidialogs zählt nicht extra)
+Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (Projekt MFH Seestrasse 12, Übersicht), Ziel 8 auf der Landingpage.
+Bildschirm 1280 × 900 (Computer). Jeder Ablauf prüft am Ende den Zustand in den Daten der App.
+
+Aufruf (Server im Repo auf 127.0.0.1:8766): python3 tests/ux-agent/referenz.py
+Ausgabe: tests/ux-agent/referenz.md (Tabelle für den FigJam) und referenz.json
+"""
+import json, os, re, sys, tempfile, time
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from uiengine import Session  # noqa: E402
+
+APP = os.environ.get("ARK_BASE", "http://127.0.0.1:8766/")
+RECHNUNG = "MUSTER Rechnung Meier Malerei Akonto 1.pdf"
+KV = "MUSTER Kostenvoranschlag Testprojekt.xlsx"
+HR = "MUSTER Handelsregisterauszug.pdf"
+
+# Schritte: ("click", Muster, [Nr]), ("type", Muster, Text, [Nr]), ("upload", Muster, Datei)
+GOALS = {
+    1: {"ziel": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
+        "schritte": [("click", r"^Rechnungen$"), ("click", r"^QR scannen$"), ("upload", r"Rechnungen wählen", RECHNUNG), ("click", r"^Übernehmen$"),
+                     ("click", r"^Freigeben$"), ("click", r"^×$"), ("click", r"Zu prüfen$")],
+        "check": "(()=>{const m=D.invoices.find(i=>/MM-2026-117/.test(i.no));const o=S.drawer&&D.invoices.find(i=>i.id===S.drawer);return !!m&&m.status==='frei'&&!!o&&o.status==='pruefen';})()",
+        "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet"},
+    2: {"ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
+        "schritte": [("click", r"^Rechnungen$"), ("click", r"^Honorar$"), ("click", r"^Honorarrechnung erfassen$"), ("type", r"^Betreff$", "Honorar Bauleitung November"),
+                     ("click", r"^Speichern$"), ("click", r"^×$"), ("click", r"Mahnung fällig$"), ("click", r"^1\. Mahnung$")],
+        "check": "(()=>FEES().some(f=>/November/.test(f.subj||f.t||f.title||JSON.stringify(f)))&&FEES().some(f=>(f.rem||[]).length===1))()",
+        "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)"},
+    3: {"ziel": "Erfasse einen neuen Handwerker mit Werkvertrag.",
+        "schritte": [("click", r"^Handwerker$"), ("click", r"^Handwerker erfassen$"), ("click", r"^224 Bedachungsarbeiten"), ("type", r"^Firma$", "Dach Huber AG"),
+                     ("click", r"neu erfassen$"), ("type", r"^Werkvertragssumme", "56000"), ("click", r"^Werkvertrag speichern$")],
+        "check": "(()=>{const k=D.contractors.find(x=>x.name==='Dach Huber AG');return !!k&&D.contracts.some(w=>w.k===k.id&&w.bkp==='224'&&+w.sum===56000);})()",
+        "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000"},
+    4: {"ziel": "Lege ein neues Projekt an und lade den Kostenvoranschlag aus der Testdatei hoch.",
+        "schritte": [("click", r"^＋ Neues Projekt$"), ("type", r"^Projektname$", "Testprojekt Rebweg"), ("click", r"^Projekt anlegen$"),
+                     ("upload", r"^Kostenvoranschlag hochladen$", KV), ("click", r"übernehmen$")],
+        "check": "(()=>{const p=D.projects.find(x=>x.name==='Testprojekt Rebweg');return !!p&&(p.budget||[]).filter(b=>+b.kv>0).length>=10;})()",
+        "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen"},
+    5: {"ziel": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
+        "schritte": [("click", r"^Budget$"), ("click", r"^Weitere Aktionen$"), ("click", r"^Kostenstand für die Bauherrschaft")],
+        "check": None, "download": r"^Kostenstand",
+        "ende": "Nur als PDF herunterladbar (abgefangen). Senden an die Bauherrschaft gibt es nicht (Sackgasse 5): Ziel in der App nicht erreichbar"},
+    6: {"ziel": "Bewirb dich für die Ausschreibung «Neubau Kindergarten».",
+        "schritte": [("click", r"^Ausschreibungen$"), ("click", r"^Neubau Kindergarten"), ("click", r"^Bewerbung starten$"),
+                     ("click", r"^BKP 292 Bauingenieurwesen Partnerbüro wählen"), ("type", r"^BKP 292", "Brunner"), ("click", r"^Speichern$"),
+                     ("click", r"^Projektleitung noch niemand"), ("type", r"^Person$", "Andrea Keller", 0), ("type", r"^Person$", "Lea Hofmann", 1),
+                     ("type", r"^Person$", "Marco Brunner", 2), ("click", r"^Speichern$"),
+                     ("click", r"^Selbstdeklaration$"), ("click", r"^Partnerbüro Bauingenieurwesen$"), ("click", r"^Honorarangebot SIA 102$"),
+                     ("click", r"^Angebot eingereicht"), ("click", r"^Die gewählte Form ist laut Unterlagen zugelassen$"),
+                     ("click", r"^Unterschriebene Seiten"), ("click", r"^Als eingereicht speichern$")],
+        "check": "(()=>{const t=D.tenders.find(x=>/Kindergarten/.test(tx(x.title)));return !!t&&t.status==='eingereicht';})()",
+        "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert"},
+    7: {"ziel": "Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.",
+        "schritte": [("click", r"^Büroprofil$"), ("upload", r"^Neue Unterlage ablegen$", HR)],
+        "check": None, "still_expired": True,
+        "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar"},
+    8: {"ziel": "Komm von der Landingpage in die App.", "start": "landing",
+        "schritte": [("click", r"^Testversion$"), ("click", r"^Mit Beispielprojekt starten$")],
+        "check": "typeof D!=='undefined'&&!!D&&D.projects.length>0",
+        "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu"},
+}
+
+
+def find(look, rx, n=0):
+    hits = [e for e in look["elemente"] if re.search(rx, e.get("text", ""))]
+    if len(hits) <= n:
+        raise SystemExit(f"Element nicht gefunden: {rx} (Nr. {n}). Sichtbar: " + "; ".join(e.get("text", "")[:40] for e in look["elemente"]))
+    return hits[n]
+
+
+def run_goal(browser, nr, g, out):
+    s = Session(browser, APP, f"REF{nr}", os.path.join(out, f"ziel{nr}"), start=g.get("start", "app"))
+    path = []
+    try:
+        lk = s.look()
+        for st in g["schritte"]:
+            op = st[0]
+            if op == "click":
+                e = find(lk, st[1], st[2] if len(st) > 2 else 0)
+                s.click(e["id"])
+                path.append(("Klick", e.get("text", "")))
+            elif op == "type":
+                e = find(lk, st[1], st[3] if len(st) > 3 else 0)
+                s.type(e["id"], st[2])
+                path.append(("Eingabe", (e.get("text") or e["art"]) + ": " + st[2]))
+            elif op == "upload":
+                e = find(lk, st[1])
+                s.upload(e["id"], st[2])
+                path.append(("Eingabe", "Datei: " + st[2]))
+            lk = s.look()
+        ok = True
+        if g.get("check"):
+            ok = bool(s.pg.evaluate(g["check"]))
+        if g.get("download"):
+            ok = any(b["art"] == "download" and re.search(g["download"], b["wert"]) for b in s.result()["abgefangen"])
+        if g.get("still_expired"):
+            ok = bool(s.pg.evaluate("docsFor('firm','firm').some(d=>docValid(d)&&docValid(d).c==='crit')"))
+        r = s.result()
+        return {"ziel": nr, "text": g["ziel"], "klicks": r["klicks"], "eingaben": r["eingaben"], "pfad": path, "ende": g["ende"],
+                "zustand_geprueft": ok, "abgefangen": r["abgefangen"], "skriptfehler": r["skriptfehler"]}
+    finally:
+        s.close()
+
+
+def main():
+    out = tempfile.mkdtemp(prefix="ux-referenz-")
+    rows = []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        for nr, g in GOALS.items():
+            rows.append(run_goal(b, nr, g, out))
+        b.close()
+    stamp = time.strftime("%d.%m.%Y")
+    md = [f"# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand {stamp}, main)", "",
+          "Gezählt mit denselben Werkzeugen wie der Agent (tests/ux-agent/uiengine.py), Computer 1280 × 900.",
+          "Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.",
+          "Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (MFH Seestrasse 12, Übersicht); Ziel 8 auf der Landingpage.", "",
+          "| Ziel | Klicks / Eingaben | Ende des Ablaufs | Zustand geprüft |", "|---|---|---|---|"]
+    for r in rows:
+        md.append(f"| {r['ziel']} | {r['klicks']} / {r['eingaben']} | {r['ende']} | {'ja' if r['zustand_geprueft'] else 'NEIN'} |")
+    md += ["", "## Wege", ""]
+    for r in rows:
+        md.append(f"**Ziel {r['ziel']}:** {r['text']}")
+        md += [f"{i + 1}. {k}: {t}" for i, (k, t) in enumerate(r["pfad"])]
+        if r["abgefangen"]:
+            md.append("Abgefangen: " + "; ".join(f"{b['art']} {b['wert']}" for b in r["abgefangen"]))
+        md.append("")
+    open(os.path.join(HERE, "referenz.md"), "w", encoding="utf-8").write("\n".join(md))
+    json.dump(rows, open(os.path.join(HERE, "referenz.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("\n".join(md))
+    bad = [r["ziel"] for r in rows if not r["zustand_geprueft"] or r["skriptfehler"]]
+    if bad:
+        print("PRÜFEN: Ziele", bad)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

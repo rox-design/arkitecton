@@ -1,0 +1,174 @@
+{
+ "_hinweis": "Schlüssel UX-Agent, von Rox bestätigt am 04.12.2026 (bereinigt nach Schritt 1: Sackgassen 1, 2, 5, 7 bestehen, 4 behoben). Referenz: referenz.py auf main, Stand 04.12.2026, zur Bestätigung durch Rox. Die Zuordnung der Befunde zu den Sackgassen über Stichworte ist ein Vorschlag; Rox bestätigt sie pro Lauf.",
+ "zaehlweise": "Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.",
+ "ziele": [
+  {
+   "nr": 1,
+   "ziel": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
+   "start": "app",
+   "referenz": {
+    "klicks": 6,
+    "eingaben": 1,
+    "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": true,
+   "sackgassen": [
+    {
+     "id": "SG1",
+     "text": "In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».",
+     "stichworte": [
+      "nächste",
+      "nächsten",
+      "weiter zur",
+      "zurück zur liste",
+      "keine möglichkeit"
+     ],
+     "ort": "Rechnung (Seitenblatt) nach Freigabe"
+    }
+   ]
+  },
+  {
+   "nr": 2,
+   "ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
+   "start": "app",
+   "referenz": {
+    "klicks": 7,
+    "eingaben": 1,
+    "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": true,
+   "sackgassen": [
+    {
+     "id": "SG2",
+     "text": "Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.",
+     "stichworte": [
+      "weitere fällig",
+      "andere fällig",
+      "weitere mahnung",
+      "kein hinweis",
+      "andere projekt"
+     ],
+     "ort": "Honorarrechnung nach «1. Mahnung»"
+    }
+   ]
+  },
+  {
+   "nr": 3,
+   "ziel": "Erfasse einen neuen Handwerker mit Werkvertrag.",
+   "start": "app",
+   "referenz": {
+    "klicks": 5,
+    "eingaben": 2,
+    "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 4,
+   "ziel": "Lege ein neues Projekt an und lade den Kostenvoranschlag aus der Testdatei hoch.",
+   "start": "app",
+   "referenz": {
+    "klicks": 3,
+    "eingaben": 2,
+    "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 5,
+   "ziel": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
+   "start": "app",
+   "referenz": {
+    "klicks": 3,
+    "eingaben": 0,
+    "ende": "Nur als PDF herunterladbar (abgefangen). Senden an die Bauherrschaft gibt es nicht (Sackgasse 5): Ziel in der App nicht erreichbar",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": false,
+   "sackgassen": [
+    {
+     "id": "SG5",
+     "text": "Kostenstand nur als Download, kein Versand an die Bauherrschaft.",
+     "stichworte": [
+      "e-mail",
+      "mail",
+      "senden",
+      "schicken",
+      "versand",
+      "nur als pdf",
+      "nur herunterladen"
+     ],
+     "ort": "Budget, Menü «···»"
+    }
+   ]
+  },
+  {
+   "nr": 6,
+   "ziel": "Bewirb dich für die Ausschreibung «Neubau Kindergarten».",
+   "start": "app",
+   "referenz": {
+    "klicks": 14,
+    "eingaben": 4,
+    "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 7,
+   "ziel": "Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.",
+   "start": "app",
+   "referenz": {
+    "klicks": 1,
+    "eingaben": 1,
+    "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": false,
+   "sackgassen": [
+    {
+     "id": "SG7",
+     "text": "Kein «Neue Version ablegen» im Menü, auch nicht über die Zeile «neue Unterlage ablegen» im «Nächsten Schritt». Nach dem Ablegen bleibt die alte Unterlage «abgelaufen», und der Punkt bleibt offen.",
+     "stichworte": [
+      "neue version",
+      "ersetzen",
+      "bleibt abgelaufen",
+      "weiterhin abgelaufen",
+      "immer noch abgelaufen",
+      "alte unterlage",
+      "menü"
+     ],
+     "ort": "Büroprofil, Unterlagen des Büros"
+    }
+   ]
+  },
+  {
+   "nr": 8,
+   "ziel": "Komm von der Landingpage in die App.",
+   "start": "landing",
+   "referenz": {
+    "klicks": 2,
+    "eingaben": 0,
+    "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu",
+    "stand": "main 04.12.2026",
+    "bestaetigt": false
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  }
+ ]
+}

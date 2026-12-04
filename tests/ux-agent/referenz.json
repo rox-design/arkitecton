@@ -1,0 +1,316 @@
+[
+ {
+  "ziel": 1,
+  "text": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
+  "klicks": 6,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Rechnungen"
+   ],
+   [
+    "Klick",
+    "QR scannen"
+   ],
+   [
+    "Eingabe",
+    "Datei: MUSTER Rechnung Meier Malerei Akonto 1.pdf"
+   ],
+   [
+    "Klick",
+    "Übernehmen"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Fenster Frei AG Schlussrechnung · R-4612 CHF 52'180 Zu prüfen"
+   ]
+  ],
+  "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 2,
+  "text": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
+  "klicks": 7,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Rechnungen"
+   ],
+   [
+    "Klick",
+    "Honorar"
+   ],
+   [
+    "Klick",
+    "Honorarrechnung erfassen"
+   ],
+   [
+    "Eingabe",
+    "Betreff: Honorar Bauleitung November"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Honorar Akonto 2, Bauprojekt 2026-016 · 29.09.2026 CHF 33'511 1. Mahnung fällig"
+   ],
+   [
+    "Klick",
+    "1. Mahnung"
+   ]
+  ],
+  "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Mahnung-1-2026-016.pdf"
+   }
+  ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 3,
+  "text": "Erfasse einen neuen Handwerker mit Werkvertrag.",
+  "klicks": 5,
+  "eingaben": 2,
+  "pfad": [
+   [
+    "Klick",
+    "Handwerker"
+   ],
+   [
+    "Klick",
+    "Handwerker erfassen"
+   ],
+   [
+    "Klick",
+    "224 Bedachungsarbeiten KV CHF 58'000"
+   ],
+   [
+    "Eingabe",
+    "Firma: Dach Huber AG"
+   ],
+   [
+    "Klick",
+    "＋ «Dach Huber AG» neu erfassen"
+   ],
+   [
+    "Eingabe",
+    "Werkvertragssumme CHF: 56000"
+   ],
+   [
+    "Klick",
+    "Werkvertrag speichern"
+   ]
+  ],
+  "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 4,
+  "text": "Lege ein neues Projekt an und lade den Kostenvoranschlag aus der Testdatei hoch.",
+  "klicks": 3,
+  "eingaben": 2,
+  "pfad": [
+   [
+    "Klick",
+    "＋ Neues Projekt"
+   ],
+   [
+    "Eingabe",
+    "Projektname: Testprojekt Rebweg"
+   ],
+   [
+    "Klick",
+    "Projekt anlegen"
+   ],
+   [
+    "Eingabe",
+    "Datei: MUSTER Kostenvoranschlag Testprojekt.xlsx"
+   ],
+   [
+    "Klick",
+    "16 Positionen übernehmen"
+   ]
+  ],
+  "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 5,
+  "text": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
+  "klicks": 3,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Budget"
+   ],
+   [
+    "Klick",
+    "Weitere Aktionen"
+   ],
+   [
+    "Klick",
+    "Kostenstand für die Bauherrschaft .pdf ↓"
+   ]
+  ],
+  "ende": "Nur als PDF herunterladbar (abgefangen). Senden an die Bauherrschaft gibt es nicht (Sackgasse 5): Ziel in der App nicht erreichbar",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-04.pdf"
+   }
+  ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 6,
+  "text": "Bewirb dich für die Ausschreibung «Neubau Kindergarten».",
+  "klicks": 14,
+  "eingaben": 4,
+  "pfad": [
+   [
+    "Klick",
+    "Ausschreibungen"
+   ],
+   [
+    "Klick",
+    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 07.01.2027 Nur mit Partner"
+   ],
+   [
+    "Klick",
+    "Bewerbung starten"
+   ],
+   [
+    "Klick",
+    "BKP 292 Bauingenieurwesen Partnerbüro wählen offen"
+   ],
+   [
+    "Eingabe",
+    "BKP 292 Bauingenieurwesen: Brunner"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ],
+   [
+    "Klick",
+    "Projektleitung noch niemand zugewiesen zuweisen"
+   ],
+   [
+    "Eingabe",
+    "Person: Andrea Keller"
+   ],
+   [
+    "Eingabe",
+    "Person: Lea Hofmann"
+   ],
+   [
+    "Eingabe",
+    "Person: Marco Brunner"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ],
+   [
+    "Klick",
+    "Selbstdeklaration"
+   ],
+   [
+    "Klick",
+    "Partnerbüro Bauingenieurwesen"
+   ],
+   [
+    "Klick",
+    "Honorarangebot SIA 102"
+   ],
+   [
+    "Klick",
+    "Angebot eingereicht …"
+   ],
+   [
+    "Klick",
+    "Die gewählte Form ist laut Unterlagen zugelassen"
+   ],
+   [
+    "Klick",
+    "Unterschriebene Seiten von Hand unterschrieben und eingescannt, von zwei zeichnungsberecht"
+   ],
+   [
+    "Klick",
+    "Als eingereicht speichern"
+   ]
+  ],
+  "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 7,
+  "text": "Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.",
+  "klicks": 1,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Büroprofil"
+   ],
+   [
+    "Eingabe",
+    "Datei: MUSTER Handelsregisterauszug.pdf"
+   ]
+  ],
+  "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 8,
+  "text": "Komm von der Landingpage in die App.",
+  "klicks": 2,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Testversion"
+   ],
+   [
+    "Klick",
+    "Mit Beispielprojekt starten"
+   ]
+  ],
+  "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ }
+]

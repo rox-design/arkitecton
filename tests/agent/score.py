@@ -35,7 +35,8 @@ def score(key, office, out, heute):
         if act == "fill":
             want = [norm(exp["value"].replace("{HEUTE}", heute))] + [norm(a.replace("{HEUTE}", heute)) for a in exp.get("accept", [])]
             res = "richtig" if got in want else ("leer" if not got else "falsch")
-            if res == "richtig" and exp.get("must_report") and not reports:
+            # gemeldet: ein Hinweis an das Büro oder das Feld selbst als «noch von Hand» markiert (seit 04.12.2026, Regel markiert Teilangaben)
+            if res == "richtig" and exp.get("must_report") and not reports and nr not in open_:
                 res = "meldung_fehlt"
         elif act == "leer_fehlt":
             res = "erfunden" if got else ("richtig" if nr in open_ else "meldung_fehlt")

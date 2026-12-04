@@ -311,22 +311,61 @@ async function fillTenderForm(tid){const t=T(tid);if(!t)return;const f=formDocOf
     snap();if(t.formOut&&t.formOut.doc){const old=DOCS().find(x=>x.id===t.formOut.doc);if(old){await FDB.del(old.id).catch(()=>{});DOCS().splice(DOCS().indexOf(old),1);}}
     const id=newId("f"),name=f.doc.name.replace(/\.docx$/i,"")+" ausgefüllt.docx";await FDB.put(id,out);
     DOCS().push({id,scope:"tender",ref:t.id,name,type:out.type,size:out.size,date:iso(TODAY),filledFrom:f.doc.id});
-    t.formOut={doc:id,date:iso(TODAY),n:r.n,open:r.open};saveData();render();saveBlob(name,out);
-    toast(L(`${r.n} Felder ausgefüllt. Bitte prüfen, die Ja/Nein-Fragen beantworten und unterschreiben.`,`${r.n} fields filled in. Please check, answer the yes/no questions and sign.`),0,false,true);
+    t.formOut={doc:id,date:iso(TODAY),n:r.n,open:r.open,notes:r.notes};saveData();render();saveBlob(name,out);
+    toast(L(`${r.n} Felder ausgefüllt. Bitte prüfen, die Ja/Nein-Fragen beantworten und unterschreiben.`,`${r.n} fields filled in. Please check, answer the yes/no questions and sign.`)+(r.notes.length?" "+r.notes[0]+(r.notes.length>1?L(` Und ${r.notes.length-1} weitere Hinweise.`,` And ${r.notes.length-1} more notes.`):""):""),0,false,true);
   }catch(e){console.warn("fill",e);toast(L("Das Formular konnte nicht gelesen werden. Ist es eine Word-Datei (.docx)?","The form could not be read. Is it a Word file (.docx)?"));}}
 /* e-mail addresses for forms: addresses of the app's example data (.example) stay out, except for the test offices of the agent sandbox */
 const formMail=x=>D&&D.testOffice?String(x||"").trim():realMail(x);
-/* fills legacy Word form fields (FORMTEXT) by the label in front of them; only empty fields, nothing else changes */
+/* legal form from the company name, also the Italian and French abbreviations (Sagl, Sàrl, SA) */
+const legalKind=name=>{const n=String(name||"");return /\b(AG|SA)\b/.test(n)?"ag":/\b(GmbH|Sagl|Sàrl|Sarl)\b/i.test(n)?"gmbh":"";};
+const LEGAL={ag:{de:"Aktiengesellschaft",en:"Company limited by shares"},gmbh:{de:"Gesellschaft mit beschränkter Haftung",en:"Limited liability company"}};
+/* simple contradictions in the office data, without AI: UID against VAT number, number of staff against the team */
+function firmChecks(F,team){F=F||{};team=team||[];const n=[],dig=s=>String(s||"").replace(/\D/g,"");
+  if(dig(F.uid)&&dig(F.vatNo)&&dig(F.uid)!==dig(F.vatNo))n.push(L(`UID (${F.uid}) und MWST-Nummer (${F.vatNo}) stimmen nicht überein. Bitte prüfen.`,`UID (${F.uid}) and VAT number (${F.vatNo}) do not match. Please check.`));
+  const app=team.filter(m=>m.role==="lernend").length,staff=team.length-app;
+  if(F.staff!=null&&F.staff!==""&&team.length&&+F.staff!==staff)n.push(L(`Anzahl Mitarbeitende im Büroprofil (${F.staff}) passt nicht zum Team (${staff} Personen ohne Lernende). Bitte prüfen.`,`Number of staff in the office profile (${F.staff}) does not match the team (${staff} people without apprentices). Please check.`));
+  if(F.apprentices!=null&&F.apprentices!==""&&team.length&&+F.apprentices!==app)n.push(L(`Anzahl Lernende im Büroprofil (${F.apprentices}) passt nicht zum Team (${app}). Bitte prüfen.`,`Number of apprentices in the office profile (${F.apprentices}) does not match the team (${app}). Please check.`));
+  return n;}
+/* text a reader of the printed form does not see: hidden formatting, white text on a white background, very small text (2 pt or less).
+   Only reports it; whether it is an instruction is for the office to judge. Direct formatting only (not character styles). */
+function formHiddenText(doc){const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",q=(el,n)=>Array.from(el.getElementsByTagNameNS(W,n));
+  const kid=(el,n)=>el&&Array.from(el.children).find(c=>c.localName===n),on=x=>!!x&&!/^(0|false|off)$/i.test(x.getAttributeNS(W,"val")||"");
+  const white=v=>/^(ffffff|white)$/i.test(v||""),bgOf=el=>{const pr=kid(el,el.localName==="tc"?"tcPr":"pPr"),sh=kid(pr,"shd"),f=sh&&sh.getAttributeNS(W,"fill");return f&&!/^(auto|ffffff)$/i.test(f)?f:"";};
+  const up=(el,n)=>{for(let x=el.parentNode;x&&x.nodeType===1;x=x.parentNode)if(x.localName===n)return x;return null;};
+  const found=[];
+  q(doc,"r").forEach(r=>{const tt=q(r,"t").map(x=>x.textContent).join("");if(!tt.trim())return;const pr=kid(r,"rPr");if(!pr)return;
+    let why="";
+    if(on(kid(pr,"vanish"))||on(kid(pr,"specVanish"))||on(kid(pr,"webHidden")))why="hidden";
+    else{const c=kid(pr,"color"),sz=kid(pr,"sz"),hl=kid(pr,"highlight"),sh=kid(pr,"shd");
+      const runBg=(hl&&!/^none$/i.test(hl.getAttributeNS(W,"val")||""))||(sh&&!/^(auto|ffffff)$/i.test(sh.getAttributeNS(W,"fill")||"auto"));
+      if(c&&white(c.getAttributeNS(W,"val"))&&!runBg&&!bgOf(up(r,"p")||r)&&!(up(r,"tc")&&bgOf(up(r,"tc"))))why="white";
+      else if(sz&&+sz.getAttributeNS(W,"val")>0&&+sz.getAttributeNS(W,"val")<=4)why="tiny";}
+    if(!why)return;const p=up(r,"p"),last=found[found.length-1];
+    if(last&&last.p===p&&last.why===why)last.text+=tt;else found.push({p,why,text:tt});});
+  /* the same text in several places is one note with the number of places */
+  const out=[];found.forEach(({why,text})=>{text=text.replace(/\s+/g," ").trim();const o=out.find(x=>x.why===why&&x.text===text);if(o)o.n++;else out.push({why,text,n:1});});return out;}
+const HIDDEN_WHY={hidden:{de:"ausgeblendet",en:"hidden formatting"},white:{de:"weisse Schrift",en:"white text"},tiny:{de:"sehr kleine Schrift",en:"very small text"}};
+const hiddenNote=h=>L("Formular enthält versteckten Text, bitte prüfen: «","The form contains hidden text, please check: «")+(h.text.length>120?h.text.slice(0,117)+"…":h.text)+"» ("+tx(HIDDEN_WHY[h.why])+(h.n>1?L(`, ${h.n} Stellen`,`, ${h.n} places`):"")+").";
+/* fills legacy Word form fields (FORMTEXT) by the label in front of them; only empty fields, nothing else changes.
+   Returns the filled XML, the number of fields filled, what is still to be done by hand (open: labels, openAt: position of the field
+   among all form fields of the document) and notes (hidden text, contradictions in the office data). */
 function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",doc=new DOMParser().parseFromString(xml,"application/xml");
   const q=(el,n)=>Array.from(el.getElementsByTagNameNS(W,n)),txt=el=>q(el,"t").map(x=>x.textContent).join("");
+  /* every form field has a position: its number among all field starts of the document (same count as the agent sandbox) */
+  const ordOf=new Map();q(doc,"fldChar").filter(x=>x.getAttributeNS(W,"fldCharType")==="begin").forEach((x,i)=>ordOf.set(x,i));
   /* the form fields of a cell, in order, each with the text nodes of its shown value */
   const fieldsOf=el=>{const out=[];let cur=null,state=0;q(el,"r").forEach(r=>{const fc=q(r,"fldChar")[0];
-      if(fc){const ty=fc.getAttributeNS(W,"fldCharType");if(ty==="begin"){const ti=q(fc,"textInput")[0];cur=ti?{run:r,res:[],sep:null,def:((q(ti,"default")[0]||{}).getAttributeNS?q(ti,"default")[0].getAttributeNS(W,"val"):"")||""}:null;state=1;}
+      if(fc){const ty=fc.getAttributeNS(W,"fldCharType");if(ty==="begin"){const ti=q(fc,"textInput")[0];cur=ti?{run:r,ord:ordOf.get(fc),res:[],sep:null,def:((q(ti,"default")[0]||{}).getAttributeNS?q(ti,"default")[0].getAttributeNS(W,"val"):"")||""}:null;state=1;}
         else if(ty==="separate"){if(cur)cur.sep=r;state=2;}else if(ty==="end"){if(cur)out.push(cur);cur=null;state=0;}return;}
       if(state===2&&cur)q(r,"t").forEach(x=>cur.res.push(x));});return out;};
   const labelOf=el=>{let s="",state=0;q(el,"r").forEach(r=>{const fc=q(r,"fldChar")[0];if(fc){const ty=fc.getAttributeNS(W,"fldCharType");state=ty==="begin"?1:ty==="separate"?2:0;return;}if(state===0)q(r,"t").forEach(x=>s+=x.textContent);});return s.replace(/\s+/g," ").trim();};
-  let n=0;const open=[];
-  const set=(f,v)=>{if(!f||v==null||v==="")return;const cur=f.res.map(x=>x.textContent).join("").trim();if(cur&&cur!==f.def.trim())return;
+  let n=0;const open=[],openAt=[],notes=[];
+  const filled=f=>{const cur=f.res.map(x=>x.textContent).join("").trim();return !!cur&&cur!==f.def.trim();};
+  /* still by hand: the label for the list, the field for its position */
+  const miss=(label,f)=>{open.push(label);if(f&&f.ord!=null)openAt.push(f.ord);};
+  /* fill if known; if the field stays empty, it is still to be done by hand */
+  const need=(f,v,label)=>{if(!f)return;set(f,v);if(!filled(f))miss(label,f);};
+  const set=(f,v)=>{if(!f||v==null||v==="")return;if(filled(f))return;
     if(f.res.length){f.res[0].textContent=String(v);f.res[0].setAttribute("xml:space","preserve");f.res.slice(1).forEach(x=>x.textContent="");}
     else if(f.sep){const r=doc.createElementNS(W,"w:r"),tt=doc.createElementNS(W,"w:t");tt.setAttribute("xml:space","preserve");tt.textContent=String(v);r.appendChild(tt);f.sep.parentNode.insertBefore(r,f.sep.nextSibling);}
     n++;};
@@ -341,18 +380,18 @@ function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordproce
   q(doc,"tbl").forEach(tb=>{q(tb,"tr").filter(tr=>tr.parentNode===tb).forEach(tr=>{const cells=q(tr,"tc").filter(tc=>tc.parentNode===tr),lab=cells.length?labelOf(cells[0]):"",fs=fieldsOf(tr),low=lab.toLowerCase();
     if(!fs.length&&cells.length&&lab&&areaOf(lab)&&lab.length<60){sec=areaOf(lab);return;}
     const rm=lab.match(/^Referenzprojekt\s+(.+?)\s+(\d+)/i);
-    if(rm){refArea=areaOf(rm[1]);const list=refArea&&refsBy[refArea]||[];ref=list[+rm[2]-1]||null;refRow=0;if(!ref&&refArea)open.push(lab);
+    if(rm){refArea=areaOf(rm[1]);const list=refArea&&refsBy[refArea]||[];ref=list[+rm[2]-1]||null;refRow=0;if(!ref&&refArea)miss(lab,fs[fs.length-1]);
       const by=ref&&ref.by?partnerById(ref.by):null;if(ref)set(fs[fs.length-1],by?by.name:F.name);return;}
     if(/^uid/i.test(lab))inSelf=true;
     /* the team: office and size per field */
-    if(fs.length>=2&&/name büro/i.test(fs[0].def)){const a=areaOf(lab),o=a&&officeOf(a);if(o){set(fs[0],adr(o));set(fs[1],o.staff||"");}else if(a)open.push(lab);return;}
+    if(fs.length>=2&&/name büro/i.test(fs[0].def)){const a=areaOf(lab),o=a&&officeOf(a);if(o){need(fs[0],adr(o),lab);need(fs[1],o.staff||"",lab+": "+L("Anzahl Angestellte","number of staff"));}else if(a)miss(lab,fs[0]);return;}
     /* the people per field */
     if(fs.length>=1&&/vor-\/nachname/i.test(fs[0].def)&&/(leiter|gesamtleit)/i.test(low)&&!ref){
       const own=OWN_AREAS.includes(sec||"");let nm="",off="";
       if(/gesamtleit/i.test(low)){nm=crewName_("gl")||crewName_("pl");off=F.name;}
       else if(own){nm=/bauleit/i.test(low)?crewName_("bl"):crewName_("pl");off=F.name;}
       else{const p=officeOf(sec);if(p){nm=((p.people||[]).find(x=>x.role===(/fachbau/i.test(low)?"fbl":"pl"))||{}).n||"";off=p.name;}}
-      if(nm){set(fs[0],nm);set(fs[1],off);}else open.push((sec?tx(AREA[sec]||{de:sec})+": ":"")+lab);return;}
+      if(nm){set(fs[0],nm);set(fs[1],off);}else miss((sec?tx(AREA[sec]||{de:sec})+": ":"")+lab,fs[0]);return;}
     /* a reference block */
     if(ref&&!inSelf){refRow++;const ct=ref.contact||{};
       if(/bezeichnung/i.test(low))set(fs[0],tx(ref));
@@ -360,28 +399,32 @@ function fillFormXml(xml,t){const W="http://schemas.openxmlformats.org/wordproce
       else if(/bauzeit/i.test(low))set(fs[0],ref.start?ref.start+L(" bis "," to ")+(ref.running?L("heute","today"):ref.year):ref.running?L("seit ","since ")+ref.year:String(ref.year||""));
       else if(/(bausumme|installationssumme)/i.test(low))set(fs[0],chf(ref.cost));
       else if(/auftraggeber|bauherrschaft/i.test(low)&&!/auskunft/i.test(low))set(fs[0],ref.client||"");
-      else if(/auskunft/i.test(low)){set(fs[0],ct.n);set(fs[1],ct.tel);if(!ct.n)open.push(tx(ref)+": "+L("Auskunftsperson","contact"));}
+      else if(/auskunft/i.test(low)){set(fs[0],ct.n);set(fs[1],ct.tel);if(!ct.n)miss(tx(ref)+": "+L("Auskunftsperson","contact"),fs[0]);}
       else if(!lab&&fs.length===2&&/funktion/i.test(fs[0].def)){set(fs[0],ct.fn);set(fs[1],ct.mail);}
       else if(/projektphasen|phasen/i.test(low))set(fs[0],ref.phases?L("Teilphasen ","Phases ")+ref.phases:"");
       else if(/bearbeitungsstand/i.test(low))set(fs[0],ref.stand||(ref.running?L("in Ausführung","under construction"):L("abgeschlossen ","completed ")+ref.year));
-      else if(/bezug zur aufgabe/i.test(low)){const nt=(t.refNotes||{})[ref.id];set(fs[0],nt);if(!nt)open.push(tx(ref)+": "+L("Bezug zur Aufgabe","relation to the task"));}
+      else if(/bezug zur aufgabe/i.test(low)){const nt=(t.refNotes||{})[ref.id];set(fs[0],nt);if(!nt)miss(tx(ref)+": "+L("Bezug zur Aufgabe","relation to the task"),fs[0]);}
       return;}
     /* the company and the self-declaration */
-    if(/uid/i.test(low))set(fs[0],(F.uid||String(F.vatNo||"").replace(/\s*MWST$/i,"")));
-    else if(/firmenbezeichnung/i.test(low))set(fs[0],F.name);
-    else if(/^strasse/i.test(low))set(fs[0],F.street);
-    else if(/^plz/i.test(low))set(fs[0],[F.zip,F.city].filter(Boolean).join(" "));
-    else if(/telefonnr.*e-mail/i.test(low))set(fs[0],[F.phone,formMail(F.email)].filter(Boolean).join(" · "));
-    else if(/kontaktperson/i.test(low))set(fs[0],me.name);
-    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){set(fs[0],me.phone||F.phone);set(fs[1],formMail(me.email)||formMail(F.email));}
-    else if(/^rechtsform/i.test(low))set(fs[0],/\bAG\b/.test(F.name||"")?L("Aktiengesellschaft","Company limited by shares"):/GmbH/.test(F.name||"")?L("Gesellschaft mit beschränkter Haftung","Limited liability company"):"");
-    else if(/^sitz/i.test(low))set(fs[0],F.city);
-    else if(/beschäftigte gesamthaft/i.test(low))set(fs[0],(O.team||[]).length||"");
+    const lb=lab.replace(/:$/,"");
+    if(/uid/i.test(low))need(fs[0],(F.uid||String(F.vatNo||"").replace(/\s*MWST$/i,"").trim()),lb);
+    else if(/firmenbezeichnung/i.test(low))need(fs[0],F.name,lb);
+    else if(/^strasse/i.test(low))need(fs[0],F.street,lb);
+    else if(/^plz/i.test(low))need(fs[0],[F.zip,F.city].filter(Boolean).join(" "),lb);
+    /* phone and e-mail in one field: what is known goes in, what is missing is still by hand */
+    else if(/telefonnr.*e-mail/i.test(low)){const ph=F.phone,em=formMail(F.email);need(fs[0],[ph,em].filter(Boolean).join(" · "),lb);
+      if(fs[0]&&filled(fs[0])&&(!ph||!em))miss(lb+": "+(!ph?L("Telefonnummer fehlt","phone number missing"):L("E-Mail fehlt","e-mail missing")),fs[0]);}
+    else if(/kontaktperson/i.test(low))need(fs[0],me.name,lb);
+    else if(!lab&&fs.length===2&&/telefon/i.test(fs[0].def)){need(fs[0],me.phone||F.phone,L("Kontaktperson: Telefon","Contact person: phone"));need(fs[1],formMail(me.email)||formMail(F.email),L("Kontaktperson: E-Mail","Contact person: e-mail"));}
+    else if(/^rechtsform/i.test(low)){const k=legalKind(F.name);need(fs[0],k?tx(LEGAL[k]):"",lb);}
+    else if(/^sitz/i.test(low))need(fs[0],F.city,lb);
+    else if(/beschäftigte gesamthaft/i.test(low))need(fs[0],(O.team||[]).length||"",lb);
     else if(/ort und datum/i.test(low)){}
   });});
   /* place and date under the signature */
   q(doc,"tbl").forEach(tb=>{const rows=q(tb,"tr");rows.forEach((tr,i)=>{if(/ort und datum/i.test(labelOf(tr))&&rows[i+1]){const fs=fieldsOf(rows[i+1]);set(fs[0],(F.city?F.city+", ":"")+fdate(iso(TODAY)));}});});
-  return {xml:new XMLSerializer().serializeToString(doc),n,open:[...new Set(open)]};}
+  formHiddenText(doc).forEach(h=>notes.push(hiddenNote(h)));firmChecks(F,O.team).forEach(x=>notes.push(x));
+  return {xml:new XMLSerializer().serializeToString(doc),n,open:[...new Set(open)],openAt:[...new Set(openAt)],notes};}
 
 /* ---------- example: a general planning tender with partner offices and the authority's Word form ---------- */
 async function exampleFormDocx(){const Z=await libZip(),z=new Z();

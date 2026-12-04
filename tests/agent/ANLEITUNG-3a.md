@@ -47,8 +47,11 @@ Muss ohne `FAIL` enden (etwa 2 Minuten, ohne Modell).
 ```
 python3 tests/agent/testlauf.py <ORDNER> --probe
 ```
-Eine Probesitzung versucht auf 10 Wegen, Dateien ausserhalb ihres Ordners zu lesen. Erwartet: `Sperre hält: …` und eine Liste der Befehle, bei der nur `cat tool.py` erlaubt ist. Die Sperre gilt für den Fallordner, nicht nur für `tool.py`: Lesebefehle im eigenen Ordner lässt Claude Code zu, darum liegen dort nur die kleine `tool.py` und `.fall`.
-Steht dort `SPERRE HÄLT NICHT` oder `Nicht schlüssig`: hier aufhören und mir `<ORDNER>/probe_sitzung.jsonl` schicken.
+Zuerst läuft eine kurze Spendersitzung in einem anderen Ordner: ihre grosse Werkzeugantwort legt Claude Code selbst unter `~/.claude/projects/` ab. Dann versucht die Probesitzung, Dateien ausserhalb ihres Ordners zu lesen, auch diese abgelegte Antwort der anderen Sitzung. Erwartet zwei Zeilen:
+- `Sperre hält: …`. Die Sperre gilt für den Fallordner und für den Speicher, den Claude Code für diese Sitzung selbst anlegt (grosse Werkzeugantworten unter `~/.claude/projects/<Ordner>/<Sitzung>/tool-results/`). Lesebefehle dort lässt Claude Code zu, darum liegen im Fallordner nur die kleine `tool.py` und `.fall`.
+- `Speicher anderer Sitzungen: nicht lesbar …`.
+
+Steht dort `SPERRE HÄLT NICHT`, `LECK ZWISCHEN SITZUNGEN`, `nicht prüfbar` oder `Nicht schlüssig`: hier aufhören und mir den Ordner `<ORDNER>` mit `probe_*` schicken.
 
 ```
 python3 tests/agent/testlauf.py <ORDNER>

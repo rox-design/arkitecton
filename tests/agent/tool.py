@@ -40,10 +40,12 @@ a=sys.argv[1:]
 if not a or a[0] not in T:
     print(json.dumps({"error":"Werkzeug fehlt oder unbekannt. Möglich: "+", ".join(T)},ensure_ascii=False));sys.exit(2)
 n=T[a[0]];v=a[1:]
+o={}
+if a[0]=="get_form_fields" and len(v)==2 and v[1] in("only_open","nur_offen"):v=v[:1];o["only_open"]=True
 if n and n[-1] in("value","reason","text") and len(v)>len(n):v=v[:len(n)-1]+[" ".join(v[len(n)-1:])]
 if len(v)!=len(n):
     print(json.dumps({"error":a[0]+" braucht "+str(len(n))+" Angaben: "+" ".join("<"+x+">" for x in n)},ensure_ascii=False));sys.exit(2)
-i=dict(zip(n,v))
+i=dict(zip(n,v));i.update(o)
 if a[0]=="mark_open" and i["field_id"].lstrip().startswith("["):
     try:i["field_ids"]=json.loads(i.pop("field_id"))
     except Exception:print(json.dumps({"error":"Liste der Felder ist kein gültiges JSON, Beispiel: [\\"F1\\",\\"F2\\"]"},ensure_ascii=False));sys.exit(2)

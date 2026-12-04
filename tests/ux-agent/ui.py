@@ -78,7 +78,7 @@ def dienst(argv):
     json.dump(cases, open(os.path.join(out, "faelle.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     pw = sync_playwright().start()
     browser = pw.chromium.launch()
-    sess, base = {}, {}
+    sess, start_state = {}, {}
 
     def save(cid):
         s = sess[cid]
@@ -88,7 +88,7 @@ def dienst(argv):
         # nur wo das Ziel in der App erreichbar ist
         try:
             if g.get("check_agent"):
-                r["zustand_erreicht"] = bool(s.pg.evaluate(g["check_agent"], base[cid])) if base.get(cid) else None
+                r["zustand_erreicht"] = bool(s.pg.evaluate(g["check_agent"], start_state[cid])) if start_state.get(cid) else None
             else:
                 r["zustand_erreicht"] = bool(s.pg.evaluate(g["check"])) if g.get("check") else None
         except Exception:
@@ -108,7 +108,7 @@ def dienst(argv):
                 try:
                     if cid not in sess:
                         sess[cid] = Session(browser, app, cid, os.path.join(out, cid), start=cases[cid]["start"])
-                        base[cid] = sess[cid].pg.evaluate(BASELINE)
+                        start_state[cid] = sess[cid].pg.evaluate(BASELINE)
                     s = sess[cid]
                     if tool == "look":
                         r = s.look()

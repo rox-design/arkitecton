@@ -168,6 +168,7 @@ def cli_tests():
                 return p.returncode, p.stdout
         ok("Fallordner: nur ui.py und .fall, ausserhalb des Repos", sorted(os.listdir(c1["ordner"])) == [".fall", "ui.py"] and not os.path.realpath(c1["ordner"]).startswith(ROOT))
         ok("Fallnamen neutral (U-1234), ohne Ziel", all(re.match(r"^U-\d{4}$", k) for k in cases))
+        ok("Dienst: Startzeile nennt den Ordner der Fälle", f"in {base}." in line, line)
         ok("Runde: ein Lauf pro Ziel, Lauf-Nummer = Runde, Ordner mit Runde", len(cases) == 2 and all(c["lauf"] == 2 for c in cases.values()) and out_dir.endswith("-runde2"), (cases, out_dir))
         c, j = t(c1, "look")
         ok("ui.py look über den Dienst", c == 0 and any(e.get("text") == "Rechnungen" for e in j["elemente"]) and "bild" not in j, (c, str(j)[:200]))
@@ -208,6 +209,11 @@ def cli_tests():
         ok("testlauf_ux: Systemprompt mit Rolle Architekt und Regel «jede Irritation sofort mit note»", "Du spielst den Architekten" in sp and "Halte jede Irritation sofort mit note fest" in sp and "Bemerkungen nur in der Schlusszusammenfassung zählen nicht" in sp, sp)
         ok("testlauf_ux: Systemprompt ohne Schlüssel, Referenz oder Sackgassen", not any(x in sp for x in ("answers", "Sackgasse", "referenz", "Referenz", "MUSTER", "Klicks /")), sp[:200])
         ok("testlauf_ux: Verlauf gespeichert", os.path.exists(os.path.join(out_dir, c8["fall"] + "_sitzung.jsonl")), q.stderr[-300:])
+        before = open(os.path.join(out_dir, c8["fall"] + "_sitzung.jsonl"), encoding="utf-8").read()
+        os.remove(so)
+        q = subprocess.run([sys.executable, os.path.join(HERE, "testlauf_ux.py"), out_dir, "--nur", c8["fall"]], env=dict(os.environ, TESTLAUF_CLAUDE=stub, STUB_OUT=so), capture_output=True, text=True, cwd=ROOT)
+        ok("testlauf_ux: zweiter Start überspringt den Fall und überschreibt den Verlauf nicht", "schon gelaufen, übersprungen" in q.stdout and not os.path.exists(so)
+           and open(os.path.join(out_dir, c8["fall"] + "_sitzung.jsonl"), encoding="utf-8").read() == before, q.stdout)
         # Auswertung
         p = subprocess.run([sys.executable, os.path.join(HERE, "auswertung.py"), out_dir], capture_output=True, text=True, cwd=ROOT)
         md = open(os.path.join(out_dir, "ergebnis.md"), encoding="utf-8").read()

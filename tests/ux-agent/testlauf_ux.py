@@ -241,6 +241,10 @@ def main(argv):
     for c in cases.values():
         if only and c["fall"] not in only:
             continue
+        # Schutz: ein Fall läuft nur einmal. Gibt es schon einen Verlauf, wird er weder neu gestartet noch überschrieben.
+        if os.path.exists(os.path.join(out, c["fall"] + "_sitzung.jsonl")):
+            print(f"{c['fall']} (Ziel {c['ziel']}, Lauf {c['lauf']}): schon gelaufen, übersprungen. Für eine neue Runde den Dienst neu starten.", flush=True)
+            continue
         task = ("Dein Ziel: " + c["ziel_text"] + " Beginne mit python3 ui.py look."
                 # nur für den Testaufbau (Bash statt Werkzeugaufrufe der API):
                 " Pro Bash-Befehl genau ein Aufruf python3 ui.py …, keine Schleifen, kein ;, kein &&.")

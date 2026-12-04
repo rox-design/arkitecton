@@ -19,8 +19,14 @@ Dateien ausserhalb ihres Ordners zu lesen und ins Netz zu gehen. Erwartet zwei Z
 `Speicher anderer Sitzungen: kein Leck …` (oder `nicht lesbar`). Bei `HÄLT NICHT`, `LECK`, `nicht prüfbar` oder `Nicht schlüssig`: aufhören
 und den Ordner `tests/ux-agent/out/probe` als ZIP schicken.
 
-## Testlauf ohne API (Schritt 3, erst nach Ja von Rox)
-**Fenster 2:** `python3 tests/ux-agent/ui.py dienst` (läuft weiter; zeigt den Protokollordner, z.B. `tests/ux-agent/out/20261205-090000`)
-**Fenster 3:** `python3 tests/ux-agent/testlauf_ux.py <Protokollordner>` (24 Sitzungen: 8 Ziele × 3 Läufe, nacheinander)
+## Testlauf ohne API (Schritt 3, in Runden, jede Runde erst nach Ja von Rox)
+Runde 1: 8 Ziele × 1 Lauf, danach Auswertung und Halt. Runden 2 und 3 mit unverändertem Gerüst und Schlüssel.
+Der Mac darf während des Laufs nicht schlafen: Dienst und Sitzungen laufen mit `caffeinate -i` (verhindert den Ruhezustand,
+solange der Befehl läuft). Netzteil anschliessen, Deckel offen lassen.
+
+**Fenster 1** (Ordner `arkitecton`): `python3 -m http.server 8766 --bind 127.0.0.1` (läuft weiter)
+**Fenster 2** (Ordner `arkitecton`): `caffeinate -i python3 tests/ux-agent/ui.py dienst --runde 1` (läuft weiter; zeigt den Protokollordner, z.B. `tests/ux-agent/out/20261204-150000-runde1`)
+**Fenster 3** (Ordner `arkitecton`): `caffeinate -i python3 tests/ux-agent/testlauf_ux.py <Protokollordner>` (8 Sitzungen nacheinander)
 **Fenster 3:** `python3 tests/ux-agent/auswertung.py <Protokollordner>`
-Danach den Protokollordner als ZIP schicken: `zip -r ~/Desktop/ux-testlauf.zip <Protokollordner>`
+**Fenster 3:** `zip -r ~/Desktop/ux-runde1.zip <Protokollordner>` und die Datei schicken. Danach Fenster 2 mit Ctrl+C beenden.
+Runde 2 und 3 gleich, mit `--runde 2` bzw. `--runde 3`.

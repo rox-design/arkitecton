@@ -123,7 +123,7 @@ def free_port():
 
 def cli_tests():
     port, base = free_port(), tempfile.mkdtemp(prefix="ux-faelle-")
-    d = subprocess.Popen([sys.executable, os.path.join(HERE, "ui.py"), "dienst", "--ziele", "1,8", "--laeufe", "1", "--port", str(port), "--ordner", base],
+    d = subprocess.Popen([sys.executable, os.path.join(HERE, "ui.py"), "dienst", "--ziele", "1,8", "--runde", "2", "--port", str(port), "--ordner", base],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT)
     try:
         line = ""
@@ -143,6 +143,7 @@ def cli_tests():
                 return p.returncode, p.stdout
         ok("Fallordner: nur ui.py und .fall, ausserhalb des Repos", sorted(os.listdir(c1["ordner"])) == [".fall", "ui.py"] and not os.path.realpath(c1["ordner"]).startswith(ROOT))
         ok("Fallnamen neutral (U-1234), ohne Ziel", all(re.match(r"^U-\d{4}$", k) for k in cases))
+        ok("Runde: ein Lauf pro Ziel, Lauf-Nummer = Runde, Ordner mit Runde", len(cases) == 2 and all(c["lauf"] == 2 for c in cases.values()) and out_dir.endswith("-runde2"), (cases, out_dir))
         c, j = t(c1, "look")
         ok("ui.py look über den Dienst", c == 0 and any(e.get("text") == "Rechnungen" for e in j["elemente"]) and "bild" not in j, (c, str(j)[:200]))
         rid = next(e["id"] for e in j["elemente"] if e.get("text") == "Rechnungen")

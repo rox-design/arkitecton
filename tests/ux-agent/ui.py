@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """ui.py: die Werkzeuge des UX-Agenten auf der Kommandozeile, gleiches Muster wie tests/agent/tool.py (3a).
 
-  python3 tests/ux-agent/ui.py dienst [--ziele 1,2,..] [--laeufe 3] [--ordner /tmp/ux-testlauf] [--port 8791]
+  python3 tests/ux-agent/ui.py dienst [--ziele 1,2,..] [--laeufe 3 | --runde 1] [--ordner /tmp/ux-testlauf] [--port 8791]
+      --runde N: ein Lauf pro Ziel mit Lauf-Nummer N (Runden 1 bis 3 nacheinander, Entscheid Rox 04.12.2026)
       startet den Dienst: ein Browser (Playwright), pro Fall (Ziel × Lauf) ein eigener Kontext mit eigenem Raum und
       frischen Beispieldaten, erst beim ersten Aufruf. Legt pro Fall einen Ordner ausserhalb des Repos an, in dem nur die
       kleine ui.py (leitet weiter) und .fall liegen. Protokoll und Bildschirmfotos: tests/ux-agent/out/<Zeit>/.
@@ -56,8 +57,12 @@ def dienst(argv):
     base = argv[argv.index("--ordner") + 1] if "--ordner" in argv else "/tmp/ux-testlauf"
     goals = [int(x) for x in (argv[argv.index("--ziele") + 1] if "--ziele" in argv else "1,2,3,4,5,6,7,8").split(",")]
     runs = int(argv[argv.index("--laeufe") + 1]) if "--laeufe" in argv else 3
+    # Runde (Entscheid Rox 04.12.2026): pro Runde 1 Lauf je Ziel, Lauf-Nummer = Runde, damit die Runden vergleichbar bleiben
+    rnd_no = int(argv[argv.index("--runde") + 1]) if "--runde" in argv else None
+    if rnd_no:
+        runs = 1
     app = os.environ.get("ARK_BASE", "http://127.0.0.1:8766/")
-    out = os.path.join(HERE, "out", time.strftime("%Y%m%d-%H%M%S"))
+    out = os.path.join(HERE, "out", time.strftime("%Y%m%d-%H%M%S") + (f"-runde{rnd_no}" if rnd_no else ""))
     os.makedirs(out, exist_ok=True)
     rnd = random.Random()
     cases = {}
@@ -69,7 +74,7 @@ def dienst(argv):
             folder = os.path.join(base, cid)
             os.makedirs(folder, exist_ok=True)
             write_client(folder, cid, port)
-            cases[cid] = {"fall": cid, "ziel": g, "lauf": k, "ziel_text": GOALS[g]["ziel"], "start": GOALS[g].get("start", "app"), "ordner": os.path.realpath(folder)}
+            cases[cid] = {"fall": cid, "ziel": g, "lauf": rnd_no or k, "ziel_text": GOALS[g]["ziel"], "start": GOALS[g].get("start", "app"), "ordner": os.path.realpath(folder)}
     json.dump(cases, open(os.path.join(out, "faelle.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     pw = sync_playwright().start()
     browser = pw.chromium.launch()

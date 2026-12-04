@@ -68,6 +68,11 @@ To do together with the server and sync decision:
   - 5: Kostenstand nur als Download, kein Versand an die Bauherrschaft.
   - 7: Kein «Neue Version ablegen» im Menü einer Unterlage, auch nicht über die Zeile «neue Unterlage ablegen» im «Nächsten Schritt»; nach dem Ablegen bleibt die alte Unterlage «abgelaufen», der Punkt bleibt offen.
 - Sackgasse 4 (neues Projekt ohne Hinweis auf den Kostenvoranschlag, Excel-Summen nicht geprüft) ist behoben.
+- Zu prüfen, nach dem UX-Testlauf (beim Bauen des Gerüsts gesehen am 04.12.2026, nicht im Schlüssel des Tests):
+  - In jedem Fenster ein Knopf ohne Bezeichnung (vermutlich die Fläche dahinter zum Schliessen).
+  - Honorarrechnung: Felder Menge, Einheit und Ansatz ohne Beschriftung.
+  - Ausschreibung: «Eignung nur mit Partner, Partnerbüro wählen» unter «Nächster Schritt» ohne sichtbare Wirkung.
+  - Werkvertrag: neue Firma ohne Tipp auf «＋ … neu erfassen» führt beim Speichern nur zur Meldung «Firma suchen und wählen».
 
 ## Texte der Oberfläche prüfen (ohne KI)
 - Alle Texte der App gegen die Schreibregeln aus `CLAUDE.md` prüfen: keine Gedankenstriche, keine Genderformen, feste Begriffe. Als Skript über die Texte in `L(de,en)`, ohne Agenten. Vorgemerkt am 04.12.2026 (Auftrag UX-Agent, Abschnitt «Separat»).

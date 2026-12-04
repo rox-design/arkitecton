@@ -2,6 +2,25 @@
 
 Ideas decided for later. Each entry says why it waits.
 
+## Oberste Priorität: Die App behauptet nie, etwas sei gesendet, wenn es nicht passiert ist (Entscheid Rox 04.12.2026)
+
+Gefunden im UX-Testlauf Runde 1 (Ziel 1 und 2). Noch nicht beheben, erst festhalten. Regel: «gesendet», «versendet», «eingereicht» oder eine erledigte Mahnstufe erscheinen nur, wenn das wirklich geschehen ist oder das Büro es ausdrücklich bestätigt hat.
+
+Betroffene Stellen (Prüfung im Code am 04.12.2026):
+1. **Rückfrage an den Handwerker** (Rechnung, `mark-query` in `app.js`, Knopf in `js/07-invoices.js`): Die Rückfrage bietet Kopieren, Teilen, Gmail und E-Mail an. Der Knopf «Rückfrage gesendet» setzt aber den Status «Rückfrage», trägt «Rückfrage gesendet» in den Verlauf ein und meldet «Rückfrage gesendet · wartet auf Antwort», auch wenn keiner dieser Wege benutzt wurde. Im UX-Test hat der Agent genau so getippt.
+2. **Mahnung zur Honorarrechnung** (`fee-remind` in `app.js`): «1. Mahnung» lädt sofort das PDF, ohne Vorschau und ohne Bestätigung, und zählt die Stufe als erledigt («1. Mahnung erstellt»). Die nächste Stufe baut darauf auf, obwohl nichts versendet wurde.
+3. **Mails im Offertvergleich** (`mailGo` und `mailDone` in `js/12-quotes.js`): «Senden» und «Mit Gmail senden» öffnen nur das Mailprogramm oder Gmail. Die Meldung sagt ehrlich «Mail geöffnet: bitte senden», gespeichert wird aber sofort «angefragt am …» (Anfrage), «Werkvertrag gesendet am …», «Absage gesendet am …» (Firma gilt als abgesagt) und der Vergleich an die Bauherrschaft als gesendet.
+4. **Papiereingabe bei Ausschreibungen** (`t-paper` in `app.js`, Zeile in «Nächster Schritt» in `js/06-views.js`): Schon das Antippen der Zeile «Auf Papier einreichen» vermerkt die Papiereingabe als versendet («Papiereingabe als versendet vermerkt», in den Angaben «· versendet»), ohne Bestätigung. Rückgängig ist möglich.
+5. **Bewerbung einreichen** (`js/06-views.js`, `js/11-bids.js`): Nach «Bewerbung starten» heisst der Hauptknopf «Angebot eingereicht …» bzw. «Teilnahmeantrag eingereicht …». Er öffnet das Formular «Als eingereicht speichern», das Büro bestätigt also selbst. Die Beschriftung des Knopfs wirkt aber wie ein erledigter Zustand (Befund des Agenten, Ziel 6).
+
+Geprüft ohne Befund: «Anfrage noch nicht gesendet» und «nicht gesendet» im Offertvergleich (stimmen), Einladung von Kollegen (vermerkt nichts als gesendet), Hinweis zur Sicherung in den Einstellungen, Beispieltext im Verlauf «Rückfrage gesendet: Ausmass Position 3 fehlt» (Beispieldaten).
+
+## Zu prüfen: Datum beim Versicherungsnachweis ohne Beschriftung (UX-Testlauf Runde 1, 04.12.2026)
+
+- Der Agent meldet einen Widerspruch: «Versicherungsnachweis vom 19.12.2025, läuft ab in 12 Tagen» bei heutigem Datum 04.12.2026.
+- Prüfung: Die Beispieldaten stimmen. 19.12.2025 ist das Datum des Dokuments, der Ablauf ist am 16.12.2026 (in 12 Tagen). Die Dokumentzeile zeigt aber «1 KB · 19.12.2025 · läuft ab in 12 Tagen» ohne Beschriftung, das Datum liest sich als Ablaufdatum.
+- Noch nicht beheben. Ursache in der Anzeige der Dokumentzeile (alle Dokumente mit Ablauf), nicht in den Beispieldaten.
+
 ## Offers as PDF: read single positions with AI (stage 3)
 
 - **Today (stage 1):** an offer PDF is stored with the contract; the app suggests the total from the PDF text and the architect confirms it. Comparing positions with the final account still needs the offer as Excel.

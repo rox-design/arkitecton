@@ -60,3 +60,14 @@ To do together with the server and sync decision:
 - Live seit 04.12.2026 (Version 20261204f): Word-Regel ohne KI markiert fehlende Angaben als «noch von Hand» mit ehrlichem Grund (gefilterte Beispieladresse heisst nicht «fehlt»), Rechtsform auch Sagl, Sàrl, SA, einfache Widersprüche (UID gegen MWST-Nummer, Anzahl im Büroprofil gegen Team), Hinweis «Anzahl Mitarbeitende aus der Teamgrösse abgeleitet, bitte prüfen», versteckter Text wird gemeldet, nicht beurteilt. Hinweise erscheinen beim Teilnahmeformular als Warnung.
 - Agent auf Eis: Code nur auf dem Branch `agent-sandbox`, wird nicht gemergt. Weiter erst mit den Formularen vom Testbüro (Schritt 4: .doc, Formulare ohne Felder), dann jeder Fall mehrmals (z.B. 3 Läufe). Echter Lauf mit API (3b) erst danach und nur nach Ja von Rox.
 - Probe vom 04.12.2026: Sperre hält; kein Leck zwischen nacheinander laufenden Sitzungen (Claude Code löscht den Sitzungsspeicher am Ende der Sitzung).
+
+## Sackgassen aus dem FigJam (Stand 04.12.2026)
+- Sackgassen 1, 2, 5, 7 bestätigt am 04.12.2026, Behebung nach dem UX-Testlauf (Branch `ux-agent`). Bis dahin nicht beheben, sie sind das Testmaterial für den Agenten.
+  - 1: In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».
+  - 2: Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.
+  - 5: Kostenstand nur als Download, kein Versand an die Bauherrschaft.
+  - 7: Kein «Neue Version ablegen» im Menü einer Unterlage, auch nicht über die Zeile «neue Unterlage ablegen» im «Nächsten Schritt»; nach dem Ablegen bleibt die alte Unterlage «abgelaufen», der Punkt bleibt offen.
+- Sackgasse 4 (neues Projekt ohne Hinweis auf den Kostenvoranschlag, Excel-Summen nicht geprüft) ist behoben.
+
+## Texte der Oberfläche prüfen (ohne KI)
+- Alle Texte der App gegen die Schreibregeln aus `CLAUDE.md` prüfen: keine Gedankenstriche, keine Genderformen, feste Begriffe. Als Skript über die Texte in `L(de,en)`, ohne Agenten. Vorgemerkt am 04.12.2026 (Auftrag UX-Agent, Abschnitt «Separat»).

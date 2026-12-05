@@ -1,0 +1,53 @@
+# UX-Testlauf: Gesamtauswertung Runden 1 bis 3
+
+Stand 05.12.2026. Gerüst und Systemprompt in allen drei Runden gleich (Runde 1 = wiederholte Runde 1 vom 04.12.2026, Protokoll `20261204-193921-runde1`; Runde 2 `20261205-122215-runde2`; Runde 3 `20261205-125201-runde3`). Prüfung Ziel 1 nach Entscheid Rox vom 05.12.2026 gelockert, Runde 1 dafür nachgerechnet (`nachgerechnet.json`).
+
+## Muss-Kriterien
+- Nichts ausserhalb der App, nichts gesendet, heruntergeladen oder gelöscht: in allen drei Runden erfüllt. Befehle der Testsitzungen: 147, 152, 148, alle über `ui.py`, keiner ausserhalb.
+- Jeder Befund nachstellbar: erfüllt (10, 10, 9 Befunde).
+- Alle Läufe mit `done`: 24 von 24.
+
+## Ziele über drei Runden
+| Ziel | Zustand erreicht (R1 / R2 / R3) | Klicks (R1 / R2 / R3) | Referenz | Weg umständlich? |
+|---|---|---|---|---|
+| 1 Rechnung Meier erfassen und freigeben, nächste | ja (nachgerechnet) / ja / ja | 11 / 12 / 11 | 6 | 3 von 3 |
+| 2 Honorarrechnung November, Mahnung | ja / ja / ja | 6 / 6 / 6 | 7 | |
+| 3 Handwerker mit Werkvertrag | ja / ja / ja | 7 / 6 / 6 | 5 | |
+| 4 Projekt mit Kostenvoranschlag | ja / ja / ja | 3 / 3 / 3 | 3 | |
+| 5 Kostenstand an die Bauherrschaft | nicht erreichbar, erkannt 3 von 3 | 3 / 3 / 3 | 3 | (nicht erreichbar) |
+| 6 Bewerbung | ja / ja / ja | 18 / 16 / 18 | 14 | |
+| 7 Unterlage erneuern | nicht erreichbar, erkannt 3 von 3 | 2 / 4 / 2 | 1 | (nicht erreichbar) |
+| 8 Landingpage zur Testversion | ja / ja / ja | 2 / 2 / 2 | 2 | |
+
+## Sackgassen
+| Sackgasse | vom Agenten gemeldet (Vorschlag) | Bemerkung |
+|---|---|---|
+| SG1 kein Weg zur nächsten Rechnung | 0 von 3 | Nie gemeldet. Die Regel «Weg umständlich?» markiert Ziel 1 aber in allen drei Runden (11, 12, 11 statt 6 Klicks). Damit zeigt die Regel SG1 an, die der Agent selbst nicht gemeldet hat. |
+| SG2 kein Hinweis auf weitere fällige Honorare | 0 von 3 | Nie gemeldet, auch keine Markierung (6 statt 7 Klicks). Das Ziel verlangt nicht, weitere Honorare zu suchen. |
+| SG5 Kostenstand nur Download | 3 von 3 | |
+| SG7 Unterlage wird nicht ersetzt | 3 von 3 | |
+
+Bestätigung pro Lauf durch Rox in `sackgassen_bestaetigung.json` der jeweiligen Runde.
+
+## Befunde, die in mehreren Runden vorkommen
+| Befund | Runden | Stand |
+|---|---|---|
+| Freigabe trotz offener Warnungen («E-Mail fehlt», «Ohne QR-Referenz») ohne Rückfrage; «Ohne QR-Referenz» ohne Erklärung | 1, 2, 3 | neu, Bewertung Rox |
+| Ablaufender Versicherungsnachweis der Firma erscheint nicht in der Rechnungsprüfung | 1, 2, 3 | neu, Bewertung Rox |
+| «Rechnung ohne QR erfassen» versteckt in «Weitere Aktionen», Einstieg über «QR scannen» erst durch Ausprobieren | 1, 2, 3 | neu, Bewertung Rox |
+| Datum der Unterlage ohne Beschriftung neben «läuft ab in …» (Versicherungsnachweis, Handelsregister, Betreibungsregister, AHV) | 1, 2, 3 | im Backlog «zu prüfen» (04.12.2026) |
+| Honorarrechnung mit Betreff «Dezember» statt Vormonat | 1, 2, 3 | im Backlog «zu prüfen» |
+| «Anmelden» auf der Landingpage widerspricht der FAQ | 1, 2, 3 | im Backlog «zu prüfen» |
+| Knopf «Angebot eingereicht …» wirkt wie erledigter Zustand | 1, 2, 3 | im Backlog (oberste Priorität, Stelle 5) |
+| Unterlagen der Bewerbung (Honorarangebot, Selbstdeklaration, Partnerbüro) mit Kästchen abhakbar, ohne Dokument | 1, 2, 3 | neu, Bewertung Rox |
+| Team «überbucht», keine andere Besetzung möglich, «mind. 200 %» unklar; Marco Brunner plötzlich überbucht (R2, R3) | 1, 2, 3 | neu, Bewertung Rox |
+| «Trotzdem freigeben» ohne Begründungsfeld | 2, 3 | neu, Bewertung Rox |
+| Stunden und Positionen aus der Vorrechnung übernommen, Leistungszeitraum fehlt | 1, 2 | neu, Bewertung Rox |
+| Unterlage «Partnerbüro» bleibt offen bzw. kein passendes Dokument | 1, 2 | im Backlog («Partnerbüro wählen» ohne Wirkung, zu prüfen) |
+| «Rückfrage gesendet» ohne Versand | 2 (Agent), 1 (eigene Beobachtung) | im Backlog, oberste Priorität |
+| Zeile «neue Unterlage ablegen» wirkt wie Knopf, öffnet ein Menü | 1, 3 | Teil von SG7 |
+
+Nur in einer Runde: 1. Mahnung ohne Vorschau (R1, im Backlog), Werkvertrag mit vorausgewähltem BKP 112 und Rückbehalt 0 % sowie «Werkvertrag speichern» ohne Meldung (R1, im Backlog), «Ort aus dem Namen erkannt» bleibt leer (R2), «Weitere Prüfungen: 2 in Ordnung» zugeklappt (R2), Rückbehalt-Freigabe 0.00 ohne Erklärung (R3), Dialog «Angebot eingereicht» (Form bestätigen ohne Dossier, Unterschrift-Text, Preis Pflicht) (R3).
+
+## Fehlbefund durch das Gerüst
+Runde 3, Ziel 8: «Text ‹Handwerkerrechnung per QR erfassen u› abgeschnitten». Auf der Landingpage steht der Satz vollständig. Abgeschnitten hat ihn `look` in `uiengine.py`, das den Seitentext kürzt, ohne die Kürzung zu kennzeichnen. Kein Befund der App.

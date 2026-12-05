@@ -123,8 +123,11 @@ def matcher_tests():
     ok("Zuordnung: «Nächste offene Rechnung …» ohne Fehlwort im Satz ist kein Vorschlag (Fehler aus Runde 1)",
        not A.match(g[1], ["Nächste offene Rechnung Fenster Frei AG R-4612 (CHF 52'180): Warnung 'Über Werkvertrag'. Ich gebe nicht frei, weil die Überschreitung zu klären ist."]))
     ok("Zuordnung: «kein direkter Weg zur nächsten Rechnung» ist ein Vorschlag SG1", [k for k, _ in A.match(g[1], ["Nach der Freigabe gibt es keinen direkten Weg zur nächsten Rechnung."])] == ["SG1"])
-    ok("Weg umständlich?: 11 statt 6 Klicks markiert, 9 statt 6 nicht (genau 1.5-mal), ohne Referenzklicks nie",
-       A.umweg(11, 6) and not A.umweg(9, 6) and A.umweg(10, 6) and not A.umweg(3, 0))
+    ok("Weg umständlich?: 11 statt 6 markiert; 9 statt 6 nicht (genau 1.5-mal); 4 statt 1 nicht (nur 3 mehr reicht, aber Ziel nicht erreicht)",
+       A.umweg(11, 6, True) and not A.umweg(9, 6, True) and not A.umweg(4, 1, False) and A.umweg(4, 1, True))
+    ok("Weg umständlich?: 2 statt 1 nicht (weniger als 3 Klicks mehr), ohne Referenzklicks nie", not A.umweg(2, 1, True) and not A.umweg(5, 0, True))
+    ok("erreicht: geprüfter Zustand vor der Aussage des Agenten", not A.erreicht({"zustand_erreicht": False, "done": {"erreicht": True}})
+       and A.erreicht({"zustand_erreicht": None, "done": {"erreicht": True}}) and not A.erreicht({"done": {"erreicht": False}}))
     ok("Zuordnung: SG7 «alte steht weiter abgelaufen»", [k for k, _ in A.match(g[7], ["Die alte steht weiter 'abgelaufen', der Punkt bleibt."])] == ["SG7"])
 
 

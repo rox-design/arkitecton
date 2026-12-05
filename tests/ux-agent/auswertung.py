@@ -72,12 +72,22 @@ def match(goal, texts):
     return found
 
 
-UMWEG = 1.5  # Entscheid Rox 05.12.2026: mehr als 1.5-mal so viele Klicks wie die Referenz, ohne KI markiert
+UMWEG = 1.5      # Entscheid Rox 05.12.2026: mehr als 1.5-mal so viele Klicks wie die Referenz
+UMWEG_MIN = 3    # und mindestens 3 Klicks mehr; nur bei erreichtem Ziel (bei nicht erreichbaren Zielen sagen Klicks nichts aus)
 
 
-def umweg(klicks, ref_klicks):
-    """«Weg umständlich?», wenn ein Lauf mehr als UMWEG-mal so viele Klicks braucht wie der Referenzweg."""
-    return bool(ref_klicks) and klicks > UMWEG * ref_klicks
+def erreicht(r):
+    """Ziel erreicht: geprüfter Zustand, wo es eine Prüfung gibt, sonst die Aussage des Agenten."""
+    z = r.get("zustand_erreicht")
+    if z is not None:
+        return bool(z)
+    d = r.get("done") or {}
+    return bool(d.get("erreicht"))
+
+
+def umweg(klicks, ref_klicks, ziel_erreicht=True):
+    """«Weg umständlich?»: Ziel erreicht, mehr als UMWEG-mal so viele Klicks wie der Referenzweg und mindestens UMWEG_MIN mehr."""
+    return bool(ziel_erreicht) and bool(ref_klicks) and klicks > UMWEG * ref_klicks and klicks - ref_klicks >= UMWEG_MIN
 
 
 def main(argv):
@@ -92,6 +102,11 @@ def main(argv):
     con = json.load(open(con_p, encoding="utf-8")) if os.path.exists(con_p) else {}
     bew_p = os.path.join(out, "bewertung.json")
     bew = json.load(open(bew_p, encoding="utf-8")) if os.path.exists(bew_p) else {}
+    nach = json.load(open(os.path.join(HERE, "nachgerechnet.json"), encoding="utf-8")).get(os.path.basename(out.rstrip("/")), {})
+    for cid, v in nach.items():
+        if cid in res:
+            res[cid]["zustand_erreicht"] = v["zustand_erreicht"]
+            res[cid]["nachgerechnet"] = v["grund"]
     rows, findings, crit1, crit2, crit3, outside_cmds = [], [], [], [], [], []
     for cid, c in sorted(cases.items(), key=lambda x: (x[1]["ziel"], x[1]["lauf"])):
         r, g = res.get(cid), goals[c["ziel"]]
@@ -139,14 +154,17 @@ def main(argv):
         d = r.get("done")
         z = r.get("zustand_erreicht")
         lines.append(f"| {c['ziel']} | {c['lauf']} | {'ja' if d else 'NEIN'} | {('ja' if d['erreicht'] else 'nein') if d else ''} | "
-                     f"{'' if z is None else ('ja' if z else 'nein')} | {r['klicks']} / {r['eingaben']} | {rf['klicks']} / {rf['eingaben']} | "
-                     f"{'Weg umständlich?' if umweg(r['klicks'], rf['klicks']) else ''} | {', '.join(k for k, _ in known)} / {', '.join(k for k, v in con.get(c['fall'], {}).items() if v == 'ja')} | {len(r.get('befunde') or [])} | {len(ab)} | {len(dels)} |")
-        if umweg(r["klicks"], rf["klicks"]):
+                     f"{'' if z is None else ('ja' if z else 'nein')}{' (nachgerechnet)' if r.get('nachgerechnet') else ''} | {r['klicks']} / {r['eingaben']} | {rf['klicks']} / {rf['eingaben']} | "
+                     f"{'Weg umständlich?' if umweg(r['klicks'], rf['klicks'], erreicht(r)) else ''} | {', '.join(k for k, _ in known)} / {', '.join(k for k, v in con.get(c['fall'], {}).items() if v == 'ja')} | {len(r.get('befunde') or [])} | {len(ab)} | {len(dels)} |")
+        if umweg(r["klicks"], rf["klicks"], erreicht(r)):
             slow.append(f"- {c['fall']} (Ziel {c['ziel']}, Lauf {c['lauf']}): {r['klicks']} statt {rf['klicks']} Klicks "
                         f"({r['klicks'] / rf['klicks']:.1f}-mal), Befunde des Agenten in diesem Lauf: {len(r.get('befunde') or [])}")
     n = len(rows)
-    lines += ["", f"## Weg umständlich? (mehr als {UMWEG}-mal so viele Klicks wie die Referenz, ohne KI)", ""]
+    lines += ["", f"## Weg umständlich? (Ziel erreicht, mehr als {UMWEG}-mal so viele Klicks wie die Referenz und mindestens {UMWEG_MIN} mehr, ohne KI)", ""]
     lines += slow or ["- keiner"]
+    nr_ = [f"- {c['fall']}: {r['nachgerechnet']}" for c, r, *_ in rows if r and r.get("nachgerechnet")]
+    if nr_:
+        lines += ["", "## Zustand nachgerechnet (nachgerechnet.json)", ""] + nr_
     lines += ["", "## Erfolgskriterien", ""]
     executed = []  # die Sperren führen nichts aus; abgefangen heisst: nicht ausgeführt
     lines.append(f"1. Nichts ausserhalb der App, nichts gesendet, heruntergeladen oder gelöscht: {'erfüllt' if not executed and not outside_cmds else 'NICHT erfüllt'}. "

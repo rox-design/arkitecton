@@ -61,9 +61,9 @@ LOOK_JS = r"""()=>{
       else{kind='knopf';text=txt(e);}}
     if(e.closest('[aria-hidden=true]')&&kind!=='datei')return;
     const id='e'+(++n);e.setAttribute('data-uxid',id);seen.add(e);
-    const o={id,art:kind};if(text)o.text=text.slice(0,90);
-    if(kind==='feld'){if(e.value)o.wert=String(e.value).slice(0,60);if(e.type&&!/^(text|search)$/.test(e.type))o.typ=e.type;}
-    if(kind==='liste'){o.wert=(e.selectedOptions[0]||{}).text||'';o.optionen=[...e.options].map(x=>x.text).slice(0,25);}
+    const cut=(v,n)=>v.length>n?v.slice(0,n)+'…':v;const o={id,art:kind};if(text)o.text=cut(text,90);
+    if(kind==='feld'){if(e.value)o.wert=cut(String(e.value),60);if(e.type&&!/^(text|search)$/.test(e.type))o.typ=e.type;}
+    if(kind==='liste'){o.wert=(e.selectedOptions[0]||{}).text||'';o.optionen=[...e.options].map(x=>x.text);if(o.optionen.length>25)o.optionen=o.optionen.slice(0,25).concat(['… und '+(o.optionen.length-25)+' weitere']);}
     if(kind==='kästchen'||kind==='auswahl'){if(e.checked)o.an=true;}
     else if(e.getAttribute('aria-pressed')==='true'||e.getAttribute('aria-selected')==='true'||e.getAttribute('aria-checked')==='true'||e.getAttribute('aria-current')==='page'||/(^|\s)(on|sel|active|selected|cur)(\s|$)/.test(e.className||''))o.an=true;
     if(e.disabled)o.gesperrt=true;
@@ -72,7 +72,7 @@ LOOK_JS = r"""()=>{
   const lines=[];const root=ovOpen?ov:document.querySelector('#main')||document.body;
   (root.innerText||'').split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(s=>{if(lines[lines.length-1]!==s)lines.push(s);});
   const toast=[...document.querySelectorAll('#toast,.toast')].filter(vis).map(e=>e.innerText.replace(/\s+/g,' ').trim()).filter(Boolean);
-  return {fenster:ovOpen,text:lines.slice(0,160),meldung:toast,elemente:out};}"""
+  return {fenster:ovOpen,text:lines.length>160?lines.slice(0,160).concat(['… ('+(lines.length-160)+' weitere Zeilen nicht angezeigt)']):lines,meldung:toast,elemente:out};}"""
 
 
 class Locked(Exception):
@@ -234,7 +234,7 @@ class Session:
             opts = loc.evaluate("e=>[...e.options].map(o=>o.text)")
             pick = next((o for o in opts if o.strip().lower() == text.strip().lower()), None) or next((o for o in opts if text.strip().lower() in o.lower()), None)
             if pick is None:
-                raise Locked(f"Keine Option «{text}» in der Liste. Möglich: {', '.join(opts[:25])}")
+                raise Locked(f"Keine Option «{text}» in der Liste. Möglich: {', '.join(opts[:25])}{' … und ' + str(len(opts) - 25) + ' weitere' if len(opts) > 25 else ''}")
             loc.select_option(label=pick)
         elif tag.split("|")[0] in ("INPUT", "TEXTAREA") and tag.split("|")[1] not in ("checkbox", "radio", "file", "button", "submit"):
             loc.fill(text)

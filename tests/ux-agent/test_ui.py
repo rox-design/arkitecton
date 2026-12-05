@@ -37,6 +37,13 @@ def engine_tests():
         b = p.chromium.launch()
         s = Session(b, APP, "T1", os.path.join(out, "t1"))
         lk = s.look()
+        s.pg.evaluate("()=>{const b=document.createElement('button');b.id='uxlang';b.textContent='L'.repeat(120);b.style.cssText='position:fixed;top:0;left:0;z-index:9999';document.body.appendChild(b);}")
+        lk2 = s.look()
+        lang = [e for e in lk2["elemente"] if e.get("text", "").startswith("LLLL")]
+        ok("look: gekürzte Beschriftung endet mit «…»", bool(lang) and lang[0]["text"] == "L" * 90 + "…", str(lang[:1]))
+        kurz = [e for e in lk2["elemente"] if e.get("text") and len(e["text"]) < 90]
+        ok("look: kurze Beschriftungen ohne «…»", kurz and not any(e["text"].endswith("…") and len(e["text"]) == 91 for e in kurz))
+        s.pg.evaluate("()=>document.getElementById('uxlang').remove()")
         ok("look: sichtbare Elemente mit Kennung, Text und Bildschirmfoto", len(lk["elemente"]) > 10 and all(re.match(r"^e\d+$", e["id"]) for e in lk["elemente"])
            and os.path.exists(os.path.join(out, "t1", lk["bild"])), lk["elemente"][:3])
         ok("look: kompakt, keine leeren Angaben", all(v not in ("", None, [], {}) for e in lk["elemente"] for v in e.values()), lk["elemente"][:5])

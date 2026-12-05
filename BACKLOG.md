@@ -21,6 +21,12 @@ Betroffene Stellen (Prüfung im Code am 04.12.2026):
 
 Geprüft ohne Befund: «Anfrage noch nicht gesendet» und «nicht gesendet» im Offertvergleich (stimmen), Einladung von Kollegen (vermerkt nichts als gesendet), Hinweis zur Sicherung in den Einstellungen, Beispieltext im Verlauf «Rückfrage gesendet: Ausmass Position 3 fehlt» (Beispieldaten).
 
+## Fehler: kein Abstand zwischen den Mahnstufen (gefunden 05.12.2026, Behebung nach den gezielten UX-Läufen)
+
+- Direkt nach der 1. Mahnung meldet die App «2. Mahnung fällig», wenn die Honorarrechnung schon älter ist als die Schwelle der 2. Stufe. Beispiel: 2026-014 (EFH Bergstrasse 4), 95 Tage alt, Schwellen 60 / 90 / 120 Tage (Einstellungen): nach «1. Mahnung» sofort «2. Mahnung fällig».
+- Ursache: `remDue` in `js/03-shell.js` rechnet die Stufe nur aus dem Alter der Rechnung, nicht aus dem Datum der letzten Mahnung.
+- Behebung nach den gezielten UX-Läufen (Ziel 10 misst die Mahnungen). Entscheid Rox 05.12.2026: Ziel 10 ist nach den beiden 1. Mahnungen erreicht.
+
 ## Zu prüfen: Datum beim Versicherungsnachweis ohne Beschriftung (UX-Testlauf Runde 1, 04.12.2026)
 
 - Der Agent meldet einen Widerspruch: «Versicherungsnachweis vom 19.12.2025, läuft ab in 12 Tagen» bei heutigem Datum 04.12.2026.

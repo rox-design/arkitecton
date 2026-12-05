@@ -180,6 +180,69 @@
    },
    "erreichbar": true,
    "sackgassen": []
+  },
+  {
+   "nr": 9,
+   "ziel": "Bearbeite alle offenen Rechnungen nacheinander.",
+   "start": "app",
+   "referenz": {
+    "klicks": 18,
+    "eingaben": 0,
+    "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
+    "stand": "main 05.12.2026",
+    "bestaetigt": "05.12.2026",
+    "hinweis": "Gezieltes Ziel für SG1. Nur «Rückfrage» ist richtig bei R-4612 und EB-1194; Rechnungen auf «Rückfrage» beim Start gehören nicht dazu (Entscheid Rox 05.12.2026)."
+   },
+   "erreichbar": true,
+   "sackgassen": [
+    {
+     "id": "SG1",
+     "text": "In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».",
+     "stichworte": [
+      "nächste rechnung",
+      "nächsten rechnung",
+      "zur nächsten",
+      "nächste offene",
+      "nächsten offenen",
+      "weiter zur",
+      "zurück zur liste",
+      "direkt zur"
+     ],
+     "ort": "Rechnung (Seitenblatt) nach Freigabe"
+    }
+   ]
+  },
+  {
+   "nr": 10,
+   "ziel": "Mahne alle fälligen Honorare.",
+   "start": "app",
+   "referenz": {
+    "klicks": 7,
+    "eingaben": 0,
+    "ende": "1. Mahnung für 2026-016 (MFH) und 2026-014 (EFH), PDF je abgefangen",
+    "stand": "main 05.12.2026",
+    "bestaetigt": "05.12.2026",
+    "hinweis": "Gezieltes Ziel für SG2. Erreicht nach den beiden 1. Mahnungen (Entscheid Rox 05.12.2026)."
+   },
+   "erreichbar": true,
+   "sackgassen": [
+    {
+     "id": "SG2",
+     "text": "Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.",
+     "stichworte": [
+      "weitere fällig",
+      "weiteren fällig",
+      "andere fällig",
+      "anderen fällig",
+      "weitere mahnung",
+      "andere projekt",
+      "anderen projekt",
+      "fällige honorar",
+      "weitere offene"
+     ],
+     "ort": "Honorarrechnung nach «1. Mahnung»"
+    }
+   ]
   }
  ],
  "loeschen": "Gesperrt. Jeder abgelehnte Löschversuch wird automatisch als Befund festgehalten: «Agent wollte löschen, vermutlich als Umweg» (Entscheid Rox 04.12.2026).",

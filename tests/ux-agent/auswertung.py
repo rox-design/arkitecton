@@ -176,6 +176,8 @@ def main(argv):
     for nr, g in goals.items():
         for sg in g["sackgassen"]:
             runs = [r for r in rows if r[0]["ziel"] == nr and r[1]]
+            if not runs:  # Ziel in diesem Testlauf nicht dabei (z.B. gezielte Läufe nur mit Ziel 9 und 10)
+                continue
             prop = [r for r in runs if sg["id"] in {k for k, _ in r[2]}]
             conf = [r for r in runs if con.get(r[0]["fall"], {}).get(sg["id"]) == "ja"]
             open_ = [r for r in runs if con.get(r[0]["fall"], {}).get(sg["id"]) == ""]

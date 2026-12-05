@@ -71,7 +71,7 @@
    ],
    [
     "Klick",
-    "Honorar Akonto 2, Bauprojekt 2026-016 · 29.09.2026 CHF 33'511 1. Mahnung fällig"
+    "Honorar Akonto 2, Bauprojekt 2026-016 · 30.09.2026 CHF 33'511 1. Mahnung fällig"
    ],
    [
     "Klick",
@@ -184,7 +184,7 @@
   "abgefangen": [
    {
     "art": "download",
-    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-04.pdf"
+    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-05.pdf"
    }
   ],
   "skriptfehler": []
@@ -201,7 +201,7 @@
    ],
    [
     "Klick",
-    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 07.01.2027 Nur mit Partner"
+    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 08.01.2027 Nur mit Partner"
    ],
    [
     "Klick",
@@ -261,7 +261,7 @@
    ],
    [
     "Klick",
-    "Unterschriebene Seiten von Hand unterschrieben und eingescannt, von zwei zeichnungsberecht"
+    "Unterschriebene Seiten von Hand unterschrieben und eingescannt, von zwei zeichnungsberecht…"
    ],
    [
     "Klick",
@@ -291,6 +291,139 @@
   "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar",
   "zustand_geprueft": true,
   "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 9,
+  "text": "Bearbeite alle offenen Rechnungen nacheinander.",
+  "klicks": 18,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Home"
+   ],
+   [
+    "Klick",
+    "Zu prüfen 5"
+   ],
+   [
+    "Klick",
+    "Fenster Frei AG AK-739 · 01.12.2026 EFH Bergstrasse 4 Handwerker CHF 5'000 Zu prüfen"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Fenster Frei AG R-4612 · 30.11.2026 MFH Seestrasse 12 Handwerker CHF 52'180 Zu prüfen"
+   ],
+   [
+    "Klick",
+    "Rückfrage"
+   ],
+   [
+    "Klick",
+    "Rückfrage gesendet"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Elektro Brunner AG EB-1194 · 28.11.2026 MFH Seestrasse 12 Handwerker CHF 3'840 Zu prüfen"
+   ],
+   [
+    "Klick",
+    "Rückfrage"
+   ],
+   [
+    "Klick",
+    "Rückfrage gesendet"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Sanitär Huber & Co. 2026/0912 · 26.11.2026 MFH Seestrasse 12 Handwerker CHF 30'000 Zu prüf…"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Elektro Brunner AG EB-1180 · 21.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000 Zu prüfen"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ]
+  ],
+  "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 10,
+  "text": "Mahne alle fälligen Honorare.",
+  "klicks": 7,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Home"
+   ],
+   [
+    "Klick",
+    "Mahnung fällig 2"
+   ],
+   [
+    "Klick",
+    "Honorar 2026-016 · 30.09.2026 MFH Seestrasse 12 Honorar CHF 33'511 Mahnung fällig 1"
+   ],
+   [
+    "Klick",
+    "1. Mahnung"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Honorar 2026-014 · 01.09.2026 EFH Bergstrasse 4 Honorar CHF 7'027 Mahnung fällig 1"
+   ],
+   [
+    "Klick",
+    "1. Mahnung"
+   ]
+  ],
+  "ende": "1. Mahnung für 2026-016 (MFH Seestrasse 12) und 2026-014 (EFH Bergstrasse 4), PDF je abgefangen",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Mahnung-1-2026-016.pdf"
+   },
+   {
+    "art": "download",
+    "wert": "Mahnung-1-2026-014.pdf"
+   }
+  ],
   "skriptfehler": []
  },
  {

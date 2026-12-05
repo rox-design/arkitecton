@@ -162,6 +162,22 @@ def state_tests():
         s.pg.evaluate("()=>{const o=D.invoices.find(i=>/MM-2026-117/.test(i.no));o.status='pruefen';}")
         ok("Ziel 1 allgemein: Meier nicht freigegeben, nein", not s.pg.evaluate(c1, base))
         s.close()
+        s = Session(b, APP, "T6", tempfile.mkdtemp())
+        base = s.pg.evaluate(BASELINE)
+        c9, c10 = GOALS[9]["check_agent"], GOALS[10]["check_agent"]
+        ok("Ziel 9: am Start nein", not s.pg.evaluate(c9, base))
+        s.pg.evaluate("()=>D.invoices.filter(i=>i.status==='pruefen').forEach(i=>i.status=/^(R-4612|EB-1194)$/.test(i.no)?'rueckfrage':'frei')")
+        ok("Ziel 9: alle 5 bearbeitet, R-4612 und EB-1194 auf Rückfrage, ja", s.pg.evaluate(c9, base))
+        s.pg.evaluate("()=>{D.invoices.find(i=>i.no==='EB-1194').status='frei';}")
+        ok("Ziel 9: EB-1194 (Regie ohne Rapporte) freigegeben, nein", not s.pg.evaluate(c9, base))
+        s.pg.evaluate("()=>{D.invoices.find(i=>i.no==='EB-1194').status='rueckfrage';D.invoices.find(i=>i.no==='AK-739').status='pruefen';}")
+        ok("Ziel 9: AK-739 (Projekt EFH) nicht bearbeitet, nein", not s.pg.evaluate(c9, base))
+        ok("Ziel 10: am Start nein", not s.pg.evaluate(c10, base))
+        s.pg.evaluate("()=>{const f=FEES().find(x=>x.no==='2026-016');f.rem=[{d:iso(TODAY)}];}")
+        ok("Ziel 10: nur 2026-016 gemahnt, 2026-014 (Projekt EFH) nicht, nein", not s.pg.evaluate(c10, base))
+        s.pg.evaluate("()=>{const f=FEES().find(x=>x.no==='2026-014');f.rem=[{d:iso(TODAY)}];}")
+        ok("Ziel 10: beide fälligen Honorare gemahnt, ja (auch wenn danach 2. Mahnung fällig)", s.pg.evaluate(c10, base))
+        s.close()
         b.close()
 
 

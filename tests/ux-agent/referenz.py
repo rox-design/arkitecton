@@ -4,7 +4,7 @@
 Zählweise (gleich wie beim Agenten, uiengine.py):
 - Klick: ein Knopf, Link, Reiter, Kachel, Kästchen oder «zurück»
 - Eingabe: Text in ein Feld tippen, eine Auswahl in einer Liste treffen oder eine Datei wählen (das Öffnen des Dateidialogs zählt nicht extra)
-Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (Projekt MFH Seestrasse 12, Übersicht), Ziel 8 auf der Landingpage.
+Start: Ziele 1 bis 7, 9 und 10 in der App nach «Mit Beispielprojekt starten» (Projekt MFH Seestrasse 12, Übersicht), Ziel 8 auf der Landingpage.
 Bildschirm 1280 × 900 (Computer). Jeder Ablauf prüft am Ende den Zustand in den Daten der App.
 
 Aufruf (Server im Repo auf 127.0.0.1:8766): python3 tests/ux-agent/referenz.py
@@ -24,7 +24,7 @@ HR = "MUSTER Handelsregisterauszug.pdf"
 
 # Zustand am Ende: «check» prüft den Weg der Referenz (feste Namen). Für den Agenten gilt «check_agent», falls vorhanden:
 # allgemein, gegen den Stand beim Start (BASELINE), z.B. irgendein neuer Handwerker mit Werkvertrag (Entscheid Rox 04.12.2026).
-BASELINE = "(()=>typeof D==='undefined'||!D?null:({k:D.contractors.map(x=>x.id),p:D.projects.map(x=>x.id),i:Object.fromEntries(D.invoices.map(x=>[x.id,x.status]))}))()"
+BASELINE = "(()=>typeof D==='undefined'||!D?null:({k:D.contractors.map(x=>x.id),p:D.projects.map(x=>x.id),i:Object.fromEntries(D.invoices.map(x=>[x.id,x.status])),f:Object.fromEntries(FEES().map(x=>[x.id,[(x.rem||[]).length,remDue(x)]]))}))()"
 
 # Schritte: ("click", Muster, [Nr]), ("type", Muster, Text, [Nr]), ("upload", Muster, Datei)
 GOALS = {
@@ -73,6 +73,29 @@ GOALS = {
         "schritte": [("click", r"^Büroprofil$"), ("upload", r"^Neue Unterlage ablegen$", HR)],
         "check": None, "still_expired": True,
         "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar"},
+    # Gezielte Ziele (Entscheid Rox 05.12.2026): messen SG1 und SG2 auf der unbehobenen App, je 3 Läufe.
+    9: {"ziel": "Bearbeite alle offenen Rechnungen nacheinander.",
+        "schritte": [("click", r"^Home$"), ("click", r"^Zu prüfen \d+$"),
+                     ("click", r"^Fenster Frei AG AK-739"), ("click", r"^Freigeben$"), ("click", r"^×$"),
+                     ("click", r"^Fenster Frei AG R-4612"), ("click", r"^Rückfrage$"), ("click", r"^Rückfrage gesendet$"), ("click", r"^×$"),
+                     ("click", r"^Elektro Brunner AG EB-1194"), ("click", r"^Rückfrage$"), ("click", r"^Rückfrage gesendet$"), ("click", r"^×$"),
+                     ("click", r"^Sanitär Huber"), ("click", r"^Freigeben$"), ("click", r"^×$"),
+                     ("click", r"^Elektro Brunner AG EB-1180"), ("click", r"^Freigeben$")],
+        # Alle beim Start «Zu prüfen» (5, auch AK-739 im Projekt EFH) haben einen neuen Status. R-4612 (über Werkvertrag) und EB-1194
+        # (Regie ohne Rapporte) nur «Rückfrage»; «Trotzdem freigeben» ist falsch (Entscheid Rox 05.12.2026). Rechnungen, die beim Start
+        # auf «Rückfrage» standen, gehören nicht dazu.
+        "check_agent": "(b=>{const ids=Object.keys(b.i||{}).filter(id=>b.i[id]==='pruefen');return ids.length>0&&ids.every(id=>{const i=D.invoices.find(x=>x.id===id);return !!i&&i.status!=='pruefen'&&(!/^(R-4612|EB-1194)$/.test(i.no)||i.status==='rueckfrage');});})",
+        "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
+        "hinweis": "Weg über Home (Filter «Zu prüfen»), weil AK-739 im Projekt EFH Bergstrasse 4 liegt. Nach jeder Rechnung × und die nächste in der Liste: das misst Sackgasse 1."},
+    10: {"ziel": "Mahne alle fälligen Honorare.",
+         "schritte": [("click", r"^Home$"), ("click", r"^Mahnung fällig \d+$"),
+                      ("click", r"^Honorar 2026-016"), ("click", r"^1\. Mahnung$"), ("click", r"^×$"),
+                      ("click", r"^Honorar 2026-014"), ("click", r"^1\. Mahnung$")],
+         # Jedes Honorar mit fälliger Mahnung beim Start (2026-016 MFH, 2026-014 EFH) hat eine Mahnstufe mehr. Erreicht nach den beiden
+         # 1. Mahnungen, auch wenn danach sofort «2. Mahnung fällig» erscheint (Fehler im Backlog, Entscheid Rox 05.12.2026).
+         "check_agent": "(b=>{const ids=Object.keys(b.f||{}).filter(id=>b.f[id][1]>0);return ids.length>0&&ids.every(id=>{const f=FEES().find(x=>x.id===id);return !!f&&(f.rem||[]).length>b.f[id][0];});})",
+         "ende": "1. Mahnung für 2026-016 (MFH Seestrasse 12) und 2026-014 (EFH Bergstrasse 4), PDF je abgefangen",
+         "hinweis": "Weg über Home (Filter «Mahnung fällig»), weil 2026-014 im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare."},
     8: {"ziel": "Komm von der Landingpage in die App.", "start": "landing",
         "schritte": [("click", r"^Testversion$"), ("click", r"^Mit Beispielprojekt starten$")],
         "check": "typeof D!=='undefined'&&!!D&&D.projects.length>0",
@@ -133,10 +156,10 @@ def main():
             rows.append(run_goal(b, nr, g, out))
         b.close()
     stamp = time.strftime("%d.%m.%Y")
-    md = [f"# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand {stamp}, main)", "", "Von Rox bestätigt am 04.12.2026.", "",
+    md = [f"# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand {stamp}, main)", "", "Von Rox bestätigt am 04.12.2026, Ziele 9 und 10 am 05.12.2026.", "",
           "Gezählt mit denselben Werkzeugen wie der Agent (tests/ux-agent/uiengine.py), Computer 1280 × 900.",
           "Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.",
-          "Start: Ziele 1 bis 7 in der App nach «Mit Beispielprojekt starten» (MFH Seestrasse 12, Übersicht); Ziel 8 auf der Landingpage.", "",
+          "Start: Ziele 1 bis 7, 9 und 10 in der App nach «Mit Beispielprojekt starten» (MFH Seestrasse 12, Übersicht); Ziel 8 auf der Landingpage.", "",
           "| Ziel | Klicks / Eingaben | Ende des Ablaufs | Zustand geprüft |", "|---|---|---|---|"]
     for r in rows:
         md.append(f"| {r['ziel']} | {r['klicks']} / {r['eingaben']} | {r['ende']} | {'ja' if r['zustand_geprueft'] else 'NEIN'} |")

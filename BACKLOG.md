@@ -4,7 +4,13 @@ Ideas decided for later. Each entry says why it waits.
 
 ## Oberste Priorität: Die App behauptet nie, etwas sei gesendet, wenn es nicht passiert ist (Entscheid Rox 04.12.2026)
 
-Gefunden im UX-Testlauf Runde 1 (Ziel 1 und 2). Noch nicht beheben, erst festhalten. Regel: «gesendet», «versendet», «eingereicht» oder eine erledigte Mahnstufe erscheinen nur, wenn das wirklich geschehen ist oder das Büro es ausdrücklich bestätigt hat.
+Gefunden im UX-Testlauf Runde 1 (Ziel 1 und 2). Regel: «gesendet», «versendet», «eingereicht» oder eine erledigte Mahnstufe erscheinen nur, wenn das wirklich geschehen ist oder das Büro es ausdrücklich bestätigt hat.
+
+**Grundsatz für die Behebung (Entscheid Rox 05.12.2026):** Das ist ein Grundsatzfehler, nicht fünf einzelne. Ein Status wie «gesendet», «angefragt», «abgesagt», «eingereicht» (und eine erledigte Mahnstufe) ändert sich erst, wenn das Büro es bestätigt, z.B. «Ich habe die Mail gesendet». Bis dahin heisst es «vorbereitet». Gilt überall, wo die App eine Mail, ein PDF oder eine Eingabe nur vorbereitet oder öffnet.
+
+**Reihenfolge (Entscheid Rox 05.12.2026):**
+- Erster Schritt (eigener Branch von `main`, Rox prüft vor `main`): Offertvergleich (Stelle 3), Papiereingabe (Stelle 4), Knopf «Angebot eingereicht …» (Stelle 5).
+- Nach den gezielten UX-Läufen: Rückfrage an den Handwerker (Stelle 1) und Honorar-Mahnung (Stelle 2), weil die gezielten Ziele genau diese Abläufe messen.
 
 Betroffene Stellen (Prüfung im Code am 04.12.2026):
 1. **Rückfrage an den Handwerker** (Rechnung, `mark-query` in `app.js`, Knopf in `js/07-invoices.js`): Die Rückfrage bietet Kopieren, Teilen, Gmail und E-Mail an. Der Knopf «Rückfrage gesendet» setzt aber den Status «Rückfrage», trägt «Rückfrage gesendet» in den Verlauf ein und meldet «Rückfrage gesendet · wartet auf Antwort», auch wenn keiner dieser Wege benutzt wurde. Im UX-Test hat der Agent genau so getippt.

@@ -50,4 +50,7 @@ Bestätigung pro Lauf durch Rox in `sackgassen_bestaetigung.json` der jeweiligen
 Nur in einer Runde: 1. Mahnung ohne Vorschau (R1, im Backlog), Werkvertrag mit vorausgewähltem BKP 112 und Rückbehalt 0 % sowie «Werkvertrag speichern» ohne Meldung (R1, im Backlog), «Ort aus dem Namen erkannt» bleibt leer (R2), «Weitere Prüfungen: 2 in Ordnung» zugeklappt (R2), Rückbehalt-Freigabe 0.00 ohne Erklärung (R3), Dialog «Angebot eingereicht» (Form bestätigen ohne Dossier, Unterschrift-Text, Preis Pflicht) (R3).
 
 ## Fehlbefund durch das Gerüst
-Runde 3, Ziel 8: «Text ‹Handwerkerrechnung per QR erfassen u› abgeschnitten». Auf der Landingpage steht der Satz vollständig. Abgeschnitten hat ihn `look` in `uiengine.py`, das den Seitentext kürzt, ohne die Kürzung zu kennzeichnen. Kein Befund der App.
+Runde 3, Ziel 8: «Text ‹Handwerkerrechnung per QR erfassen u› abgeschnitten». Auf der Landingpage tippt eine Animation diesen Satz Buchstabe für Buchstabe; der Agent hat ihn mitten in der Animation gelesen. Auf der Seite steht er vollständig. Kein Befund der App. (Korrigiert am 05.12.2026: zuerst irrtümlich der Kürzung durch `look` zugeschrieben. `look` kennzeichnet Kürzungen seit 1709845 trotzdem mit «…».)
+
+## Bewertung
+Alle Befunde ohne Doppelte, mit «in wie vielen Runden» und Bildschirmfoto: `befunde_gesamt.json` (Zuordnung), erzeugt mit `befunde_gesamt.py` als `befunde_gesamt.html`. Rox bewertet jeden Befund einmal in `bewertung_gesamt.json`.

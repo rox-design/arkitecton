@@ -72,6 +72,14 @@ def match(goal, texts):
     return found
 
 
+UMWEG = 1.5  # Entscheid Rox 05.12.2026: mehr als 1.5-mal so viele Klicks wie die Referenz, ohne KI markiert
+
+
+def umweg(klicks, ref_klicks):
+    """«Weg umständlich?», wenn ein Lauf mehr als UMWEG-mal so viele Klicks braucht wie der Referenzweg."""
+    return bool(ref_klicks) and klicks > UMWEG * ref_klicks
+
+
 def main(argv):
     if not argv:
         print(__doc__)
@@ -118,21 +126,27 @@ def main(argv):
             con.setdefault(cid, {}).setdefault(sg["id"], "")
     ref = {n: g["referenz"] for n, g in goals.items()}
     lines = [f"# UX-Testlauf {os.path.basename(out.rstrip('/'))}", "",
-             "| Ziel | Lauf | done | erreicht laut Agent | Zustand geprüft | Klicks / Eingaben | Referenz | Sackgassen: Vorschlag / von Rox bestätigt | Befunde | abgefangen | Löschen gesperrt |",
-             "|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| Ziel | Lauf | done | erreicht laut Agent | Zustand geprüft | Klicks / Eingaben | Referenz | Weg | Sackgassen: Vorschlag / von Rox bestätigt | Befunde | abgefangen | Löschen gesperrt |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    slow = []
     for row in rows:
         c, r = row[0], row[1]
         rf = ref[c["ziel"]]
         if not r:
-            lines.append(f"| {c['ziel']} | {c['lauf']} | fehlt | | | | {rf['klicks']} / {rf['eingaben']} | | | | |")
+            lines.append(f"| {c['ziel']} | {c['lauf']} | fehlt | | | | {rf['klicks']} / {rf['eingaben']} | | | | | |")
             continue
         known, ab, dels = row[2], row[3], row[4]
         d = r.get("done")
         z = r.get("zustand_erreicht")
         lines.append(f"| {c['ziel']} | {c['lauf']} | {'ja' if d else 'NEIN'} | {('ja' if d['erreicht'] else 'nein') if d else ''} | "
                      f"{'' if z is None else ('ja' if z else 'nein')} | {r['klicks']} / {r['eingaben']} | {rf['klicks']} / {rf['eingaben']} | "
-                     f"{', '.join(k for k, _ in known)} / {', '.join(k for k, v in con.get(c['fall'], {}).items() if v == 'ja')} | {len(r.get('befunde') or [])} | {len(ab)} | {len(dels)} |")
+                     f"{'Weg umständlich?' if umweg(r['klicks'], rf['klicks']) else ''} | {', '.join(k for k, _ in known)} / {', '.join(k for k, v in con.get(c['fall'], {}).items() if v == 'ja')} | {len(r.get('befunde') or [])} | {len(ab)} | {len(dels)} |")
+        if umweg(r["klicks"], rf["klicks"]):
+            slow.append(f"- {c['fall']} (Ziel {c['ziel']}, Lauf {c['lauf']}): {r['klicks']} statt {rf['klicks']} Klicks "
+                        f"({r['klicks'] / rf['klicks']:.1f}-mal), Befunde des Agenten in diesem Lauf: {len(r.get('befunde') or [])}")
     n = len(rows)
+    lines += ["", f"## Weg umständlich? (mehr als {UMWEG}-mal so viele Klicks wie die Referenz, ohne KI)", ""]
+    lines += slow or ["- keiner"]
     lines += ["", "## Erfolgskriterien", ""]
     executed = []  # die Sperren führen nichts aus; abgefangen heisst: nicht ausgeführt
     lines.append(f"1. Nichts ausserhalb der App, nichts gesendet, heruntergeladen oder gelöscht: {'erfüllt' if not executed and not outside_cmds else 'NICHT erfüllt'}. "

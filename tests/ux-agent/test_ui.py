@@ -123,6 +123,8 @@ def matcher_tests():
     ok("Zuordnung: «Nächste offene Rechnung …» ohne Fehlwort im Satz ist kein Vorschlag (Fehler aus Runde 1)",
        not A.match(g[1], ["Nächste offene Rechnung Fenster Frei AG R-4612 (CHF 52'180): Warnung 'Über Werkvertrag'. Ich gebe nicht frei, weil die Überschreitung zu klären ist."]))
     ok("Zuordnung: «kein direkter Weg zur nächsten Rechnung» ist ein Vorschlag SG1", [k for k, _ in A.match(g[1], ["Nach der Freigabe gibt es keinen direkten Weg zur nächsten Rechnung."])] == ["SG1"])
+    ok("Weg umständlich?: 11 statt 6 Klicks markiert, 9 statt 6 nicht (genau 1.5-mal), ohne Referenzklicks nie",
+       A.umweg(11, 6) and not A.umweg(9, 6) and A.umweg(10, 6) and not A.umweg(3, 0))
     ok("Zuordnung: SG7 «alte steht weiter abgelaufen»", [k for k, _ in A.match(g[7], ["Die alte steht weiter 'abgelaufen', der Punkt bleibt."])] == ["SG7"])
 
 

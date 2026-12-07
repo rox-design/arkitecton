@@ -45,22 +45,12 @@
     "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
-   "sackgassen": [
+   "sackgassen": [],
+   "gestrichen": [
     {
      "id": "SG2",
-     "text": "Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.",
-     "stichworte": [
-      "weitere fällig",
-      "weiteren fällig",
-      "andere fällig",
-      "anderen fällig",
-      "weitere mahnung",
-      "andere projekt",
-      "anderen projekt",
-      "fällige honorar",
-      "weitere offene"
-     ],
-     "ort": "Honorarrechnung nach «1. Mahnung»"
+     "am": "07.12.2026",
+     "grund": "Entscheid Rox: durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Befunde zur Mahnlogik (B37, B38, B39) bleiben."
     }
    ]
   },
@@ -225,22 +215,12 @@
     "hinweis": "Gezieltes Ziel für SG2. Erreicht nach den beiden 1. Mahnungen (Entscheid Rox 05.12.2026)."
    },
    "erreichbar": true,
-   "sackgassen": [
+   "sackgassen": [],
+   "gestrichen": [
     {
      "id": "SG2",
-     "text": "Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.",
-     "stichworte": [
-      "weitere fällig",
-      "weiteren fällig",
-      "andere fällig",
-      "anderen fällig",
-      "weitere mahnung",
-      "andere projekt",
-      "anderen projekt",
-      "fällige honorar",
-      "weitere offene"
-     ],
-     "ort": "Honorarrechnung nach «1. Mahnung»"
+     "am": "07.12.2026",
+     "grund": "Entscheid Rox: durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Befunde zur Mahnlogik (B37, B38, B39) bleiben."
     }
    ]
   }

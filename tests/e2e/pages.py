@@ -13,7 +13,9 @@ async def main():
       ok(f'{tag}: keine Stift- und Papierkorb-Knöpfe pro Dokument',not await pg.query_selector('.drow [data-act="ask"],.drow [data-f="docvalid"]'))
       n0=await pg.evaluate("docsFor('firm','firm').length")
       await pg.click('.docs .dmore');await pg.wait_for_timeout(200)
-      ok(f'{tag}: ··· zeigt Öffnen, Bearbeiten, Löschen',len(await pg.query_selector_all(M))==3)
+      hu=await pg.evaluate("(()=>{const b=document.querySelector('.docs .dmore'),d=DOCS().find(x=>x.id===b.dataset.id);return !!(d&&d.until)})()")
+      its=[await x.inner_text() for x in await pg.query_selector_all(M)]
+      ok(f'{tag}: ··· zeigt Öffnen, Bearbeiten, Löschen (bei Ablauf auch Ersetzen)',len(its)==(4 if hu else 3) and (not hu or any('Ersetzen' in x for x in its)),its)
       await pg.click(f'{M}[data-act="doc-del"]');await pg.wait_for_timeout(300)
       ok(f'{tag}: Löschen',await pg.evaluate("docsFor('firm','firm').length")==n0-1)
       await pg.click('#toast [data-act="undo"]');await pg.wait_for_timeout(300)

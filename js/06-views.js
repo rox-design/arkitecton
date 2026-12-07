@@ -139,7 +139,7 @@ function homeTiles(){
 
 function viewInvoices(){
   const p=P(); if(!p) return noProject();
-  const sw=`<div class="seg" role="tablist"><button type="button" role="tab" data-act="rtab" data-t="kred" aria-selected="${S.rtab!=="deb"}">${L("Handwerker","Contractors")}</button><button type="button" role="tab" data-act="rtab" data-t="deb" aria-selected="${S.rtab==="deb"}">${L("Honorar","Fees")}</button></div>`;
+  const sw=`<div class="seg" role="tablist"><button type="button" role="tab" data-act="rtab" data-t="kred" aria-selected="${S.rtab!=="deb"}">${L("Von Handwerkern","From contractors")}</button><button type="button" role="tab" data-act="rtab" data-t="deb" aria-selected="${S.rtab==="deb"}">${L("Honorar","Fees")}</button></div>`;
   if(S.rtab==="deb") return `<div class="page invp">${ph(esc(p.name),L("Rechnungen","Invoices"),"",sw+ib("plus",L("Honorarrechnung erstellen","New fee invoice"),'data-act="form" data-f="fee"'))}${viewFees()}</div>`;
   const F=["zahlen","pruefen","rueckfrage","frei","bezahlt","all"], all=PIx();
   const of=f=>f==="all"?all:f==="zahlen"?unpaid(all):all.filter(i=>i.status===f);
@@ -410,14 +410,14 @@ function popItems(kind,key){
     uebersicht:[it(L("Projekt bearbeiten","Edit project"),"form-project-edit",`data-id="${D.pid}"`),it(L("Kostenübersicht für die Bauherrschaft","Cost overview for the client")+xl,"x-report"),...popItems("proj",D.pid).filter(x=>x.act!=="form-project-edit")],
     rechnungen:[it(L("Ohne QR erfassen","Add without QR"),"form",'data-f="invoice"'),it(L("Honorarrechnung erstellen","New fee invoice"),"form",'data-f="fee"'),it(L("Rechnungsliste","Invoice list")+xl,"x-invoices")],
     handwerker:[im(L("Handwerkerliste importieren","Import contractor list"),"contractors"),it(L("Handwerkerliste","Contractor list")+xl,"x-contractors")],
-    budget:[it(L("Kostenstand für die Bauherrschaft (PDF)","Cost status for the client (PDF)"),"cost-pdf"),it(L("Bauabrechnung (PDF)","Construction account (PDF)"),"final-pdf"),it(L("Budget nach BKP","Budget by BKP")+xl,"x-budget")],
+    budget:[it(L("Kostenstand an die Bauherrschaft senden","Send cost status to the client"),"cost-send"),it(L("Kostenstand als PDF","Cost status as PDF"),"cost-pdf"),it(L("Bauabrechnung (PDF)","Construction account (PDF)"),"final-pdf"),it(L("Budget nach BKP","Budget by BKP")+xl,"x-budget")],
     ausschreibungen:[it(L("Verfahrensliste","Procedure list")+xl,"x-tenders"),it(L("Referenzliste","Reference list")+xl,"x-refs")]})[key]||[];
   /* draft: the project switch under the project name */
   if(kind==="switch")return activeProjects().map(x=>Object.assign(it((x.id===D.pid?"✓  ":"")+x.name+(x.place?" · "+x.place:""),"pick-project",`data-id="${x.id}"`),{cur:x.id===D.pid})).concat([Object.assign(it(L("＋ Neues Projekt","＋ New project"),"form-project"),{sep:true}),it(L("Alle Projekte","All projects"),"nav",'data-v="projekte"')]);
   if(kind==="qfirm"){const [qid,fid]=key.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)return [];
     const w=q.award===fid&&W(q.w);
     return [...(f.doc?[it(L("Offerte ansehen","View offer"),"doc-open",`data-id="${f.doc}"`)]:[]),...(w&&w.wvDoc?[it(L("Werkvertrag ansehen","View contract"),"doc-open",`data-id="${w.wvDoc}"`)]:[]),it(qGot(f)?L("Offerte ändern","Edit offer"):L("Offerte erfassen","Enter offer"),"q-offer",`data-id="${qid}" data-c="${fid}"`),Object.assign(it(L("Aus dem Vergleich entfernen","Remove from comparison"),"q-rm",`data-id="${qid}|${fid}"`),{danger:true})];}
-  if(kind==="doc"){const d=DOCS().find(x=>x.id===key);if(!d)return [];return [it(L("Öffnen","Open"),"doc-open",`data-id="${d.id}"`),it(d.scope==="tender"||d.scope==="firm"?L("Gültigkeit bearbeiten","Edit validity"):L("Bearbeiten","Edit"),"form",`data-f="docvalid" data-id="${d.id}"`),Object.assign(it(L("Löschen","Delete"),"doc-del",`data-id="${d.id}"`),{danger:true})];}
+  if(kind==="doc"){const d=DOCS().find(x=>x.id===key);if(!d)return [];return [it(L("Öffnen","Open"),"doc-open",`data-id="${d.id}"`),...(d.until&&!d.replacedBy?[it(L("Ersetzen durch neue Fassung","Replace with a new version"),"doc-replace",`data-id="${d.id}"`)]:[]),it(d.scope==="tender"||d.scope==="firm"?L("Gültigkeit bearbeiten","Edit validity"):L("Bearbeiten","Edit"),"form",`data-f="docvalid" data-id="${d.id}"`),Object.assign(it(L("Löschen","Delete"),"doc-del",`data-id="${d.id}"`),{danger:true})];}
   if(kind==="nav"&&key===S.view){const on=pageActs();return navList.filter(x=>!on.has(itemKey(x)));}
   if(kind==="nav")return navList;
   const p=D.projects.find(x=>x.id===key);if(!p)return [];
@@ -473,9 +473,9 @@ function viewProfil(){
   const pp=[];
   if(!O.team.length)pp.push({act:"form",ex:'data-f="person"',c:"crit",title:L("Team erfassen","Add the team"),meta:L("für Unterschriften und Eignung","for signatures and eligibility"),label:""});
   if(!O.refs.length)pp.push({act:"form",ex:'data-f="ref"',c:"crit",title:L("Referenzen erfassen","Add references"),meta:L("für die Eignung bei Ausschreibungen","for tender eligibility"),label:""});
-  docsFor("firm","firm").map(d=>[d,docValid(d)]).filter(([,v])=>v&&v.c!=="ok").forEach(([d,v])=>pp.push({act:"dmore",ex:`data-id="${d.id}"`,c:v.c,title:esc(d.name),meta:L("neue Unterlage ablegen","file a new document"),label:v.t}));
+  docsFor("firm","firm").map(d=>[d,docValid(d)]).filter(([,v])=>v&&v.c!=="ok").forEach(([d,v])=>pp.push({act:"doc-replace",ex:`data-id="${d.id}"`,c:v.c,title:esc(d.name),meta:L("Ersetzen: neue Fassung ablegen","Replace: file the new version"),label:v.t}));
   tenderTasks().filter(x=>/QES/.test(x.title)).forEach(x=>pp.push({act:"jump",ex:'data-k="team"',c:x.c,title:esc(x.title),meta:L("bei der Person «QES» ankreuzen","tick «QES» at the person"),label:x.label}));
-  const pcard=nextCard({key:"profil",items:pp,acts:pp.some(x=>x.act==="dmore")?`<label class="btn primary">${L("Neue Unterlage ablegen","File a new document")}<input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png" data-imp="doc" data-id="firm|firm"></label>`:""});
+  const pcard=nextCard({key:"profil",items:pp,acts:""});
   return `<div class="page">${ph("",L("Büroprofil","Office profile"),"","")}${pcard}
     ${!O.refs.length||!O.team.length?`<div class="notice"><span class="ic warn" aria-hidden="true">!</span><span>${L("Solange Referenzen und Team fehlen, kann arkitecton die Eignung bei Ausschreibungen nicht prüfen.","As long as references and team are missing, arkitecton cannot check tender eligibility.")}</span></div>`:""}
     <section class="tsec" data-fd="${f.name&&f.iban&&f.city?1:0}"><div class="sh"><h2>${L("Büro","Office")}</h2>${tSum(f.name&&f.iban&&f.city?esc(f.name):L("Angaben fehlen","details missing"),f.name&&f.iban&&f.city?"":"warn")}</div>
@@ -570,7 +570,7 @@ function tenderSource(t,c){
   const sum=[pl==="simap"?(src.url?"simap":""):platName(t),dos.length?L("Dossier","Dossier"):"",t.sig?(t.sig==="qes"?"QES":L(...SIGREQ[t.sig]).split(",")[0]):""].filter(Boolean).join(" · ");
   const head=`<div class="sh"><h2>${L("Ausschreibung","Tender")}</h2>${tSum(k&&k.c!=="ok"?L("Unterschrift fehlt","Signature missing"):sum||L("unvollständig","incomplete"),k&&k.c!=="ok"?k.c:(!src.url&&!dos.length?"warn":""))}<span class="right">${c?"":ib("edit",L("Publikation und Eingabe bearbeiten","Edit publication and submission"),`data-act="form" data-f="tsrc" data-id="${t.id}"`)}<label class="ib" data-tip="${L("Ausschreibungsunterlagen (Dossier) als PDF ablegen","Add the tender dossier as PDF")}" aria-label="${L("Dossier ablegen","Add dossier")}">${ico("plus")}<input type="file" multiple accept=".pdf,.doc,.docx,.zip" data-imp="doc" data-id="tdos|${t.id}"></label></span></div>`;
   const body=`<div class="tsrow">${link}</div>${viaLink?`<div class="tsrow">${viaLink}</div>`:""}${factRows}${sigBlock(t,c)}
-    ${dos.length?`<div class="dlist">${dos.map(d=>`<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${L("Dossier","Dossier")} · ${fsize(d.size||0)} · ${fdate(d.date)}</span></button>${docMore(d)}</div>`).join("")}</div>`
+    ${dos.length?`<div class="dlist">${dos.map(d=>`<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${L("Dossier","Dossier")} · ${docMeta(d)}</span></button>${docMore(d)}</div>`).join("")}</div>`
       :`<div class="empty">${L("Ausschreibungsunterlagen von simap.ch herunterladen und mit ＋ ablegen.","Download the dossier from simap.ch and add it with ＋.")}</div>`}`;
   return tSec("src",true,"tsrc docs",head,body);
 }
@@ -623,7 +623,7 @@ function tenderNext(t,docs,open,fit){
   if(t.status==="neu"||t.status==="arbeit"){
     const nm=bidName(t);title=nm+L(" einreichen"," to submit");when=dd<0?L("Frist vorbei","deadline passed"):L("bis ","by ")+fdate(t.due);
     tenderPoints(t,open,fit).forEach(x=>item(x.c,x.title,x.meta,x.label,x.k?"t-go":x.act,x.k?go(x.k):x.ex));
-    acts=skip+(t.status==="neu"?btn(L("Bewerbung starten","Start bid"),"t-status","arbeit",true,fit==="no"):btn(nm+L(" eingereicht …"," submitted …"),"t-submit","",true,fit==="no"||open.length>0));
+    acts=skip+(t.status==="neu"?btn(L("Bewerbung starten","Start bid"),"t-status","arbeit",true,fit==="no"):btn(nm+L(" als eingereicht vermerken …"," mark as submitted …"),"t-submit","",true,fit==="no"||open.length>0));
     if(!it.length)it.push(`<div class="row static">${dot("ok")}<span class="rt">${L("Alles bereit zum Einreichen","Ready to submit")}</span><span class="rm"></span><span class="ra"></span><span class="rl"></span></div>`);
   }else if(t.status==="pq"){title=L("Auswahl abwarten","Wait for the selection");when=(t.pq||{}).max?L("höchstens "+t.pq.max+" Büros","at most "+t.pq.max+" firms"):"";
     acts=reopen("arbeit")+btn(L("Nicht ausgewählt","Not selected"),"t-res","nsel")+btn(L("Ausgewählt","Selected"),"t-res","sel",true);}

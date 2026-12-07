@@ -45,6 +45,8 @@ document.addEventListener("click",e=>{
     case "start-empty":D=seedEmpty();runMigrations();S.view="buero";render();openForm("firm");break;
     case "nav":startView(el.dataset.v);go(el.dataset.v);break;
     case "theme-set":setTheme(el.dataset.v);render();toast(L("Gespeichert","Saved"));break;
+    /* replace a document: pick the file right away (the tap is the user gesture the browser needs) */
+    case "doc-replace":{const did=id;closeAll();document.querySelectorAll("input[data-imp=docrep]").forEach(x=>x.remove());const inp=document.createElement("input");inp.type="file";inp.accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png";inp.hidden=true;inp.dataset.imp="docrep";inp.dataset.id=did;document.body.appendChild(inp);inp.click();break;}
     case "dmore":{if(matchMedia("(max-width:820px)").matches){closeAll();S.sheet="doc:"+el.dataset.id;renderOverlay();return;}const r=el.getBoundingClientRect();S.pconfirm=null;S.pop={kind:"doc",key:el.dataset.id,rect:r,kb:e.detail===0};renderPop();return;}
     case "nmore":case "pmore":{const r=el.getBoundingClientRect();S.pconfirm=null;S.pop={kind:a==="nmore"?"nav":"proj",key:a==="nmore"?el.dataset.v:id,rect:r,kb:e.detail===0};renderPop();return;}
     /* draft «kopf»: the project name opens the list of projects right below it; on the phone as a sheet */
@@ -68,6 +70,8 @@ document.addEventListener("click",e=>{
     case "q-rec":{const q=QT(id);if(!q)break;q.rec=q.rec===el.dataset.c?null:el.dataset.c;saveData();render();renderOverlay();break;}
     case "q-pdf":{const q=QT(id);if(q)quotePDF(q);break;}
     case "q-send":{const q=QT(id);if(!q)break;mailOpen(mailBH(q));break;}
+    case "q-sent":case "q-sentbh":{const q=QT(id),kind=a==="q-sentbh"?"bh":el.dataset.v,fid=a==="q-sentbh"?null:el.dataset.c;if(!q||!qPrepOf(q,kind,fid))break;
+      snap();qConfirm(q,kind,fid);saveData();S.quote=q.id;render();renderOverlay();toast(L(...QPREPT[kind])+L(" als gesendet vermerkt"," marked as sent"),0,0,1);break;}
     case "q-yes":S.quote=id;openForm("q-award",id,el.dataset.c);break;
     case "q-no":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailAbs(q,f));break;}
     case "q-req":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailReq(q,f));break;}
@@ -113,6 +117,8 @@ document.addEventListener("click",e=>{
     case "filter":S.filter=el.dataset.f;render();break;
     case "bkp-reset":delete D.bkpList;delete D.bkpListInfo;saveData();render();toast(L("Standardliste aktiv","Standard list active"));break;
     case "final-pdf":closeAll();renderOverlay();finalPDF().then(()=>toast(L("Bauabrechnung als PDF gespeichert","Construction account saved as PDF"))).catch(e=>{console.error(e);toast(L("PDF nicht möglich.","PDF failed."));});break;
+    case "cost-send":{const p=P();if(!p)break;closeAll();mailOpen(mailCost(p));break;}
+    case "cost-sent":{const p=P();if(!p||!p.costPrep)break;snap();p.costSent=Object.assign({},p.costPrep,{d:iso(TODAY)});(p.costLog=p.costLog||[]).push(p.costSent);delete p.costPrep;saveData();render();renderOverlay();toast(L("Kostenstand als gesendet vermerkt","Cost status marked as sent"),0,0,1);break;}
     case "cost-pdf":closeAll();renderOverlay();costPDF().then(()=>toast(L("Kostenstand als PDF gespeichert","Cost status saved as PDF"))).catch(()=>toast(L("PDF nicht möglich.","PDF failed.")));break;
     case "pay-pdf-all":payPDFAll(PIx().filter(i=>i.status==="frei")).catch(()=>toast(L("PDF nicht möglich.","PDF failed.")));break;
     case "to-pay":startView("rechnungen");S.filter="zahlen";go("rechnungen");break;
@@ -149,7 +155,7 @@ document.addEventListener("click",e=>{
     case "back-from":{const f=S.from;S.from=null;S.kid=null;S.wid=null;S.tid=null;S.cmpBack=null;if(f){go(f.view);document.getElementById("main").scrollTop=f.top||0;}else render();break;}
     case "back-t":S.tid=null;render();break;
     case "ttab":S.ttab=el.dataset.t;render();break;
-    case "t-paper":{const t=T(id);if(!t||!t.paper)break;snap();t.paper.done=iso(TODAY);saveData();render();toast(L("Papiereingabe als versendet vermerkt","Paper copy marked as sent"),0,false,true);break;}
+    case "t-paper":{const t=T(id);if(!t||!t.paper)break;openForm("paper",id);break;}
     case "t-visit":openForm("tsrc",id);break;
     case "t-part":openForm("tpart",id);break;
     case "t-fill":fillTenderForm(id);break;
@@ -241,6 +247,7 @@ document.addEventListener("change",e=>{
   if(e.target&&e.target.dataset&&e.target.dataset.act==="ds-field"){dsRead();renderOverlay();return;}
   const t=e.target;if(t.dataset&&t.dataset.set){saveSetting(t);return;}if(t.id==="capProj"&&S.modal){readCapture();S.modal.pid=t.value;S.modal.pidSrc="man";delete S.modal.data.bkpSel;delete S.modal.data.typeSel;renderOverlay();return;}if(t.id==="fVatSel"){feeCalcUpdate();return;}if(!t.matches||!t.matches("input[type=file]"))return;
   if(t.id==="pSearch")return;
+  if(t.dataset.imp==="docrep"){const f=(t.files||[])[0],id=t.dataset.id;t.remove();if(f)replaceDoc(id,f).catch(()=>toast(L("Speichern nicht möglich.","Could not save.")));return;}
   if(t.dataset.imp==="doc"){const fs=[...(t.files||[])];t.value="";if(fs.length)addDocs(fs,t.dataset.id).catch(()=>toast(L("Speichern nicht möglich.","Could not save.")));return;}
   const f=t.files&&t.files[0];if(!f)return;
   if(t.id==="scanIn"){const fs=[...t.files];t.value="";if(fs.length>1)onScanFiles(fs);else onScanFile(f);}else if(t.dataset.imp){closePop();handleImport(t.dataset.imp,f,t.dataset.id);t.value="";}
@@ -251,7 +258,7 @@ const kvSum=()=>{const box=document.querySelector("[data-kv]");if(!box)return;le
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 /* draft «erfassung»: the place follows the project name («…, Zug»); the offer result follows its fields */
 document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
-  if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const m=t.value.match(/,\s*([^,]{2,})$/);pl.value=m?m[1].trim():"";if(au)au.hidden=!m;}}
+  if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const v=placeFromName(t.value);pl.value=v;if(au)au.hidden=!v;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
   if(/^fQ(A|M|Sp|Rx|Sx)$/.test(t.id))qCalcUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});

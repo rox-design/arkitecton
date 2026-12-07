@@ -95,7 +95,7 @@ function tenderAfter(t){
   if(!waitT(t)&&!decidedT(t))return "";
   const p1=t.status==="pq"||t.status==="nichtausg",sub=p1?(t.pq||{}):{sub:t.sub,subAt:t.subAt,form:t.subForm};
   const files=tFiles(t,"submitted").filter(d=>p1?d.phase===1:d.phase!==1),prot=tFiles(t,"prot"),r=tRes(t);
-  const fileRow=d=>`<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${fsize(d.size||0)} · ${fdate(d.date)}</span></button>${docMore(d)}</div>`;
+  const fileRow=d=>`<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${docMeta(d)}</span></button>${docMore(d)}</div>`;
   const up=(key,tip)=>`<label class="ib" data-tip="${tip}" aria-label="${tip}">${ico("plus")}<input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.jpg,.jpeg,.png" data-imp="doc" data-id="${key}|${t.id}"></label>`;
   const step=(c,title,body,right)=>`<li class="astep"><span class="ic ${c}" aria-hidden="true">${{ok:"✓",warn:"!",crit:"✕",n:"·"}[c]}</span><div class="ab"><div class="at"><span>${title}</span>${right?`<span class="ar">${right}</span>`:""}</div>${body}</div></li>`;
   const steps=[];
@@ -147,14 +147,14 @@ function bidFormDef(F){
   const t=D.tenders.find(x=>x.id===F.id);if(!t)return null;
   const opt=(o,cur)=>Object.keys(o).map(k=>`<option value="${k}"${cur===k?" selected":""}>${esc(L(...o[k]))}</option>`).join("");
   if(F.f==="tsub"){const nm=bidName(t),now=new Date(),hm=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),p1=phaseOf(t)===1;
-    return {title:nm+L(" eingereicht"," submitted"),save:L("Als eingereicht speichern","Save as submitted"),body:
+    return {title:nm+L(" als eingereicht vermerken"," mark as submitted"),save:L("Als eingereicht speichern","Save as submitted"),body:
       `<div class="f wide"><div class="notice"><span class="ic warn" aria-hidden="true">!</span><span>${L("Auf simap.ch ist "+(p1?"der Teilnahmeantrag":"das Angebot")+" mit «Einreichen» verbindlich. Danach sind keine Änderungen mehr möglich. arkitecton hält fest, was und wann Sie eingereicht haben.","On simap.ch, submitting is binding: no changes afterwards. arkitecton records what and when you submitted.")}</span></div></div>`
       +`<div class="f wide"><label for="fSubF">${L("Form der Einreichung","Form of submission")}</label><select id="fSubF">${opt(SUBF,(p1?(t.pq||{}).form:t.subForm)||"simap")}</select><span class="hint">${L("Welche Form zugelassen ist, steht in den Unterlagen im Kapitel «Einreichung».","The tender documents say which form is allowed.")}</span></div>`
       +fld("fSubD",L("Eingereicht am","Submitted on"),iso(TODAY),{type:"date",req:true})+fld("fSubT",L("Uhrzeit","Time"),hm,{type:"time"})
       +(p1?"":fld("fSubP",L("Ihr Preis in CHF (Honorar inkl. MWST)","Your price in CHF (fee incl. VAT)"),(t.res||{}).own||"",{wide:true,mode:"decimal",hint:L("Für den Vergleich nach dem Zuschlag.","For the comparison after the award.")}))
       +`<div class="f wide"><span class="l">${L("Vor dem Einreichen prüfen","Check before submitting")}</span>
         <label class="chk"><input type="checkbox" id="fC1"> ${L("Die gewählte Form ist laut Unterlagen zugelassen","The chosen form is allowed by the documents")}</label>
-        <label class="chk"><input type="checkbox" id="fC2"> ${(t.sig==="qes"?L("Jede zu unterschreibende Datei mit QES signiert und geprüft","Each file to be signed has a checked QES"):t.sig==="scan"?L("Unterschriebene Seiten von Hand unterschrieben und eingescannt","Signed pages signed by hand and scanned"):t.sig==="papier"?L("Von Hand unterschrieben","Signed by hand"):L("Unterschriften gültig: online jede zu unterschreibende Datei mit qualifizierter elektronischer Signatur (QES), auf Papier von Hand","Signatures valid: online each file to be signed with a QES, on paper by hand"))+(sigNeed()===2?L(", von zwei zeichnungsberechtigten Personen (kollektiv zu zweien)",", by two authorised persons"):"")}</label>
+        <label class="chk"><input type="checkbox" id="fC2"> ${(t.sig==="qes"?L("Jede zu unterschreibende Datei mit QES signiert und geprüft","Each file to be signed has a checked QES"):t.sig==="scan"?L("Seiten von Hand unterschrieben und eingescannt","Pages signed by hand and scanned"):t.sig==="papier"?L("Von Hand unterschrieben","Signed by hand"):L("Unterschriften gültig: online jede zu unterschreibende Datei mit qualifizierter elektronischer Signatur (QES), auf Papier von Hand","Signatures valid: online each file to be signed with a QES, on paper by hand"))+(sigNeed()===2?L(", von zwei zeichnungsberechtigten Personen (kollektiv zu zweien)",", by two authorised persons"):"")}</label>
         ${t.sig==="scan"||t.sig==="papier"?"":`<a class="srclink" href="https://www.validator.admin.ch" target="_blank" rel="noopener">${L("Signatur prüfen auf validator.admin.ch","Check a signature on validator.admin.ch")} ↗</a>`}</div>`
       +(()=>{const k=sigCheck(t);return k&&k.c!=="ok"?`<div class="f wide"><div class="notice"><span class="ic ${k.c}" aria-hidden="true">!</span><span>${k.t}</span></div></div>`:"";})()};}
   if(F.f==="tres"){const w=F.w||"edit";
@@ -171,6 +171,8 @@ function bidFormDef(F){
       +fld("fROwn",L("Ihr Preis CHF","Your price CHF"),r.own||"",{mode:"decimal"})+(won?"":fld("fRWinP",L("Zuschlagspreis CHF","Winning price CHF"),r.win||"",{mode:"decimal"}))
       +fld("fRLow",L("Tiefster Preis CHF","Lowest price CHF"),r.low||"",{mode:"decimal"})+fld("fRN",L("Anzahl Angebote","Number of bids"),r.n||"",{mode:"numeric"})
       +fld("fRRank",L("Ihr Rang beim Preis","Your price rank"),r.rank||"",{mode:"numeric",hint:L("1 = tiefster Preis. Steht im Offertöffnungsprotokoll.","1 = lowest. See the opening minutes.")})};}
+  /* the paper copy: tapping the step only opens this sheet; it counts as sent once the office confirms (Grundsatz «vorbereitet statt gesendet») */
+  if(F.f==="paper"){const pp=t.paper||{};return {title:L("Auf Papier einreichen","Submit on paper"),save:L("Papiereingabe ist versendet","Paper copy is sent"),body:`<div class="f wide"><p>${L("Zusätzlich zur Eingabe online verlangt die Vergabestelle das Angebot auf Papier","In addition to the online submission, the contracting authority wants the bid on paper")}${pp.due?L(", bis "," by ")+fdate(pp.due):""}${pp.how?" ("+esc(pp.how)+")":""}.</p><p class="hint">${L("Erst bestätigen, wenn der Umschlag wirklich unterwegs ist. Ohne Bestätigung bleibt der Schritt offen.","Confirm only once the envelope is really on its way. Without confirmation the step stays open.")}</p></div>`};}
   if(F.f==="crew"){if(!F.lines)F.lines=crewOf(t).map(x=>({...x}));const tm=(((D.office||{}).team)||[]);
     const rows=F.lines.map((x,i)=>`<div class="crewline"><label class="fc"><span>${L("Rolle","Role")}</span><select id="cr${i}">${Object.keys(CREWR).map(k=>`<option value="${k}"${x.role===k?" selected":""}>${esc(L(...CREWR[k]))}</option>`).join("")}<option value="x"${!CREWR[x.role]?" selected":""}>${L("Andere Rolle …","Other role …")}</option></select></label>
       <label class="fc ctx"><span>${L("Bezeichnung der Rolle","Role name")}</span><input id="ct${i}" autocomplete="off" value="${esc(x.t||"")}" placeholder="${L("z. B. Kostenplanung","e.g. cost planning")}"></label>
@@ -185,7 +187,7 @@ function bidFormDef(F){
 }
 function bidSubmit(F,fail){
   if(teamSubmit(F,fail))return true;
-  const t=D.tenders.find(x=>x.id===F.id);if(!t||!["tsub","tres","tlink","crew"].includes(F.f))return false;
+  const t=D.tenders.find(x=>x.id===F.id);if(!t||!["tsub","tres","tlink","crew","paper"].includes(F.f))return false;
   const ck=id=>!!(document.getElementById(id)||{}).checked,n=id=>num(val(id));
   if(F.f==="tsub"){if(!ck("fC1")||!ck("fC2")){fail(L("Bitte beide Punkte prüfen und abhaken.","Please check and tick both points."));return true;}
     if(!val("fSubD")){fail(L("Datum fehlt.","Date missing."),"fSubD");return true;}
@@ -203,6 +205,7 @@ function bidSubmit(F,fail){
     t.res=Object.assign(t.res||{},{at:val("fRAt"),own:own||null,low:n("fRLow")||null,n:n("fRN")||null,rank:n("fRRank")||null,winner:won?((D.firm||{}).name||""):val("fRWin"),win:won?own||null:n("fRWinP")||null});
     if(w!=="edit")t.status=won?"gewonnen":"verloren";
     closeAll();render();toast(w==="edit"?L("Gespeichert","Saved"):tx(TST[t.status]),0,false,true);return true;}
+  if(F.f==="paper"){snap();t.paper=Object.assign(t.paper||{},{done:iso(TODAY)});saveData();closeAll();render();toast(L("Papiereingabe als versendet vermerkt","Paper copy marked as sent"),0,false,true);return true;}
   if(F.f==="crew"){readCrew();t.crew=F.lines.filter(x=>CREWR[x.role]||(x.t||"").trim()).map(x=>({role:x.role,t:CREWR[x.role]?undefined:x.t.trim(),m:x.m||null,pct:x.pct||null}));closeAll();render();toast(L("Team gespeichert","Team saved"));return true;}
   if(F.f==="tlink"){const r=document.querySelector('input[name="fLk"]:checked');if(!r){fail(L("Bitte ein Dokument wählen.","Please pick a document."));return true;}
     t.link=t.link||{};t.link[F.w]=r.value;closeAll();render();toast(L("Übernommen","Linked"));return true;}

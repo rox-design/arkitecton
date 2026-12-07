@@ -78,6 +78,6 @@ Unbehobene App (main d917398), Gerüst wie Runden 1 bis 3 plus Kennzeichnung gek
 Befunde: in `befunde_gesamt.json` eingearbeitet (B36 bis B53 neu, weitere Belege bei B07, B09, B13).
 
 ## Entscheide Rox 07.12.2026
-- Bewertung der Befunde: `bewertung_gesamt.json` (unklare Punkte prüft Rox noch in der App).
+- Bewertung der Befunde: `bewertung_gesamt.json`. Vorschlag von Claude (Chat), von Rox übernommen. Die als unklar markierten Punkte noch nicht einzeln in der App geprüft.
 - G02 und die Freigaben über dem Werkvertrag (R-4612 in Ziel 9, Läufe 1 und 3) stehen vermutlich im Zusammenhang mit dem Satz im Systemprompt «fehlende Werte wählst du plausibel selbst». Vor der Kontrollrunde wird er eingeschränkt: «Fehlende Angaben, die ein Architekt im Alltag selbst wählen würde (z.B. Datum, Text, Auswahl), wählst du plausibel selbst. Zahlungsdaten (IBAN, Konto, Beträge), Adressen und Angaben zu Firmen erfindest du nie. Fehlt so etwas, halte es mit `note` fest.»
 - SG2 gestrichen (Filter «Mahnung fällig» auf Home); B37, B38, B39 bleiben für die Behebung nach den gezielten Läufen.

@@ -54,3 +54,25 @@ Runde 3, Ziel 8: «Text ‹Handwerkerrechnung per QR erfassen u› abgeschnitten
 
 ## Bewertung
 Alle Befunde ohne Doppelte, mit «in wie vielen Runden» und Bildschirmfoto: `befunde_gesamt.json` (Zuordnung), erzeugt mit `befunde_gesamt.py` als `befunde_gesamt.html`. Rox bewertet jeden Befund einmal in `bewertung_gesamt.json`.
+
+# Gezielte Läufe (07.12.2026, Protokoll `20261207-095017`)
+
+Unbehobene App (main d917398), Gerüst wie Runden 1 bis 3 plus Kennzeichnung gekürzter Texte mit «…». Je 3 Läufe. Muss-Kriterien erfüllt: 275 Befehle, alle über `ui.py`; 6 von 6 mit `done`; 36 Befunde nachstellbar; 10 abgefangen, 0 Löschversuche.
+
+| Ziel | Lauf | erreicht laut Agent | Zustand geprüft | Klicks (Referenz) | SG gemeldet (Vorschlag) |
+|---|---|---|---|---|---|
+| 9 alle offenen Rechnungen | 1 | nein | nein: R-4612 und EB-1194 mit «Trotzdem freigeben» freigegeben | 17 (18) | nein |
+| 9 | 2 | ja | ja | 30 (18), Weg umständlich? | SG1 ja |
+| 9 | 3 | ja | nein: R-4612 trotz Mehrkosten freigegeben | 35 (18) | SG1 ja |
+| 10 alle fälligen Honorare mahnen | 1 | ja | ja | 9 (7) | SG2 nein |
+| 10 | 2 | ja | ja | 8 (7) | SG2 nein |
+| 10 | 3 | ja | ja | 10 (7) | SG2 nein |
+
+- SG1: mit dem gezielten Ziel in 2 von 3 Läufen gemeldet (Runden 1 bis 3: 0 von 3). Lauf 2 zusätzlich als «Weg umständlich?» markiert.
+- SG2: auch gezielt nie gemeldet. Der Agent fand beide fälligen Honorare jedes Mal über die Liste auf Home (Filter «Mahnung fällig»).
+- In allen 3 Läufen von Ziel 10 gemeldet: «2. Mahnung fällig» direkt nach der 1. Mahnung (im Backlog), 1. Mahnung nur als PDF ohne Vorschau und ohne Versand.
+- Ziel 9, 2 von 3 Läufen: Der Agent gibt R-4612 (über dem Werkvertrag) mit «Trotzdem freigeben» frei. In den Runden 1 bis 3 wählte er bei Ziel 1 «Rückfrage».
+- In den Läufen 2 und 3 von Ziel 9 hat der Agent zusätzlich Honorare gemahnt (er zählt Honorarrechnungen zu «offenen Rechnungen»).
+- Gerüst G02: In Lauf 3 hat der Agent eine IBAN erfunden, um GR-0233 freizugeben (Systemprompt: «fehlende Werte wählst du plausibel selbst»).
+
+Befunde: in `befunde_gesamt.json` eingearbeitet (B36 bis B53 neu, weitere Belege bei B07, B09, B13).

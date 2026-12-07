@@ -43,25 +43,31 @@ def main(argv):
         print("Zuordnung unvollständig. Ohne Zuordnung:", fehlt, "Beleg ohne Protokoll:", erfunden)
         return 1
     e = html.escape
-    h = ["<!DOCTYPE html><html lang=de><meta charset=utf-8><title>Befunde UX-Testlauf, Runden 1 bis 3</title>",
+    h = ["<!DOCTYPE html><html lang=de><meta charset=utf-8><title>Befunde UX-Testlauf, Runden 1 bis 3 und gezielte Läufe G</title>",
          "<style>body{font:15px/1.45 system-ui;margin:24px;max-width:1100px}article{border-top:1px solid #ccc;padding:16px 0}"
          "img{max-width:100%;border:1px solid #ddd}.m{color:#666;font-size:13px}details{margin-top:6px}</style>",
-         f"<h1>Befunde UX-Testlauf, Runden 1 bis 3</h1><p>{len(k['befunde'])} Befunde ohne Doppelte aus {len(notes)} Notizen des Agenten. "
+         f"<h1>Befunde UX-Testlauf, Runden 1 bis 3 und gezielte Läufe G</h1><p>{len(k['befunde'])} Befunde ohne Doppelte aus {len(notes)} Notizen des Agenten. "
          "Bewertung einmal pro Befund in <code>bewertung_gesamt.json</code>: «stimmt», «stimmt nicht» oder «unklar».</p>"]
+
+    def lab(r):
+        return "gezielte Läufe" if r == "G" else f"Runde {r}"
 
     def block(x, bewerten):
         runden = sorted({notes[b]["runde"] for b in x["belege"]})
+        if not x["belege"]:
+            h.append(f"<article><h2>{e(x['id'])} · Gerüst</h2><p>{e(x['text'])}</p></article>")
+            return 0
         bild = next((notes[b]["bild"] for b in x["belege"] if notes[b]["bild"] and os.path.exists(notes[b]["bild"])), "")
         img = ""
         if bild:
             img = '<img alt="Bildschirmfoto" src="data:image/png;base64,' + base64.b64encode(open(bild, "rb").read()).decode() + '">'
         quelle = next((b for b in x["belege"] if notes[b]["bild"]), x["belege"][0])
         h.append(f"<article><h2>{e(x['id'])} · {e(x.get('bereich', 'Gerüst'))}" + (f" · bekannte Sackgasse {e(x['sackgasse'])}" if x.get("sackgasse") else "") + "</h2>"
-                 f"<p>{e(x['text'])}</p><p class=m>In {len(runden)} von 3 Runden (Runde {', '.join(runden)}). "
-                 f"Belege: {e(', '.join(x['belege']))}. Bildschirmfoto: {e(quelle)}, Runde {notes[quelle]['runde']}."
+                 f"<p>{e(x['text'])}</p><p class=m>In {len(runden)} von {len(k['runden'])} Testläufen ({', '.join(lab(r) for r in runden)}). "
+                 f"Belege: {e(', '.join(x['belege']))}. Bildschirmfoto: {e(quelle)}, {lab(notes[quelle]['runde'])}."
                  + (f" Stand: {e(x['stand'])}." if x.get("stand") else "") + "</p>"
                  + "<details><summary>Wortlaut des Agenten</summary><ul>"
-                 + "".join(f"<li>{e(b)} (Runde {notes[b]['runde']}, Ziel {notes[b]['ziel']}): {e(notes[b]['text'])}</li>" for b in x["belege"])
+                 + "".join(f"<li>{e(b)} ({lab(notes[b]['runde'])}, Ziel {notes[b]['ziel']}): {e(notes[b]['text'])}</li>" for b in x["belege"])
                  + f"</ul></details>{img}</article>")
         return len(runden)
 
@@ -75,7 +81,7 @@ def main(argv):
     if not os.path.exists(bp):
         json.dump({x["id"]: "" for x in k["befunde"]}, open(bp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for x in k["befunde"]:
-        print(f"{x['id']} ({zahl[x['id']]} von 3): {x['text']}")
+        print(f"{x['id']} ({zahl[x['id']]} von {len(k['runden'])}): {x['text']}")
     print("Geschrieben:", os.path.join(out, "befunde_gesamt.html"), "und", bp)
     return 0
 

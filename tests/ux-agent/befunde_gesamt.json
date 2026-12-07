@@ -1,9 +1,10 @@
 {
- "_hinweis": "Befunde der Runden 1 bis 3 ohne Doppelte (zusammengefasst am 05.12.2026). «belege»: Befund-Kennung <Fall>-<Nummer> aus den Protokollen; das erste Beleg-Bildschirmfoto wird gezeigt. «stand»: was dazu schon festgehalten ist. Rox bewertet jeden Befund einmal in bewertung_gesamt.json.",
+ "_hinweis": "Befunde der Runden 1 bis 3 und der gezielten Läufe (G, Ziele 9 und 10, 07.12.2026) ohne Doppelte (zusammengefasst am 05.12.2026). «belege»: Befund-Kennung <Fall>-<Nummer> aus den Protokollen; das erste Beleg-Bildschirmfoto wird gezeigt. «stand»: was dazu schon festgehalten ist. Rox bewertet jeden Befund einmal in bewertung_gesamt.json.",
  "runden": {
   "1": "20261204-193921-runde1",
   "2": "20261205-122215-runde2",
-  "3": "20261205-125201-runde3"
+  "3": "20261205-125201-runde3",
+  "G": "20261207-095017"
  },
  "befunde": [
   {
@@ -78,7 +79,9 @@
    "text": "Bei einer Rechnung über dem Werkvertrag heisst der Knopf «Trotzdem freigeben», ohne Rückfrage und ohne Feld für eine Begründung.",
    "belege": [
     "U-6145-2",
-    "U-6970-2"
+    "U-6970-2",
+    "U-4868-1",
+    "U-5076-3"
    ],
    "stand": ""
   },
@@ -96,7 +99,8 @@
    "bereich": "Rechnung prüfen",
    "text": "Rückbehalt-Freigabe zeigt 0.00 ohne Erklärung.",
    "belege": [
-    "U-6970-2"
+    "U-6970-2",
+    "U-5076-2"
    ],
    "stand": ""
   },
@@ -135,7 +139,12 @@
    "bereich": "Honorar",
    "text": "«1. Mahnung» lädt sofort ein PDF und setzt den Status, ohne Vorschau, Bestätigung oder Versand.",
    "belege": [
-    "U-5566-2"
+    "U-5566-2",
+    "U-5273-6",
+    "U-5076-11",
+    "U-8248-1",
+    "U-8078-1",
+    "U-6361-1"
    ],
    "stand": "im Backlog, oberste Priorität; Behebung nach den gezielten Läufen"
   },
@@ -356,6 +365,180 @@
     "U-6145-1"
    ],
    "stand": ""
+  },
+  {
+   "id": "B36",
+   "bereich": "Rechnung prüfen",
+   "text": "Nach der Freigabe bleibt das Fenster auf derselben Rechnung; kein Knopf «Nächste Rechnung», kein Zähler (z.B. 1 von 5). Für jede Rechnung × und die nächste in der Liste suchen.",
+   "belege": [
+    "U-5273-2",
+    "U-5076-3"
+   ],
+   "stand": "bekannte Sackgasse SG1; Behebung nach den gezielten Läufen",
+   "sackgasse": "SG1"
+  },
+  {
+   "id": "B37",
+   "bereich": "Honorar",
+   "text": "Direkt nach der 1. Mahnung steht sofort «2. Mahnung fällig» mit Knopf «2. Mahnung»; die 1. Mahnung setzt keine neue Zahlungsfrist. Man könnte am selben Tag zweimal mahnen.",
+   "belege": [
+    "U-5273-8",
+    "U-5076-13",
+    "U-8248-3",
+    "U-8078-2",
+    "U-6361-3"
+   ],
+   "stand": "im Backlog als Fehler (05.12.2026), Behebung nach den gezielten Läufen"
+  },
+  {
+   "id": "B38",
+   "bereich": "Honorar",
+   "text": "Spalte «Mahnstufe» in der Liste auf Home zeigt «1», bevor eine Mahnung erstellt ist, und danach weiterhin «1»; man sieht nicht, ob die Stufe ansteht oder schon gemahnt ist.",
+   "belege": [
+    "U-8248-2",
+    "U-5076-12",
+    "U-6361-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B39",
+   "bereich": "Honorar",
+   "text": "Honorar 2026-019 ist «seit 6 Tagen überfällig», hat aber keinen Knopf zum Mahnen und zählt nicht unter «Mahnung fällig»; kein Hinweis, ab wann gemahnt werden kann.",
+   "belege": [
+    "U-8078-3",
+    "U-6361-4"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B40",
+   "bereich": "Rechnung prüfen",
+   "text": "Regierechnung EB-1194: Hinweis «Rapporte prüfen», aber im Fenster keine Rapporte, kein Link, kein Weg, sie anzuhängen oder als geprüft zu vermerken.",
+   "belege": [
+    "U-4868-2",
+    "U-5273-3",
+    "U-5076-4"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B41",
+   "bereich": "Rechnung prüfen",
+   "text": "GR-0233 (IBAN fehlt, auf Rückfrage): nur «Selbst ergänzen» mit leerem IBAN-Feld, «Anfragen» (Mail) oder «Antwort erhalten»; Freigabe gesperrt.",
+   "belege": [
+    "U-4868-3"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B42",
+   "bereich": "Rechnung prüfen",
+   "text": "Im Fenster der Rechnung fehlen die Originalrechnung (PDF) und der Projektname; «Alle Prüfungen in Ordnung» sagt nicht, was geprüft wurde; oben ein Knopf ohne Beschriftung.",
+   "belege": [
+    "U-5273-1"
+   ],
+   "stand": "Knopf ohne Beschriftung im Backlog «zu prüfen»"
+  },
+  {
+   "id": "B43",
+   "bereich": "Rechnung prüfen",
+   "text": "Nach der Freigabe verschwindet die Fälligkeit aus dem Fenster (vorher «Zahlung fällig in 7 Tagen»), obwohl noch nicht bezahlt.",
+   "belege": [
+    "U-5273-4"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B44",
+   "bereich": "Home",
+   "text": "Nach der letzten Freigabe ist der Filter «Zu prüfen» verschwunden, die Liste zeigt «Keine Rechnungen für diesen Filter», kein Filter ist markiert; kein Hinweis «Alles geprüft» und was als Nächstes kommt.",
+   "belege": [
+    "U-5273-5"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B45",
+   "bereich": "Home",
+   "text": "Beträge in der Liste auf Home sind gerundet (CHF 7'027), in der Rechnung genau (CHF 7'026.50); beim Abgleich mit dem Bankauszug irritiert das.",
+   "belege": [
+    "U-5273-7"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B46",
+   "bereich": "Home",
+   "text": "Liste «Freigegeben»: Dass bei Meier Malerei Adresse und IBAN für die Zahlung fehlen, sieht man erst in der Rechnung; keine Fälligkeiten in der Liste, keine Sammel-Zahlungsfreigabe.",
+   "belege": [
+    "U-5273-9"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B47",
+   "bereich": "Rechnung prüfen",
+   "text": "Meier Malerei MM-2026-088 ist «Freigegeben», obwohl Adresse und IBAN fehlen, und bietet Zahlungsfreigabe an; bei Gipserei Rossi ist die Freigabe ohne IBAN gesperrt. Uneinheitlich.",
+   "belege": [
+    "U-5076-14"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B48",
+   "bereich": "Projekt",
+   "text": "Im Reiter Rechnungen steht unter den Reitern (Übersicht, Rechnungen, Handwerker, Budget) nochmals ein Umschalter «Handwerker / Honorar»; «Handwerker» kommt zweimal mit anderer Bedeutung vor.",
+   "belege": [
+    "U-5076-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B49",
+   "bereich": "Rechnung prüfen",
+   "text": "Der Text der Rückfrage übernimmt den angezeigten Grund nicht (z.B. Regie, Rapporte); er endet mit «…», man schreibt alles selbst.",
+   "belege": [
+    "U-5076-5"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B50",
+   "bereich": "Rechnung prüfen",
+   "text": "Freigegebene Rechnung: Knöpfe «Mit Visum (PDF)» und «Zahlungsfreigabe (PDF)»; der Unterschied ist aus der Beschriftung nicht klar.",
+   "belege": [
+    "U-5076-6"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B51",
+   "bereich": "Rechnung prüfen",
+   "text": "Rechnung auf «Rückfrage»: oben steht «Alle Prüfungen in Ordnung»; was gefragt wurde und was offen ist, steht erst im Verlauf (bei GR-0233 gar kein Verlauf).",
+   "belege": [
+    "U-5076-7",
+    "U-5076-10"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B52",
+   "bereich": "Home",
+   "text": "«Nächster Schritt»: Der Eintrag «Angaben ergänzen · Meier Malerei GmbH · Adresse, IBAN, E-Mail» steht zweimal gleich untereinander.",
+   "belege": [
+    "U-5076-8"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B53",
+   "bereich": "Home",
+   "text": "Kachel «Offene Rechnungen CHF 232'220» stimmt nicht mit der Summe der Liste darunter (CHF 243'020); nirgends steht, ob die Kachel netto nach Rückbehalt rechnet.",
+   "belege": [
+    "U-5076-9"
+   ],
+   "stand": ""
   }
  ],
  "geruest": [
@@ -365,6 +548,11 @@
    "belege": [
     "U-3524-1"
    ]
+  },
+  {
+   "id": "G02",
+   "text": "Ziel 9, Lauf 3: Der Agent hat für Gipserei Rossi GR-0233 eine IBAN «selbst ergänzt» (erfunden), um freigeben zu können. Grund im Systemprompt: «fehlende Werte wählst du plausibel selbst». Ein Architekt erfindet keine Zahlungsdaten (Lauf 1 hat es richtig abgelehnt). Kein Befund der App.",
+   "belege": []
   }
  ]
 }

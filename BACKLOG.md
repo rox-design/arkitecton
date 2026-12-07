@@ -94,6 +94,8 @@ To do together with the server and sync decision:
 
 ## Sackgassen aus dem FigJam (Stand 04.12.2026)
 - Sackgassen 1, 2, 5, 7 bestätigt am 04.12.2026, Behebung nach dem UX-Testlauf (Branch `ux-agent`). Bis dahin nicht beheben, sie sind das Testmaterial für den Agenten.
+- Stand 07.12.2026 (Entscheid Rox): Sackgasse 2 gestrichen, durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Es bleiben die Befunde zur Mahnlogik (B37 «2. Mahnung fällig» direkt nach der 1., B38 Spalte «Mahnstufe», B39 überfälliges Honorar ohne Knopf zum Mahnen), Behebung nach den gezielten Läufen. SG5 und SG7: erster Schritt der Behebung. SG1: nach den gezielten Läufen.
+- Priorität nach den gezielten Läufen (Entscheid Rox 07.12.2026): zuerst alles rund um Freigabe und Zahlung, weil es um Vertrauen in Zahlen und Status geht: B01 (Freigabe trotz offener Warnungen ohne Rückfrage), B07 («Trotzdem freigeben» ohne Begründung), B45 (gerundete Beträge in der Liste), B47 (Freigabe ohne IBAN uneinheitlich), B53 (Kachel «Offene Rechnungen» stimmt nicht mit der Liste), dazu «vorbereitet statt gesendet» bei Rückfrage und Mahnung. Nummern aus `tests/ux-agent/befunde_gesamt.json` (Branch `ux-agent`).
   - 1: In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».
   - 2: Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.
   - 5: Kostenstand nur als Download, kein Versand an die Bauherrschaft.

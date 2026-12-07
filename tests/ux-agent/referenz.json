@@ -71,7 +71,7 @@
    ],
    [
     "Klick",
-    "Honorar Akonto 2, Bauprojekt 2026-016 · 30.09.2026 CHF 33'511 1. Mahnung fällig"
+    "Honorar Akonto 2, Bauprojekt 2026-017 · 02.10.2026 CHF 33'511 1. Mahnung fällig"
    ],
    [
     "Klick",
@@ -83,7 +83,7 @@
   "abgefangen": [
    {
     "art": "download",
-    "wert": "Mahnung-1-2026-016.pdf"
+    "wert": "Mahnung-1-2026-017.pdf"
    }
   ],
   "skriptfehler": []
@@ -184,7 +184,7 @@
   "abgefangen": [
    {
     "art": "download",
-    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-05.pdf"
+    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-07.pdf"
    }
   ],
   "skriptfehler": []
@@ -201,7 +201,7 @@
    ],
    [
     "Klick",
-    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 08.01.2027 Nur mit Partner"
+    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 10.01.2027 Nur mit Partner"
    ],
    [
     "Klick",
@@ -309,7 +309,7 @@
    ],
    [
     "Klick",
-    "Fenster Frei AG AK-739 · 01.12.2026 EFH Bergstrasse 4 Handwerker CHF 5'000 Zu prüfen"
+    "Fenster Frei AG AK-739 · 03.12.2026 EFH Bergstrasse 4 Handwerker CHF 5'000 Zu prüfen"
    ],
    [
     "Klick",
@@ -321,7 +321,7 @@
    ],
    [
     "Klick",
-    "Fenster Frei AG R-4612 · 30.11.2026 MFH Seestrasse 12 Handwerker CHF 52'180 Zu prüfen"
+    "Fenster Frei AG R-4612 · 02.12.2026 MFH Seestrasse 12 Handwerker CHF 52'180 Zu prüfen"
    ],
    [
     "Klick",
@@ -337,7 +337,7 @@
    ],
    [
     "Klick",
-    "Elektro Brunner AG EB-1194 · 28.11.2026 MFH Seestrasse 12 Handwerker CHF 3'840 Zu prüfen"
+    "Elektro Brunner AG EB-1194 · 30.11.2026 MFH Seestrasse 12 Handwerker CHF 3'840 Zu prüfen"
    ],
    [
     "Klick",
@@ -353,7 +353,7 @@
    ],
    [
     "Klick",
-    "Sanitär Huber & Co. 2026/0912 · 26.11.2026 MFH Seestrasse 12 Handwerker CHF 30'000 Zu prüf…"
+    "Sanitär Huber & Co. 2026/0912 · 28.11.2026 MFH Seestrasse 12 Handwerker CHF 30'000 Zu prüf…"
    ],
    [
     "Klick",
@@ -365,7 +365,7 @@
    ],
    [
     "Klick",
-    "Elektro Brunner AG EB-1180 · 21.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000 Zu prüfen"
+    "Elektro Brunner AG EB-1180 · 23.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000 Zu prüfen"
    ],
    [
     "Klick",
@@ -393,7 +393,7 @@
    ],
    [
     "Klick",
-    "Honorar 2026-016 · 30.09.2026 MFH Seestrasse 12 Honorar CHF 33'511 Mahnung fällig 1"
+    "Honorar 2026-017 · 02.10.2026 MFH Seestrasse 12 Honorar CHF 33'511 Mahnung fällig 1"
    ],
    [
     "Klick",
@@ -405,23 +405,23 @@
    ],
    [
     "Klick",
-    "Honorar 2026-014 · 01.09.2026 EFH Bergstrasse 4 Honorar CHF 7'027 Mahnung fällig 1"
+    "Honorar 2026-015 · 03.09.2026 EFH Bergstrasse 4 Honorar CHF 7'027 Mahnung fällig 1"
    ],
    [
     "Klick",
     "1. Mahnung"
    ]
   ],
-  "ende": "1. Mahnung für 2026-016 (MFH Seestrasse 12) und 2026-014 (EFH Bergstrasse 4), PDF je abgefangen",
+  "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen",
   "zustand_geprueft": true,
   "abgefangen": [
    {
     "art": "download",
-    "wert": "Mahnung-1-2026-016.pdf"
+    "wert": "Mahnung-1-2026-017.pdf"
    },
    {
     "art": "download",
-    "wert": "Mahnung-1-2026-014.pdf"
+    "wert": "Mahnung-1-2026-015.pdf"
    }
   ],
   "skriptfehler": []

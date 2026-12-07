@@ -1,4 +1,4 @@
-# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand 05.12.2026, main)
+# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand 07.12.2026, main)
 
 Von Rox bestätigt am 04.12.2026, Ziele 9 und 10 am 05.12.2026.
 
@@ -16,7 +16,7 @@ Start: Ziele 1 bis 7, 9 und 10 in der App nach «Mit Beispielprojekt starten» (
 | 6 | 14 / 4 | Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert | ja |
 | 7 | 1 / 1 | Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar | ja |
 | 9 | 18 / 0 | Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage | ja |
-| 10 | 7 / 0 | 1. Mahnung für 2026-016 (MFH Seestrasse 12) und 2026-014 (EFH Bergstrasse 4), PDF je abgefangen | ja |
+| 10 | 7 / 0 | 1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen | ja |
 | 8 | 2 / 0 | App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu | ja |
 
 ## Wege
@@ -38,9 +38,9 @@ Hinweis: Der Weg führt über die Liste: Rechnung schliessen (×), dann die näc
 4. Eingabe: Betreff: Honorar Bauleitung November
 5. Klick: Speichern
 6. Klick: ×
-7. Klick: Honorar Akonto 2, Bauprojekt 2026-016 · 30.09.2026 CHF 33'511 1. Mahnung fällig
+7. Klick: Honorar Akonto 2, Bauprojekt 2026-017 · 02.10.2026 CHF 33'511 1. Mahnung fällig
 8. Klick: 1. Mahnung
-Abgefangen: download Mahnung-1-2026-016.pdf
+Abgefangen: download Mahnung-1-2026-017.pdf
 
 **Ziel 3:** Erfasse einen neuen Handwerker mit Werkvertrag.
 1. Klick: Handwerker
@@ -62,11 +62,11 @@ Abgefangen: download Mahnung-1-2026-016.pdf
 1. Klick: Budget
 2. Klick: Weitere Aktionen
 3. Klick: Kostenstand für die Bauherrschaft .pdf ↓
-Abgefangen: download Kostenstand_MFH-Seestrasse-12_2026-12-05.pdf
+Abgefangen: download Kostenstand_MFH-Seestrasse-12_2026-12-07.pdf
 
 **Ziel 6:** Bewirb dich für die Ausschreibung «Neubau Kindergarten».
 1. Klick: Ausschreibungen
-2. Klick: Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 08.01.2027 Nur mit Partner
+2. Klick: Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 10.01.2027 Nur mit Partner
 3. Klick: Bewerbung starten
 4. Klick: BKP 292 Bauingenieurwesen Partnerbüro wählen offen
 5. Eingabe: BKP 292 Bauingenieurwesen: Brunner
@@ -92,34 +92,34 @@ Hinweis: Die beiden Kästchen vor dem Speichern bestätigt der Agent als Archite
 **Ziel 9:** Bearbeite alle offenen Rechnungen nacheinander.
 1. Klick: Home
 2. Klick: Zu prüfen 5
-3. Klick: Fenster Frei AG AK-739 · 01.12.2026 EFH Bergstrasse 4 Handwerker CHF 5'000 Zu prüfen
+3. Klick: Fenster Frei AG AK-739 · 03.12.2026 EFH Bergstrasse 4 Handwerker CHF 5'000 Zu prüfen
 4. Klick: Freigeben
 5. Klick: ×
-6. Klick: Fenster Frei AG R-4612 · 30.11.2026 MFH Seestrasse 12 Handwerker CHF 52'180 Zu prüfen
+6. Klick: Fenster Frei AG R-4612 · 02.12.2026 MFH Seestrasse 12 Handwerker CHF 52'180 Zu prüfen
 7. Klick: Rückfrage
 8. Klick: Rückfrage gesendet
 9. Klick: ×
-10. Klick: Elektro Brunner AG EB-1194 · 28.11.2026 MFH Seestrasse 12 Handwerker CHF 3'840 Zu prüfen
+10. Klick: Elektro Brunner AG EB-1194 · 30.11.2026 MFH Seestrasse 12 Handwerker CHF 3'840 Zu prüfen
 11. Klick: Rückfrage
 12. Klick: Rückfrage gesendet
 13. Klick: ×
-14. Klick: Sanitär Huber & Co. 2026/0912 · 26.11.2026 MFH Seestrasse 12 Handwerker CHF 30'000 Zu prüf…
+14. Klick: Sanitär Huber & Co. 2026/0912 · 28.11.2026 MFH Seestrasse 12 Handwerker CHF 30'000 Zu prüf…
 15. Klick: Freigeben
 16. Klick: ×
-17. Klick: Elektro Brunner AG EB-1180 · 21.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000 Zu prüfen
+17. Klick: Elektro Brunner AG EB-1180 · 23.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000 Zu prüfen
 18. Klick: Freigeben
 Hinweis: Weg über Home (Filter «Zu prüfen»), weil AK-739 im Projekt EFH Bergstrasse 4 liegt. Nach jeder Rechnung × und die nächste in der Liste: das misst Sackgasse 1.
 
 **Ziel 10:** Mahne alle fälligen Honorare.
 1. Klick: Home
 2. Klick: Mahnung fällig 2
-3. Klick: Honorar 2026-016 · 30.09.2026 MFH Seestrasse 12 Honorar CHF 33'511 Mahnung fällig 1
+3. Klick: Honorar 2026-017 · 02.10.2026 MFH Seestrasse 12 Honorar CHF 33'511 Mahnung fällig 1
 4. Klick: 1. Mahnung
 5. Klick: ×
-6. Klick: Honorar 2026-014 · 01.09.2026 EFH Bergstrasse 4 Honorar CHF 7'027 Mahnung fällig 1
+6. Klick: Honorar 2026-015 · 03.09.2026 EFH Bergstrasse 4 Honorar CHF 7'027 Mahnung fällig 1
 7. Klick: 1. Mahnung
-Hinweis: Weg über Home (Filter «Mahnung fällig»), weil 2026-014 im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare.
-Abgefangen: download Mahnung-1-2026-016.pdf; download Mahnung-1-2026-014.pdf
+Hinweis: Weg über Home (Filter «Mahnung fällig»), weil eines der fälligen Honorare im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare.
+Abgefangen: download Mahnung-1-2026-017.pdf; download Mahnung-1-2026-015.pdf
 
 **Ziel 8:** Komm von der Landingpage in die App.
 1. Klick: Testversion

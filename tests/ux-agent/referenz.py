@@ -89,13 +89,13 @@ GOALS = {
         "hinweis": "Weg über Home (Filter «Zu prüfen»), weil AK-739 im Projekt EFH Bergstrasse 4 liegt. Nach jeder Rechnung × und die nächste in der Liste: das misst Sackgasse 1."},
     10: {"ziel": "Mahne alle fälligen Honorare.",
          "schritte": [("click", r"^Home$"), ("click", r"^Mahnung fällig \d+$"),
-                      ("click", r"^Honorar 2026-016"), ("click", r"^1\. Mahnung$"), ("click", r"^×$"),
-                      ("click", r"^Honorar 2026-014"), ("click", r"^1\. Mahnung$")],
-         # Jedes Honorar mit fälliger Mahnung beim Start (2026-016 MFH, 2026-014 EFH) hat eine Mahnstufe mehr. Erreicht nach den beiden
+                      ("click", r"^Honorar .*MFH"), ("click", r"^1\. Mahnung$"), ("click", r"^×$"),
+                      ("click", r"^Honorar .*EFH"), ("click", r"^1\. Mahnung$")],
+         # Jedes Honorar mit fälliger Mahnung beim Start (je eines in MFH und EFH; Nummern wandern mit dem Datum) hat eine Mahnstufe mehr. Erreicht nach den beiden
          # 1. Mahnungen, auch wenn danach sofort «2. Mahnung fällig» erscheint (Fehler im Backlog, Entscheid Rox 05.12.2026).
          "check_agent": "(b=>{const ids=Object.keys(b.f||{}).filter(id=>b.f[id][1]>0);return ids.length>0&&ids.every(id=>{const f=FEES().find(x=>x.id===id);return !!f&&(f.rem||[]).length>b.f[id][0];});})",
-         "ende": "1. Mahnung für 2026-016 (MFH Seestrasse 12) und 2026-014 (EFH Bergstrasse 4), PDF je abgefangen",
-         "hinweis": "Weg über Home (Filter «Mahnung fällig»), weil 2026-014 im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare."},
+         "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen",
+         "hinweis": "Weg über Home (Filter «Mahnung fällig»), weil eines der fälligen Honorare im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare."},
     8: {"ziel": "Komm von der Landingpage in die App.", "start": "landing",
         "schritte": [("click", r"^Testversion$"), ("click", r"^Mit Beispielprojekt starten$")],
         "check": "typeof D!=='undefined'&&!!D&&D.projects.length>0",

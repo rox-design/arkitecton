@@ -293,10 +293,16 @@ async function finalPDF(){
     font(8,true);T(g,20,y);T(fit(String(bkpMainName(g)),NW),33,y);nums(vOf(rs),true);y+=5;
     rs.forEach(r=>{if(y>262){doc.addPage();y=20;th();}font(8);T(r.b.bkp,20,y);T(fit(String(tx(r.b)),NW),33,y);nums(vOf([r]));y+=4.1;});y+=1;});
   doc.line(20,y-2,190,y-2);y+=3;font(9,true);T("Total",20,y);nums(vOf(rows),true);y+=9;
-  /* what is still open: invoices to check, retention to pay out after the warranty bond */
+  /* what is still open: invoices to check and retention still held */
   if(y>235){doc.addPage();y=24;}
-  const open=[[L("Rechnungen noch zu prüfen","Invoices still to check"),t.open],[L("Rückbehalte, Auszahlung gegen Garantieschein","Retention, paid against warranty bond"),t.ret]].filter(x=>x[1]>0.5);
+  const rs_=retStatus(p.id),held=r2(rs_.filter(x=>x.held>0).reduce((a,x)=>a+x.held,0));
+  const open=[[L("Rechnungen noch zu prüfen","Invoices still to check"),t.open],[L("Rückbehalte einbehalten","Retention held"),held]].filter(x=>x[1]>0.5);
   if(open.length){font(8.5,true);T(L("Noch offen","Still open"),20,y);y+=5;font(8.5);open.forEach(([l,v])=>{T(l,20,y);T("CHF "+nf0.format(Math.round(v)),120,y,{align:"right"});y+=4.5;});y+=3;}
+  /* the actual state of each retention: held, or released with the final invoice of … (no claim about a warranty bond the app does not track) */
+  if(rs_.length){if(y>240){doc.addPage();y=24;}font(8.5,true);T(L("Rückbehalte","Retention"),20,y);y+=5;
+    rs_.forEach(x=>{if(y>270){doc.addPage();y=24;}font(8.5);T(fit(x.k+" · BKP "+x.bkp,70),20,y);
+      T(x.rel?L("CHF "+nf0.format(Math.round(x.rel))+" freigegeben mit der Schlussrechnung vom "+fdate(x.relDate),"CHF "+nf0.format(Math.round(x.rel))+" released with the final invoice of "+fdate(x.relDate)):L("CHF "+nf0.format(Math.round(x.held))+" einbehalten","CHF "+nf0.format(Math.round(x.held))+" held"),190,y,{align:"right"});y+=4.5;
+      if(x.rel&&x.held>0.5){T(L("CHF "+nf0.format(Math.round(x.held))+" einbehalten","CHF "+nf0.format(Math.round(x.held))+" held"),190,y,{align:"right"});y+=4.5;}});y+=3;}
   font(7.5);gray(1);const note=doc.splitTextToSize(closed?L("Endkosten: abgerechnete Beträge gemäss Schlussrechnungen der Handwerker, Regie eingeschlossen, ohne MwSt.-Korrekturen nach Abschluss. Abweichung: Endkosten minus Kostenvoranschlag.","Final cost: billed amounts per contractors' final invoices, time & materials included. Deviation: final cost minus estimate."):L("Provisorisch: Das Projekt ist noch nicht abgeschlossen. Endkosten sind die Prognose, also Werkvertrag oder bisher abgerechnet, je nachdem was höher ist, plus Regie. Abweichung: Endkosten minus Kostenvoranschlag.","Provisional: the project is not closed yet. Final cost is the forecast. Deviation: final cost minus estimate."),170);
   doc.text(note,20,y);gray(0);y+=note.length*3.6+8;
   /* prepared by the architect and site management, approved by the client */

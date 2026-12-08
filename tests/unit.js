@@ -218,6 +218,20 @@ test("Unterlagen: ersetzte Fassung zählt nicht mehr",()=>{
 test("Projekt: Ort aus dem Namen",()=>{
   eq(placeFromName("Haus Lindenweg 5 Thalwil"),"Thalwil","ohne Komma");eq(placeFromName("MFH Seestrasse 12, Wädenswil"),"Wädenswil","mit Komma");
   eq(placeFromName("Umbau Bahnhofstr. 12a Zürich"),"Zürich","Hausnummer mit Buchstabe");eq(placeFromName("EFH Bergstrasse 4"),"","ohne Ort");eq(placeFromName("Neubau Schule"),"","ohne Adresse");});
+/* Korrekturen und Entscheide vom 08.12.2026 */
+test("Firma: eingetippt, aber nicht gewählt, wird nie still angelegt",()=>{
+  D=base();D.contractors.push({id:"k2",name:"Dach Huber AG"});
+  eq(similarFirms("Huber Dach GmbH").map(k=>k.id),["k2"],"ähnliche Firma gefunden");eq(similarFirms("Spezialabbruch Test AG"),[],"keine ähnliche");});
+test("Bewerbung: Unterlage ohne Dokument nur mit Grund",()=>{
+  D=base();D.office={team:[],refs:[],partners:[{id:"pa1",name:"Brunner Bauingenieure AG",disc:["292"],street:"Seestrasse 120",zip:"8810",city:"Horgen",staff:24,people:[{role:"pl",n:"Reto Brunner"}]}]};
+  D.tenders=[{id:"t1",status:"arbeit",reqs:[],docs:[{id:"d1",de:"Honorarangebot",en:"Fee offer"},{id:"d5",de:"Partnerbüro Bauingenieurwesen",en:"Partner office"}],done:{},partners:{}}];const t=D.tenders[0];
+  t.done.d1="Auf Papier";const d1=docsOf(t).find(d=>d.id==="d1");yes(d1.done&&/Auf Papier/.test(d1.sub),"Grund steht in der Zeile");
+  t.done.d1=true;yes(/erledigt/.test(docsOf(t).find(d=>d.id==="d1").sub),"alte Daten: erledigt");
+  eq(partnerDiscOf("Partnerbüro Bauingenieurwesen"),"292","Fachbereich aus dem Namen");
+  let p=docsOf(t).find(d=>d.id==="d5");yes(!p.done&&!p.pa,"ohne Partnerbüro offen");
+  t.partners={"292":"pa1"};p=docsOf(t).find(d=>d.id==="d5");yes(!p.done&&p.draft&&/Entwurf aus dem Büroprofil, bitte prüfen/.test(p.sub)&&/24 Angestellte/.test(p.sub),"Partner gewählt: Entwurf, nicht erfüllt");
+  t.done.d5="partner:pa1";yes(docsOf(t).find(d=>d.id==="d5").done,"erst nach Bestätigung erfüllt");
+  t.partners={"292":"pa2"};yes(!docsOf(t).find(d=>d.id==="d5").done,"anderes Partnerbüro: wieder zu prüfen");});
 D=keep;
 window.__unit=results;
 })();

@@ -39,6 +39,9 @@ async def main():
       c=await pg.query_selector('.tdocs input[type=checkbox]:not(:checked):not(:disabled)')
       if not c: break
       await c.click();await pg.wait_for_timeout(150)
+      # since B24 (08.12.2026) ticking without a file asks for the reason
+      if await pg.locator('#overlay [data-for=fWhy] .pk').count():
+        await pg.locator('#overlay [data-for=fWhy] .pk').first.click();await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(150)
     await pg.click('[data-act="t-submit"]');await pg.wait_for_timeout(200)
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(150)
     ok('Einreichen verlangt die Checkliste',await pg.evaluate("T('t2').status")=="arbeit")

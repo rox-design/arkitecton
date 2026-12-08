@@ -27,7 +27,7 @@ const fromHere=target=>{S.from=S.view!==target?{view:S.view,top:document.getElem
 const BACK_I=`<span aria-hidden="true">‹</span>`;
 const backBtn=(act,label)=>S.from?`<button type="button" class="back" data-act="back-from">${BACK_I}${vName(S.from.view)}</button>`:`<button type="button" class="back" data-act="${act}">${BACK_I}${label}</button>`;
 function go(v){if(!VIEWS.includes(v))v="uebersicht";closeAll();if(v!==S.view)S.mid=null;if(v!=="handwerker")S.cmpBack=null;S.view=v;if(v!=="handwerker")S.kid=null;if(v!=="ausschreibungen")S.tid=null;try{history.replaceState(null,"",location.pathname+location.search+"#"+v);}catch(e){}render();document.getElementById("main").scrollTop=0;}
-const openForm=(f,id,w)=>{const keepDrawer=S.drawer,keepQ=S.quote;closeAll();S.form={f,id:id||null,w:w||null,back:keepDrawer,backQ:keepQ};renderOverlay();};
+const openForm=(f,id,w)=>{const keepDrawer=S.drawer,keepQ=S.quote;closeAll();S.form={f,id:id||null,w:w==null||w===""?null:w,back:keepDrawer,backQ:keepQ};renderOverlay();};
 
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.classList&&d.classList.contains("site")&&S.kOpen)S.kOpen.ids[d.dataset.pid]=d.open;},true);
 document.addEventListener("click",e=>{const lb=e.target.closest&&e.target.closest("label");const fi=lb&&lb.querySelector('input[type=file]');if(fi&&e.target!==fi){e.preventDefault();fi.click();}},true);
@@ -173,7 +173,8 @@ document.addEventListener("click",e=>{
     case "t-protmail":{const t=T(id);t.protAsked=iso(TODAY);render();location.href=protMail(t);break;}
     case "t-link":{const t=T(id);t.link=t.link||{};t.link[el.dataset.d]=el.dataset.f;render();toast(L("Aus Büro-Unterlagen übernommen","Taken from firm documents"));break;}
     case "t-unlink":{const t=T(id);if(t.link)delete t.link[el.dataset.d];openForm("tlink",id,el.dataset.d);break;}
-    case "t-doc":{const t=T(el.dataset.t);t.done[el.dataset.d]=!t.done[el.dataset.d];render();break;}
+    /* ticking without a file asks for the reason (B24); unticking takes it back */
+    case "t-doc":{const t=T(el.dataset.t);if(!t)break;const dd=el.dataset.d;if(t.done[dd]){snap();delete t.done[dd];saveData();render();}else{el.checked=false;openForm("tdone",t.id,dd);}break;}
     case "sheet":if(ERF&&el.dataset.k==="k-add"){openForm("e-wkv");break;}if(isDesk()&&el.closest("#main .stats")){closeAll();S.tsel=S.tsel===el.dataset.k?null:el.dataset.k;{const m=document.getElementById("main"),st=m?m.scrollTop:0;render();if(m){m.scrollTop=st;requestAnimationFrame(()=>{m.scrollTop=st;});}}break;}
       closeAll();S.sheet=el.dataset.k;renderOverlay();break;
     case "aif":if(el.dataset.g==="s")S.aif=el.dataset.f;else S.ait=el.dataset.f;render();break;

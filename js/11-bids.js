@@ -43,6 +43,9 @@ const crewMember=c=>c.m?(((D.office||{}).team)||[]).find(x=>x.id===c.m)||null:nu
 const crewName=c=>{const m=crewMember(c);return m?m.name+(c.pct?" ("+c.pct+" %)":""):L("offen","open");};
 /* the same person planned in other open tenders */
 /* tenders that can still bind people: in preparation, or submitted with the decision pending */
+const TDONE_WHY=[["papier","Auf Papier","On paper"],["partner","Liefert das Partnerbüro","Provided by the partner office"],["unterschrieben","Unterschrieben","Signed"]];
+/* the reason a document was ticked without a file; old data (true) shows as «erledigt» */
+const doneWhy=v=>typeof v==="string"&&v?v:L("erledigt","done");
 const bindsT=x=>x.status==="neu"||x.status==="arbeit"||x.status==="eingereicht"||x.status==="pq";
 function crewElsewhere(t,mid){return D.tenders.filter(x=>x!==t&&bindsT(x)&&(x.crew||[]).some(c=>c.m===mid));}
 const memberInfo=m=>{const cr=curRole(m),y=cr?roleYears(m,cr):roleYears(m);return [cr?tx(ROLES[cr]):"",y?yrs(y):"",(m.extra||[]).includes("blfa")?L("eidg. Fachausweis","federal certificate"):"",(m.extra||[]).includes("qes")?"QES":""].filter(Boolean).join(" · ");};
@@ -51,11 +54,14 @@ function crewLoad(t,mid){const here=crewOf(t).filter(c=>c.m===mid),oth=crewElsew
   const sum=a=>a.reduce((s,c)=>s+(c.pct||0),0),tot=sum(here)+oth.reduce((s,[,cs])=>s+sum(cs),0);
   const all=here.concat(...oth.map(o=>o[1]));
   return {here:sum(here),hereMiss:here.some(c=>!c.pct),oth,tot,known:all.some(c=>c.pct),miss:all.filter(c=>!c.pct).length};}
+/* workload of a person in the other tenders, shown when choosing who takes a role (B25) */
+function otherLoad(t,mid){const ld=crewLoad(t,mid),o=ld.tot-ld.here;if(!ld.oth.length)return L("in keiner anderen Ausschreibung","in no other tender");
+  return o?(ld.oth.some(([,cs])=>cs.some(c=>!c.pct))?L("mindestens ","at least "):"")+o+L(" % in anderen Ausschreibungen"," % in other tenders"):L("in anderen Ausschreibungen, Pensum fehlt","in other tenders, workload missing");}
 function crewBlock(t,c){
   const cr=crewOf(t),set=cr.filter(x=>x.m).length;
   const rows=cr.map((x,i)=>{const m=crewMember(x),oth=m?crewElsewhere(t,m.id):[];
     const ld=m&&oth.length?crewLoad(t,m.id):null,hot=ld&&ld.tot>100;
-    return row({act:"form",id:t.id,c:m?(hot?"crit":"ok"):"n",title:esc(crewRole(x)),meta:m?esc(m.name)+" · "+esc(memberInfo(m)):L("noch niemand zugewiesen","nobody assigned yet"),amt:x.pct?x.pct+" %":"",label:ld?(ld.known?(ld.miss?L("mind. ","at least "):L("geplant ","planned "))+ld.tot+" %":L("auch bei "+oth.length+" anderen","also in "+oth.length+" others")):m?"":L("zuweisen","assign"),lc:hot?"crit":ld?"n":"acc"}).replace('data-act="form"',`data-act="form" data-f="crew"${c?" disabled":""}`);}).join("");
+    return row({act:"form",id:t.id,c:m?(hot?"crit":"ok"):"n",title:esc(crewRole(x)),meta:m?esc(m.name)+" · "+esc(memberInfo(m)):L("noch niemand zugewiesen","nobody assigned yet"),amt:x.pct?x.pct+" %":"",label:ld?(ld.known?(ld.miss?L("mindestens ","at least "):L("geplant ","planned "))+ld.tot+" %":L("auch bei "+oth.length+" anderen","also in "+oth.length+" others")):m?"":L("zuweisen","assign"),lc:hot?"crit":ld?"n":"acc"}).replace('data-act="form"',`data-act="form" data-f="crew" data-w="${i}"${c?" disabled":""}`);}).join("");
   const seen={},over=cr.map(crewMember).filter(m=>m&&!seen[m.id]&&(seen[m.id]=1)).map(m=>[m,crewLoad(t,m.id)]).filter(([,l])=>l.oth.length);
   const hot=over.filter(([,l])=>l.tot>100).length,free=cr.length-set;
   const pc=v=>v?v+" %":L("ohne Pensum","no workload");const wait=x=>waitT(x)?L(" (Entscheid offen)"," (decision pending)"):"";
@@ -171,12 +177,20 @@ function bidFormDef(F){
       +fld("fROwn",L("Ihr Preis CHF","Your price CHF"),r.own||"",{mode:"decimal"})+(won?"":fld("fRWinP",L("Zuschlagspreis CHF","Winning price CHF"),r.win||"",{mode:"decimal"}))
       +fld("fRLow",L("Tiefster Preis CHF","Lowest price CHF"),r.low||"",{mode:"decimal"})+fld("fRN",L("Anzahl Angebote","Number of bids"),r.n||"",{mode:"numeric"})
       +fld("fRRank",L("Ihr Rang beim Preis","Your price rank"),r.rank||"",{mode:"numeric",hint:L("1 = tiefster Preis. Steht im Offertöffnungsprotokoll.","1 = lowest. See the opening minutes.")})};}
+  /* the partner office draft (B27): the details from the office profile, confirmed by the office */
+  if(F.f==="tpdoc"){const d=docsOf(t).find(x=>x.id===F.w),pa=d&&d.pa;if(!pa)return null;const ppl=r=>((pa.people||[]).find(x=>x.role===r)||{}).n||"";
+    const li=(k,v)=>v?`<dt>${k}</dt><dd>${esc(String(v))}</dd>`:"";
+    return {title:d.t,save:d.done?L("Schliessen","Close"):L("Angaben stimmen","Details are correct"),
+      body:`<div class="f wide"><p class="hint">${L("Entwurf aus dem Büroprofil «Partnerbüros». Bitte prüfen, ob die Angaben für diese Bewerbung stimmen.","Draft from the office profile «Partner offices». Please check that the details are right for this application.")}</p><dl class="kv">${li(L("Büro","Office"),pa.name)}${li(L("Adresse","Address"),[pa.street,[pa.zip,pa.city].filter(Boolean).join(" ")].filter(Boolean).join(", "))}${li(L("Angestellte","Staff"),pa.staff)}${li(L("Projektleitung","Project lead"),ppl("pl"))}${li(L("Fachbauleitung","Specialist site management"),ppl("fbl"))}${li(L("E-Mail","Email"),pa.email)}</dl><button type="button" class="ghost link" data-act="form" data-f="partner" data-id="${pa.id}">${L("Im Büroprofil ändern","Change in the office profile")}</button></div>`};}
+  /* a document ticked without a file (B24): only with a short reason, tapped not typed */
+  if(F.f==="tdone"){const d=docsOf(t).find(x=>x.id===F.w);return {title:d?d.t:L("Unterlage","Document"),save:L("Als erledigt vermerken","Mark as done"),
+    body:`<div class="f wide">${pkLab(L("Warum ohne Dokument?","Why without a document?"))}${pks("fWhy",TDONE_WHY.map(x=>[x[0],L(x[1],x[2])]),"")}</div>`+fld("fWhyT",L("Anderer Grund","Other reason"),"",{wide:true})};}
   /* the paper copy: tapping the step only opens this sheet; it counts as sent once the office confirms (Grundsatz «vorbereitet statt gesendet») */
   if(F.f==="paper"){const pp=t.paper||{};return {title:L("Auf Papier einreichen","Submit on paper"),save:L("Papiereingabe ist versendet","Paper copy is sent"),body:`<div class="f wide"><p>${L("Zusätzlich zur Eingabe online verlangt die Vergabestelle das Angebot auf Papier","In addition to the online submission, the contracting authority wants the bid on paper")}${pp.due?L(", bis "," by ")+fdate(pp.due):""}${pp.how?" ("+esc(pp.how)+")":""}.</p><p class="hint">${L("Erst bestätigen, wenn der Umschlag wirklich unterwegs ist. Ohne Bestätigung bleibt der Schritt offen.","Confirm only once the envelope is really on its way. Without confirmation the step stays open.")}</p></div>`};}
   if(F.f==="crew"){if(!F.lines)F.lines=crewOf(t).map(x=>({...x}));const tm=(((D.office||{}).team)||[]);
     const rows=F.lines.map((x,i)=>`<div class="crewline"><label class="fc"><span>${L("Rolle","Role")}</span><select id="cr${i}">${Object.keys(CREWR).map(k=>`<option value="${k}"${x.role===k?" selected":""}>${esc(L(...CREWR[k]))}</option>`).join("")}<option value="x"${!CREWR[x.role]?" selected":""}>${L("Andere Rolle …","Other role …")}</option></select></label>
       <label class="fc ctx"><span>${L("Bezeichnung der Rolle","Role name")}</span><input id="ct${i}" autocomplete="off" value="${esc(x.t||"")}" placeholder="${L("z. B. Kostenplanung","e.g. cost planning")}"></label>
-      <label class="fc"><span>${L("Person","Person")}</span><select id="cm${i}"><option value="">${L("noch offen","not yet")}</option>${tm.map(m=>`<option value="${m.id}"${x.m===m.id?" selected":""}>${esc(m.name)}${memberInfo(m)?" · "+esc(memberInfo(m)):""}</option>`).join("")}</select></label>
+      <label class="fc"><span>${L("Person","Person")}</span><select id="cm${i}"><option value="">${L("noch offen","not yet")}</option>${tm.map(m=>`<option value="${m.id}"${x.m===m.id?" selected":""}>${esc(m.name)}${memberInfo(m)?" · "+esc(memberInfo(m)):""} · ${esc(otherLoad(t,m.id))}</option>`).join("")}</select></label>
       <label class="fc"><span>${L("Pensum %","Workload %")}</span><input id="cp${i}" inputmode="numeric" autocomplete="off" value="${x.pct||""}"></label>
       <button type="button" class="ib sm" aria-label="${L("Rolle entfernen","Remove role")}" data-act="crew-del" data-c="${i}">${ico("trash")}</button></div>`).join("");
     return {title:L("Team für diese Ausschreibung","Team for this tender"),body:`<div class="f wide">${rows}<button type="button" class="ghost" data-act="crew-add">${L("+ Rolle","+ Role")}</button><span class="hint">${L("Personen kommen aus dem Büroprofil. Die Eignungsprüfung nimmt die zugewiesene Person.","People come from the office profile. The eligibility check uses the assigned person.")}</span></div>`};}
@@ -187,7 +201,7 @@ function bidFormDef(F){
 }
 function bidSubmit(F,fail){
   if(teamSubmit(F,fail))return true;
-  const t=D.tenders.find(x=>x.id===F.id);if(!t||!["tsub","tres","tlink","crew","paper"].includes(F.f))return false;
+  const t=D.tenders.find(x=>x.id===F.id);if(!t||!["tsub","tres","tlink","crew","paper","tdone","tpdoc"].includes(F.f))return false;
   const ck=id=>!!(document.getElementById(id)||{}).checked,n=id=>num(val(id));
   if(F.f==="tsub"){if(!ck("fC1")||!ck("fC2")){fail(L("Bitte beide Punkte prüfen und abhaken.","Please check and tick both points."));return true;}
     if(!val("fSubD")){fail(L("Datum fehlt.","Date missing."),"fSubD");return true;}
@@ -205,6 +219,9 @@ function bidSubmit(F,fail){
     t.res=Object.assign(t.res||{},{at:val("fRAt"),own:own||null,low:n("fRLow")||null,n:n("fRN")||null,rank:n("fRRank")||null,winner:won?((D.firm||{}).name||""):val("fRWin"),win:won?own||null:n("fRWinP")||null});
     if(w!=="edit")t.status=won?"gewonnen":"verloren";
     closeAll();render();toast(w==="edit"?L("Gespeichert","Saved"):tx(TST[t.status]),0,false,true);return true;}
+  if(F.f==="tpdoc"){const d=docsOf(t).find(x=>x.id===F.w);if(d&&d.pa&&!d.done){snap();t.done[F.w]="partner:"+d.pa.id;saveData();}closeAll();render();if(d&&d.pa&&!d.done)toast(L("Angaben des Partnerbüros bestätigt","Partner office details confirmed"),0,false,true);return true;}
+  if(F.f==="tdone"){const w=val("fWhy"),o=val("fWhyT");if(!w&&!o)return fail(L("Grund antippen.","Tap a reason."));
+    snap();t.done[F.w]=o||L(...TDONE_WHY.find(x=>x[0]===w).slice(1));saveData();closeAll();render();return true;}
   if(F.f==="paper"){snap();t.paper=Object.assign(t.paper||{},{done:iso(TODAY)});saveData();closeAll();render();toast(L("Papiereingabe als versendet vermerkt","Paper copy marked as sent"),0,false,true);return true;}
   if(F.f==="crew"){readCrew();t.crew=F.lines.filter(x=>CREWR[x.role]||(x.t||"").trim()).map(x=>({role:x.role,t:CREWR[x.role]?undefined:x.t.trim(),m:x.m||null,pct:x.pct||null}));closeAll();render();toast(L("Team gespeichert","Team saved"));return true;}
   if(F.f==="tlink"){const r=document.querySelector('input[name="fLk"]:checked');if(!r){fail(L("Bitte ein Dokument wählen.","Please pick a document."));return true;}

@@ -173,7 +173,7 @@ section{padding:120px 0}
 .ex .feat .tag i{width:150px;height:150px;border-radius:12px;background:var(--soft) url(img/landing/phone.webp) center top/cover}
 .ex .feat .tag i::after{display:none}
 @media (prefers-color-scheme:dark){.ex .feat .tag i{background-image:url(img/landing/phone-dark.webp)}}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-top:72px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:72px}
 .stats div{text-align:center;padding:10px 16px;border-left:1px solid var(--line)}
 .stats div:first-child{border-left:0}
 .stats b{display:block;font-size:clamp(2.2rem,4vw,3.2rem);font-weight:400;letter-spacing:-.03em;line-height:1.1}
@@ -234,7 +234,7 @@ footer{padding:96px 0 0;overflow:hidden}
   .ring>*{grid-column:1!important;grid-row:auto!important;justify-self:stretch!important;transform:none!important;max-width:none}
   .ring .mid{order:-1;margin-bottom:24px}
   .ex{grid-template-columns:1fr}.ex .feat{grid-column:auto;grid-row:auto}
-  .stats{grid-template-columns:1fr 1fr;row-gap:28px}.stats div:nth-child(3){border-left:0}
+  .stats{grid-template-columns:1fr;row-gap:28px}.stats div{border-left:0}
   .cols{grid-template-columns:1fr}
   .mosaic{grid-template-columns:repeat(12,1fr);gap:6px}
   .tabs button{padding:0 12px}
@@ -265,7 +265,7 @@ footer{padding:96px 0 0;overflow:hidden}
 <header id="hd"><div class="wrap hd">
   <a class="logo" href="#top" aria-label="arkitecton, nach oben"><svg viewBox="0 0 30 30" aria-hidden="true"><rect class="mk-ink" x="3" y="20" width="24" height="7"/><rect class="mk-ink" x="7" y="9" width="9" height="11"/><rect class="mk-ink" x="16" y="14" width="7" height="6"/><rect class="mk-red" x="16" y="3" width="6" height="6"/></svg><span class="lw">arkitecton</span></a>
   <nav class="top" aria-label="Seite"><a href="#so">So funktioniert es</a><a href="#funktionen">Funktionen</a><a href="#detail">Im Detail</a><a href="#fragen">Fragen</a></nav>
-  <span class="acts"><a class="btn ghost" href="login/">Anmelden</a><a class="btn" href="app/">Testversion</a></span>
+  <span class="acts"><a class="btn" href="app/">Testversion</a></span>
 </div></header>
 
 <main id="top">
@@ -337,7 +337,6 @@ footer{padding:96px 0 0;overflow:hidden}
     <div><b data-v="1-9">1-9</b><span>Personen pro Büro</span></div>
     <div><b data-n="2">2</b><span>Arten von Rechnungen</span></div>
     <div><b data-n="4">4</b><span>Status für Handwerkerrechnungen</span></div>
-    <div><b data-n="0">0</b><span>Anmeldungen in der App</span></div>
   </div>
   <p class="nxr"><a class="nx" href="#fragen">Weiter: Fragen<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a></p>
 </div></section>

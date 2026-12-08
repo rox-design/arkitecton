@@ -18,7 +18,8 @@ async function replaceDoc(oldId,file){const o=DOCS().find(x=>x.id===oldId);if(!o
   const id=newId("f");await FDB.put(id,file);
   const d={id,scope:o.scope,ref:o.ref,name:file.name,type:file.type,size:file.size,date:iso(TODAY)};["kind","pid","kid"].forEach(k=>{if(o[k]!=null)d[k]=o[k];});
   DOCS().push(d);o.replacedBy=id;o.replacedOn=iso(TODAY);
-  D.tenders.forEach(t=>Object.keys(t.link||{}).forEach(k=>{if(t.link[k]===oldId)t.link[k]=id;}));
+  /* only open applications take the new version; submitted ones keep the version that was submitted */
+  D.tenders.filter(t=>t.status==="neu"||t.status==="arbeit").forEach(t=>Object.keys(t.link||{}).forEach(k=>{if(t.link[k]===oldId)t.link[k]=id;}));
   saveData();render();toast(L("Ersetzt: ","Replaced: ")+o.name,0,0,1);if(o.until)openForm("docvalid",id);}
 const kindOf=n=>{const e=(String(n).split(".").pop()||"").toLowerCase();return e==="pdf"?"PDF":["doc","docx"].includes(e)?"Word":["xls","xlsx","csv"].includes(e)?"Excel":["jpg","jpeg","png","heic"].includes(e)?L("Bild","Image"):e.toUpperCase();};
 const fsize=b=>b>=1048576?(b/1048576).toFixed(1).replace(".0","")+" MB":Math.max(1,Math.round(b/1024))+" KB";

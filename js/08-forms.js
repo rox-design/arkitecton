@@ -159,7 +159,7 @@ function submitForm(){
   if(F.f==="project"){
     if(!val("fName")) return fail(L("Projektname fehlt.","Project name missing."));
     if(F.id){const x=D.projects.find(q=>q.id===F.id);Object.assign(x,{name:val("fName"),place:val("fPlace"),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),...(document.getElementById("fCEmail")?{cemail:val("fCEmail")}:{}),desc:val("fDesc"),closed:!!(document.getElementById("fClosed")||{}).checked});}
-    else{const x={id:newId("p"),name:val("fName"),place:val("fPlace")||placeFromName(val("fName")),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),cemail:val("fCEmail"),desc:val("fDesc"),budget:[]};D.projects.push(x);D.pid=x.id;S.view="uebersicht";}
+    else{const x={id:newId("p"),name:val("fName"),place:val("fPlace"),client:val("fClient"),cstreet:val("fCStreet"),czip:val("fCZip"),ccity:val("fCCity"),cemail:val("fCEmail"),desc:val("fDesc"),budget:[]};D.projects.push(x);D.pid=x.id;S.view="uebersicht";}
     backTo();render();return toast(L("Projekt gespeichert","Project saved"));
   }
   if(F.f==="contractor"){
@@ -383,7 +383,7 @@ function sheetHTML(){
   /* a Budget tile opens the BKP table with exactly the positions it counts; a position opens its explanation */
   if(/^bud:/.test(S.sheet)){const f=S.sheet.slice(4),all=budgetRows(),li=all.filter(BUD_F[f]||BUD_F.all),t=totals(all);
     const top=f==="all"?`<div class="bsum"><span>${L("Reserve","Reserve")}</span><b class="${t.rest<0?"up":""}">${chf(t.rest,false)}</b></div>`:"";
-    return sheetBox(({all:t.rev?L("Kostenvoranschlag rev.","Revised estimate"):L("Kostenvoranschlag","Cost estimate"),aw:L("Vergeben","Awarded"),no:L("Nicht vergeben","Not awarded"),over:L("Über Budget","Over budget")})[f]+" · "+li.length,top+budgetTable(li)+(f==="all"&&P()?costSendBox(P()):""),"wide");}
+    return sheetBox(({all:t.rev?L("Kostenvoranschlag rev.","Revised estimate"):L("Kostenvoranschlag","Cost estimate"),aw:L("Vergeben","Awarded"),no:L("Nicht vergeben","Not awarded"),over:L("Über Budget","Over budget")})[f]+" · "+li.length,(f==="all"&&P()?costSendBox(P()):"")+top+budgetTable(li),"wide");}
   /* a Home tile opens exactly the invoices it counts, across all projects */
   /* a Projekte tile opens exactly the projects (or budget positions) it counts */
   if(/^pj:/.test(S.sheet)){const k=S.sheet.slice(3),ps=projStats().filter(x=>!x.p.closed).filter((PJT[k]||PJT.all).f);
@@ -424,7 +424,9 @@ function sheetWrap(d,items){
 /* an SVG chart scales with its width; its labels must not: --k undoes the scale so they stay 12 px */
 function fitCharts(){document.querySelectorAll(".income .chart svg").forEach(s=>{const vb=s.viewBox.baseVal,w=s.getBoundingClientRect().width;if(vb&&vb.width&&w)s.style.setProperty("--k",(vb.width/w).toFixed(3));});}
 window.addEventListener("resize",()=>requestAnimationFrame(fitCharts));
-function renderOverlay(){queueMicrotask(fitCharts);queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
+function renderOverlay(){queueMicrotask(fitCharts);
+  /* team: opened from a role (e.g. «überbucht»), the person of that role gets the focus */
+  queueMicrotask(()=>{if(S.form&&S.form.f==="crew"&&S.form.w!=null&&!S.form.focused){const e=document.getElementById("cm"+S.form.w);if(e){S.form.focused=1;e.focus();e.scrollIntoView({block:"center"});}}});queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
   const o=document.getElementById("overlay");let h="";
   if(S.dscan) h=dscanHTML(); else if(S.mail) h=mailHTML(); else if(S.form) h=formHTML(); else if(S.quote) h=quoteHTML(); else if(S.bulk) h=bulkHTML(); else if(S.modal) h=captureHTML(); else if(S.sheet) h=sheetHTML(); else if(S.kvx) h=kvHTML(); else if(S.drawer&&INV(S.drawer)) h=drawerHTML(INV(S.drawer)); else if(S.fdrawer&&FE(S.fdrawer)) h=feeDrawerHTML(FE(S.fdrawer));
   o.innerHTML=h;o.classList.toggle("on",!!h);{const t=document.getElementById("toast");if(t){t.classList.toggle("top",!!h);if(h&&t.dataset.hint)t.classList.remove("on");}}

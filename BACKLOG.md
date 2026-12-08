@@ -21,6 +21,40 @@ Betroffene Stellen (Prüfung im Code am 04.12.2026):
 
 Geprüft ohne Befund: «Anfrage noch nicht gesendet» und «nicht gesendet» im Offertvergleich (stimmen), Einladung von Kollegen (vermerkt nichts als gesendet), Hinweis zur Sicherung in den Einstellungen, Beispieltext im Verlauf «Rückfrage gesendet: Ausmass Position 3 fehlt» (Beispieldaten).
 
+## Fragen an das Testbüro (Rox, 08.12.2026, auch im FigJam)
+
+Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder gebaut.
+
+1. **Regie:** Wie sammelt und prüft ihr die Regierapporte (Stunden, Material)? Wo liegen sie, wer unterschreibt sie? Gebt ihr Regie ohne Rapporte nie frei? Hängt: B40, Entscheid EB-1194.
+2. **Rückbehalt:** Wann gebt ihr den Rückbehalt frei: mit der Schlussrechnung, nach der Abnahme oder gegen einen Garantieschein? Hängt: Ablauf Rückbehalt bis Garantieende (unten).
+3. **Abnahme und Garantie:** Macht ihr eine Abnahme mit Mängelliste? Gibt es eine Garantieabnahme vor Ende der Garantiefrist, und wer erinnert daran? Hängt: Ablauf Rückbehalt bis Garantieende (unten).
+4. **Zahlung durch die Bauherrschaft:** Zahlt die Bauherrschaft den freigegebenen Betrag (nach Rückbehalt) mit der QR-Referenz der Handwerkerrechnung? Gibt das Probleme bei der Bank oder beim Handwerker? Hängt: eigener QR-Zahlteil der Zahlungsfreigabe (Teilzahlung mit QR-Referenz).
+5. **Originalrechnung:** Bekommt die Bauherrschaft die Originalrechnung von euch mit der Zahlungsfreigabe, oder direkt vom Handwerker? Hängt: Anhang der Originalrechnung ohne Zahlteil (Seite 3 der Zahlungsfreigabe).
+6. **Unterschriften:** Wer unterschreibt die Zahlungsfreigabe bei euch: Architekt, Bauleitung, Bauherrschaft? Hängt: Unterschriftsfelder im PDF der Zahlungsfreigabe.
+7. **Honorarrechnung:** Schreibt ihr einen Leistungszeitraum auf die Honorarrechnung (z.B. «November 2026»)? Hängt: B12.
+8. **Versand bestätigen:** Ist der Knopf «Ich habe die Mail gesendet» im Alltag zumutbar, oder vergesst ihr ihn? Hängt: Grundsatz «vorbereitet statt gesendet» (oberste Priorität oben).
+9. **Formulare für Ausschreibungen:** Dürfen wir leere Formulare aus früheren Ausschreibungen haben (Word oder PDF), zum Testen? Hängt: Formular-Agent, Schritt 4 (`agent-sandbox`).
+
+## Ablauf Rückbehalt bis Garantieende (Entscheid Rox 08.12.2026, nicht bauen vor der Klärung mit dem Testbüro, Fragen 2 und 3)
+
+Heute in der App (geprüft 08.12.2026):
+- Akonto: Rückbehalt in % aus dem Werkvertrag, sonst aus den Einstellungen, wird abgezogen und pro Rechnung festgehalten.
+- Schlussrechnung: gibt mit ihrer Freigabe automatisch alle Rückbehalte der Akonto frei, ohne Bedingung.
+- Abnahme: nur als Dokumentart «Abnahmeprotokoll / Mängelliste» bei der Firma, ohne Datum, ohne Mängel, ohne Status.
+- Garantieschein: Dokumentart mit «Garantie endet am» und Warnung vor Ablauf; nicht mit dem Rückbehalt verbunden.
+- Garantiefrist und Garantieabnahme: nur als Text im Werkvertrag (SIA 118, zwei Jahre ab Abnahme); keine Frist, keine Erinnerung.
+- Bauabrechnung (PDF): führt «Rückbehalte, Auszahlung gegen Garantieschein» als offenen Posten, obwohl die Schlussrechnung ihn schon freigibt.
+
+Ziel:
+1. Akonto: Rückbehalt abziehen (gibt es).
+2. Abnahme des Werks mit Protokoll und Mängelliste.
+3. Schlussrechnung: Freigabe des Rückbehalts nicht automatisch, sondern als eigener Schritt mit Bedingung (Abnahme erfolgt, keine wesentlichen offenen Mängel, oder Garantieschein erhalten).
+4. Garantieschein als Unterlage der Firma mit «Gültig bis» und Warnung vor Ablauf.
+5. Garantieabnahme vor Ende der Garantiefrist, mit Erinnerung rechtzeitig vorher.
+6. Ende: Garantieschein zurückgeben oder abgelaufen.
+
+Prozentsätze und Fristen nicht fest einbauen, sondern aus dem Werkvertrag bzw. den Einstellungen.
+
 ## Konzept: Firmenverzeichnis (Entscheid Rox 08.12.2026, bauen erst nach `behebung-2`)
 
 - Eigener Bereich «Firmen» in der Navigation, nicht im Büroprofil: das Büroprofil ist das eigene Büro, Firmen sind extern und werden täglich gebraucht.

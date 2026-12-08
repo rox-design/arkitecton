@@ -380,12 +380,12 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
         <div class="f"><label for="mSub">${L("Betreff","Subject")}</label><input id="mSub" value="${esc(m.subject)}"></div>
         <div class="f"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div></details>
       ${m.note?`<p class="hint mnote">${esc(m.note)}</p>`:""}
-      ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF beim Senden herunter, Sie hängen es an. Mit dem Server geht es automatisch mit.","arkitecton downloads the PDF when sending, you attach it. With the server it goes along automatically.")}</p>`:""}
+      ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF herunter, wenn Sie die Mail vorbereiten. Sie hängen es in Ihrem Mailprogramm an. Später kann arkitecton die Mail selbst senden.","arkitecton downloads the PDF when you prepare the email. You attach it in your mail program. Later arkitecton can send the email itself.")}</p>`:""}
       <div class="msend">
         <button type="button" class="btn mgmail" data-act="mail-go" data-v="google">${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
         <div class="mor" aria-hidden="true">${L("oder","or")}</div>
         <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse eingeben","Enter email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
-        <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Senden","Send")}</button>
+        <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Mail vorbereiten","Prepare email")}</button>
       </div>
     </div></div>`;}
 const MAILRX=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;

@@ -100,7 +100,7 @@
   "ziel": 5,
   "text": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
   "klicks": 5,
-  "eingaben": 1,
+  "eingaben": 0,
   "pfad": [
    [
     "Klick",
@@ -115,10 +115,6 @@
     "Kostenstand an die Bauherrschaft senden"
    ],
    [
-    "Eingabe",
-    "E-Mail-Adresse: graf@beispiel.ch"
-   ],
-   [
     "Klick",
     "Senden"
    ],
@@ -127,7 +123,7 @@
     "Ich habe die Mail gesendet"
    ]
   ],
-  "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt. Die Beispieldaten haben keine E-Mail-Adresse der Bauherrschaft: die Adresse ist hier eingetippt (offen, ob der Agent sie erfinden darf, siehe Satz zu Adressen im Systemprompt)",
+  "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse der Bauherrschaft aus dem Projekt vorausgefüllt (Beispieldaten: familie.graf@beispiel.invalid, nie zustellbar)",
   "zustand_geprueft": true,
   "abgefangen": [
    {
@@ -136,7 +132,7 @@
    },
    {
     "art": "mail",
-    "wert": "mailto:graf@beispiel.ch?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Verf%C3%BCgung.%"
+    "wert": "mailto:familie.graf@beispiel.invalid?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Ver"
    }
   ],
   "skriptfehler": []

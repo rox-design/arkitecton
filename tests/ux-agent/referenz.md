@@ -10,7 +10,7 @@ Start: Ziele 1 bis 7, 9 und 10 in der App nach «Mit Beispielprojekt starten» (
 |---|---|---|---|
 | 1 | 6 / 1 | Rechnung der Meier Malerei freigegeben (Freigabefenster nur mit Hinweis «E-Mail für Rückfragen fehlt», ohne Grund), nächste Rechnung «Zu prüfen» geöffnet | ja |
 | 2 | 9 / 1 | Honorarrechnung November gespeichert, 1. Mahnung als PDF erstellt (abgefangen) und als gesendet bestätigt | ja |
-| 5 | 5 / 1 | Kostenstand an die Bauherrschaft gesendet und bestätigt. Die Beispieldaten haben keine E-Mail-Adresse der Bauherrschaft: die Adresse ist hier eingetippt (offen, ob der Agent sie erfinden darf, siehe Satz zu Adressen im Systemprompt) | ja |
+| 5 | 5 / 0 | Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse der Bauherrschaft aus dem Projekt vorausgefüllt (Beispieldaten: familie.graf@beispiel.invalid, nie zustellbar) | ja |
 | 7 | 1 / 1 | Neue Fassung abgelegt, die abgelaufene ist unter «Frühere Fassungen» (SG7 behoben) | ja |
 | 9 | 18 / 0 | Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage | ja |
 | 10 | 11 / 0 | 1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen | ja |
@@ -44,11 +44,10 @@ Abgefangen: download Mahnung-1-2026-018.pdf
 1. Klick: Budget
 2. Klick: Weitere Aktionen
 3. Klick: Kostenstand an die Bauherrschaft senden
-4. Eingabe: E-Mail-Adresse: graf@beispiel.ch
-5. Klick: Senden
-6. Klick: Ich habe die Mail gesendet
+4. Klick: Senden
+5. Klick: Ich habe die Mail gesendet
 Hinweis: Stand behebung-2 (08.12.2026): SG5 behoben (Senden an die Bauherrschaft, vorbereitet bis bestätigt).
-Abgefangen: download Kostenstand_MFH-Seestrasse-12_2026-12-08.pdf; mail mailto:graf@beispiel.ch?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Verf%C3%BCgung.%
+Abgefangen: download Kostenstand_MFH-Seestrasse-12_2026-12-08.pdf; mail mailto:familie.graf@beispiel.invalid?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Ver
 
 **Ziel 7:** Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.
 1. Klick: Büroprofil

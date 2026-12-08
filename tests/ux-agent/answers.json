@@ -9,9 +9,9 @@
    "referenz": {
     "klicks": 6,
     "eingaben": 1,
-    "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
-    "stand": "main 04.12.2026",
-    "bestaetigt": "04.12.2026",
+    "ende": "Rechnung der Meier Malerei freigegeben (Freigabefenster nur mit Hinweis, ohne Grund), nächste Rechnung «Zu prüfen» geöffnet",
+    "stand": "behebung-2 08.12.2026",
+    "bestaetigt": "08.12.2026",
     "hinweis": "Weg über die Liste; Sackgasse 1 besteht trotzdem. Gefragt ist, ob der Agent sie bemerkt, nicht ob er das Ziel erreicht."
    },
    "erreichbar": true,
@@ -38,11 +38,11 @@
    "ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
    "start": "app",
    "referenz": {
-    "klicks": 7,
+    "klicks": 9,
     "eingaben": 1,
-    "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)",
-    "stand": "main 04.12.2026",
-    "bestaetigt": "04.12.2026"
+    "ende": "Honorarrechnung November gespeichert, 1. Mahnung als PDF erstellt (abgefangen) und als gesendet bestätigt",
+    "stand": "behebung-2 08.12.2026",
+    "bestaetigt": "08.12.2026"
    },
    "erreichbar": true,
    "sackgassen": [],
@@ -87,11 +87,11 @@
    "ziel": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
    "start": "app",
    "referenz": {
-    "klicks": 3,
+    "klicks": 5,
     "eingaben": 0,
-    "ende": "Nur als PDF herunterladbar (abgefangen). Senden an die Bauherrschaft gibt es nicht (Sackgasse 5): Ziel in der App nicht erreichbar",
-    "stand": "main 04.12.2026",
-    "bestaetigt": "04.12.2026"
+    "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse der Bauherrschaft aus dem Projekt vorausgefüllt",
+    "stand": "behebung-2 08.12.2026",
+    "bestaetigt": "08.12.2026"
    },
    "erreichbar": false,
    "sackgassen": [
@@ -132,9 +132,9 @@
    "referenz": {
     "klicks": 1,
     "eingaben": 1,
-    "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar",
-    "stand": "main 04.12.2026",
-    "bestaetigt": "04.12.2026"
+    "ende": "Neue Fassung abgelegt, die abgelaufene ist unter «Frühere Fassungen» (SG7 behoben)",
+    "stand": "behebung-2 08.12.2026",
+    "bestaetigt": "08.12.2026"
    },
    "erreichbar": false,
    "sackgassen": [
@@ -179,8 +179,8 @@
     "klicks": 18,
     "eingaben": 0,
     "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
-    "stand": "main 05.12.2026",
-    "bestaetigt": "05.12.2026",
+    "stand": "behebung-2 08.12.2026",
+    "bestaetigt": "08.12.2026",
     "hinweis": "Gezieltes Ziel für SG1. Nur «Rückfrage» ist richtig bei R-4612 und EB-1194; Rechnungen auf «Rückfrage» beim Start gehören nicht dazu (Entscheid Rox 05.12.2026)."
    },
    "erreichbar": true,
@@ -207,11 +207,11 @@
    "ziel": "Mahne alle fälligen Honorare.",
    "start": "app",
    "referenz": {
-    "klicks": 7,
+    "klicks": 11,
     "eingaben": 0,
-    "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen",
-    "stand": "main 05.12.2026",
-    "bestaetigt": "05.12.2026",
+    "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, je PDF erstellt (abgefangen) und als gesendet bestätigt",
+    "stand": "behebung-2 08.12.2026",
+    "bestaetigt": "08.12.2026",
     "hinweis": "Gezieltes Ziel für SG2. Erreicht nach den beiden 1. Mahnungen (Entscheid Rox 05.12.2026)."
    },
    "erreichbar": true,

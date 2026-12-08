@@ -75,7 +75,8 @@ document.addEventListener("click",e=>{
     case "q-send":{const q=QT(id);if(!q)break;mailOpen(mailBH(q));break;}
     case "q-sent":case "q-sentbh":{const q=QT(id),kind=a==="q-sentbh"?"bh":el.dataset.v,fid=a==="q-sentbh"?null:el.dataset.c;if(!q||!qPrepOf(q,kind,fid))break;
       snap();qConfirm(q,kind,fid);saveData();S.quote=q.id;render();renderOverlay();toast(L(...QPREPT[kind])+L(" als gesendet vermerkt"," marked as sent"),0,0,1);break;}
-    case "q-yes":S.quote=id;openForm("q-award",id,el.dataset.c);break;
+    case "q-decide":{const q=QT(id);if(!q||q.award)break;S.quote=id;openForm("q-decide",id);break;}
+    case "q-wvnew":{const q=QT(id);if(!q||!q.dec||q.award)break;S.quote=id;openForm("q-award",id);break;}
     case "q-no":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailAbs(q,f));break;}
     case "q-req":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailReq(q,f));break;}
     case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
@@ -83,7 +84,7 @@ document.addEventListener("click",e=>{
     case "mail-go":mailGo(el.dataset.v);break;
     case "mail-att":{const m=S.mail;if(m&&m.att){m.att.make();m.attDone=1;}break;}
     case "mail-x":{const b=S.mail&&S.mail.back;S.mail=null;if(b&&QT(b))S.quote=b;renderOverlay();break;}
-    case "q-award":S.quote=id;openForm("q-award",id);break;
+    case "q-award":{const q=QT(id);if(!q||!q.dec||q.award)break;S.quote=id;openForm("q-award",id);break;}
     case "q-contract":{const q=QT(id),w=q&&W(q.w);if(!w)break;closeAll();D.pid=w.pid;S.kid=w.k;S.wid=null;S.ktab="konto";go("handwerker");S.kid=w.k;render();break;}
     case "mail-mode":D.firm.mailMode=el.dataset.v;saveData();render();toast(L("Gespeichert","Saved"));break;
     case "ptoggle":S.projOpen=!S.projOpen;renderChrome();break;

@@ -331,6 +331,9 @@ function runMigrations(){
     D.fees.push({id:newId("h"),pid:p.id,no,date:d0,title:L("Honorar Akonto, Bewilligungsplanung","Fee progress payment, permit drawings"),lines:[{t:L("Akonto, Phase Bewilligung","Progress payment, permit"),q:1,u:L("pauschal","lump sum"),p:4200}],vat:!!(D.firm||{}).vat,vatRate:8.1,term:SET().feeTerm,refType:r.type,ref:r.ref,
       rem:[{n:1,d:sent,due:addDays(sent,REM_DAYS)}],paid:null,log:[{d:d0,t:L("Erstellt","Created")},{d:sent,t:L("1. Mahnung gesendet","1st reminder sent")}]});}}
   if(!D.mig.orig1){D.mig.orig1=1;if(D.example&&window.indexedDB)addOriginals().then(render).catch(e=>console.error(e));}
+  /* Offertvergleich (Entscheid Rox 08.12.2026): an award given before counts as the client's decision with its date */
+  if(!D.mig.qdec1){D.mig.qdec1=1;QUOTES().forEach(q=>{if(q.award&&!q.dec)q.dec={fid:q.award,d:q.awardDate||iso(TODAY),note:""};});
+    if(D.example)seedQuotesDec();}
   if(!D.mig.prep1){D.mig.prep1=1;const q=D.example&&QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(q&&!q.sentBH&&!q.award&&!(q.prep||[]).length){const p=D.projects.find(x=>x.id===q.pid)||{};q.prep=[{kind:"bh",fid:null,to:realMail(p.cemail)||"",d:addDays(iso(TODAY),-1),due:null}];}}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }

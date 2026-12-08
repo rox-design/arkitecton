@@ -1658,3 +1658,11 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* SG1: next invoice to check, inside the invoice drawer */
 .nextinv{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px}
 .nextinv .l{font-size:.875rem;color:var(--muted)}
+
+/* choice chips (reasons in the approval window): pill shaped, clearly not an input field; the choice is filled and ticked */
+.pks.pkchip{display:flex;flex-wrap:wrap;gap:8px}
+.pks.pkchip .pk{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--hover);font-size:.9375rem}
+.pks.pkchip .pk.on{border:0;padding:0 16px;background:var(--ink);color:var(--bg)}
+.pks.pkchip .pk.on::before{content:"✓";font-weight:600}
+/* the hidden attribute always hides, also on buttons styled with display:flex (Rückfrage, Mahnung: confirm only after preparing) */
+[hidden]{display:none!important}

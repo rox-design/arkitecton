@@ -138,7 +138,7 @@ document.addEventListener("click",e=>{
     case "fee-pdf":{const f=FE(id);feePDF(f,0).then(()=>{if(!(f.log||[]).some(x=>x.t===L("PDF erstellt","PDF created"))){logInv(f,L("PDF erstellt","PDF created"));render();}}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "fee-remind":{const f=FE(id);if(!f||!remLevel(f))break;openForm("remind",id);break;}
     case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
-    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(n)remPrep(f,n);break;}
+    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;remPrep(f,n);location.href=el.dataset.href;break;}
     case "rem-setmail":{const f=FE(S.form&&S.form.id),p=f&&PJ(f.pid),v=(val("fRMail")||"").trim(),err=document.getElementById("fRMailErr");if(!p)break;
       if(!MAILRX.test(v)||!realMail(v)){if(err)err.textContent=L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid.");break;}
       snap();p.cemail=v;saveData();openForm("remind",f.id);toast(L("E-Mail der Bauherrschaft gespeichert","Client's email saved"),0,0,1);break;}

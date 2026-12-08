@@ -1,6 +1,6 @@
-# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand 08.12.2026, Branch behebung-2, nur Ziele 1, 2, 9, 10)
+# Referenz UX-Agent: Klicks und Eingaben pro Ziel (Stand 08.12.2026, Branch behebung-2, Ziele der Kontrollrunde)
 
-Von Rox bestätigt am 04.12.2026, Ziele 9 und 10 am 05.12.2026.
+Ziele 2, 9 und 10 von Rox bestätigt am 08.12.2026; 1, 5 und 7 neu gezählt, noch nicht bestätigt.
 
 Gezählt mit denselben Werkzeugen wie der Agent (tests/ux-agent/uiengine.py), Computer 1280 × 900.
 Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.
@@ -8,8 +8,10 @@ Start: Ziele 1 bis 7, 9 und 10 in der App nach «Mit Beispielprojekt starten» (
 
 | Ziel | Klicks / Eingaben | Ende des Ablaufs | Zustand geprüft |
 |---|---|---|---|
-| 1 | 7 / 1 | Rechnung der Meier Malerei mit Grund freigegeben (ohne QR-Referenz), nächste Rechnung «Zu prüfen» geöffnet | ja |
+| 1 | 6 / 1 | Rechnung der Meier Malerei freigegeben (Freigabefenster nur mit Hinweis «E-Mail für Rückfragen fehlt», ohne Grund), nächste Rechnung «Zu prüfen» geöffnet | ja |
 | 2 | 9 / 1 | Honorarrechnung November gespeichert, 1. Mahnung als PDF erstellt (abgefangen) und als gesendet bestätigt | ja |
+| 5 | 5 / 1 | Kostenstand an die Bauherrschaft gesendet und bestätigt. Die Beispieldaten haben keine E-Mail-Adresse der Bauherrschaft: die Adresse ist hier eingetippt (offen, ob der Agent sie erfinden darf, siehe Satz zu Adressen im Systemprompt) | ja |
+| 7 | 1 / 1 | Neue Fassung abgelegt, die abgelaufene ist unter «Frühere Fassungen» (SG7 behoben) | ja |
 | 9 | 18 / 0 | Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage | ja |
 | 10 | 11 / 0 | 1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen | ja |
 
@@ -20,11 +22,10 @@ Start: Ziele 1 bis 7, 9 und 10 in der App nach «Mit Beispielprojekt starten» (
 2. Klick: QR scannen
 3. Eingabe: Datei: MUSTER Rechnung Meier Malerei Akonto 1.pdf
 4. Klick: Übernehmen
-5. Klick: Trotzdem freigeben
-6. Klick: Betrag geprüft
-7. Klick: Trotzdem freigeben
-8. Klick: Nächste Rechnung: Elektro Brunner AG Akonto 1 · EB-1180 CHF 28'000.00 ›
-Hinweis: Stand behebung-2 (08.12.2026): «Ohne QR-Referenz» ist eine Warnung zum Geld, die Freigabe verlangt einen Grund. SG1 behoben: «Nächste Rechnung» direkt in der geöffneten Rechnung.
+5. Klick: Freigeben
+6. Klick: Freigeben
+7. Klick: Nächste Rechnung: Elektro Brunner AG Akonto 1 · EB-1180 CHF 28'000.00 ›
+Hinweis: Stand behebung-2 (08.12.2026): QR-Rechnung ohne Referenz ist zulässig, keine Warnung. Ein Hinweis öffnet das Freigabefenster ohne Grund. SG1 behoben: «Nächste Rechnung» direkt in der geöffneten Rechnung.
 
 **Ziel 2:** Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.
 1. Klick: Rechnungen
@@ -38,6 +39,21 @@ Hinweis: Stand behebung-2 (08.12.2026): «Ohne QR-Referenz» ist eine Warnung zu
 9. Klick: PDF erstellen
 10. Klick: Ich habe die Mahnung gesendet
 Abgefangen: download Mahnung-1-2026-018.pdf
+
+**Ziel 5:** Schicke der Bauherrschaft den aktuellen Kostenstand.
+1. Klick: Budget
+2. Klick: Weitere Aktionen
+3. Klick: Kostenstand an die Bauherrschaft senden
+4. Eingabe: E-Mail-Adresse: graf@beispiel.ch
+5. Klick: Senden
+6. Klick: Ich habe die Mail gesendet
+Hinweis: Stand behebung-2 (08.12.2026): SG5 behoben (Senden an die Bauherrschaft, vorbereitet bis bestätigt).
+Abgefangen: download Kostenstand_MFH-Seestrasse-12_2026-12-08.pdf; mail mailto:graf@beispiel.ch?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Verf%C3%BCgung.%
+
+**Ziel 7:** Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.
+1. Klick: Büroprofil
+2. Eingabe: Datei: MUSTER Handelsregisterauszug.pdf
+Hinweis: Stand behebung-1 (main): «Ersetzen: neue Fassung ablegen» steht unter «Nächster Schritt» im Büroprofil und öffnet direkt die Dateiauswahl.
 
 **Ziel 9:** Bearbeite alle offenen Rechnungen nacheinander.
 1. Klick: Home

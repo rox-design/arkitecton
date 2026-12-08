@@ -277,7 +277,7 @@ function runMigrations(){
     if(!ws.some(w=>billed(w)>0)){const w=ws[0],i=D.invoices.find(i=>i.w===w.id&&i.status==="pruefen");if(i)i.status="bezahlt";}
     
     const ks=[...new Set(ws.map(w=>w.k))].map(id=>D.contractors.find(k=>k.id===id)).filter(Boolean);
-    if(ks.length>1&&!ks.some(k=>missingOf(k).length)){const k=ks[ks.length-1];k.iban="";}
+    if(ks.length>1&&!ks.some(k=>missingInfo(k).length)){const k=ks[ks.length-1];k.email="";}
   });}
   /* example data: the Rechnungen tiles «Zu prüfen» and «Mahnung fällig» are not empty in any open example project */
   if(!D.mig.invDemo2){D.mig.invDemo2=1;if(D.example)D.projects.filter(p=>!p.closed).forEach(p=>{

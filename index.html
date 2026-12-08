@@ -242,6 +242,10 @@ footer{padding:96px 0 0;overflow:hidden}
   .browser .shot{max-height:560px}
   .browser .url{display:none}
 }
+.acts .soon{font-weight:400;opacity:.7;margin-left:4px}
+/* narrow screens: «bald verfügbar» as a second small line inside the button, so the header never overflows */
+@media (max-width:640px){.acts .btn.signin{flex-direction:column;line-height:1.05;gap:1px}.acts .btn.signin .soon{margin:0;font-size:.68rem;white-space:nowrap}}
+@media (max-width:480px){.logo .lw{display:none}}
 @media (max-width:480px){.hd{gap:10px}.acts{gap:6px}.acts .btn{padding:0 14px;font-size:.88rem}}
 @media (max-width:380px){.logo .lw{display:none}}
 /* access code dialog: the test version opens only with a code */
@@ -265,7 +269,7 @@ footer{padding:96px 0 0;overflow:hidden}
 <header id="hd"><div class="wrap hd">
   <a class="logo" href="#top" aria-label="arkitecton, nach oben"><svg viewBox="0 0 30 30" aria-hidden="true"><rect class="mk-ink" x="3" y="20" width="24" height="7"/><rect class="mk-ink" x="7" y="9" width="9" height="11"/><rect class="mk-ink" x="16" y="14" width="7" height="6"/><rect class="mk-red" x="16" y="3" width="6" height="6"/></svg><span class="lw">arkitecton</span></a>
   <nav class="top" aria-label="Seite"><a href="#so">So funktioniert es</a><a href="#funktionen">Funktionen</a><a href="#detail">Im Detail</a><a href="#fragen">Fragen</a></nav>
-  <span class="acts"><a class="btn" href="app/">Testversion</a></span>
+  <span class="acts"><a class="btn ghost signin" href="anmelden/">Anmelden <span class="soon">(bald verfügbar)</span></a><a class="btn" href="app/">Testversion</a></span>
 </div></header>
 
 <main id="top">
@@ -344,7 +348,8 @@ footer{padding:96px 0 0;overflow:hidden}
 <section id="fragen" class="faq"><div class="wrap">
   <div class="center reveal"><span class="eyebrow"><i></i>Fragen</span><h2>Vor dem Einstieg</h2><p class="lead">Was du über Daten, Rechnungsabläufe und den Zugang wissen solltest.</p></div>
   <div class="qs">
-    <details open><summary>Wo liegen meine Daten?<i aria-hidden="true"></i></summary><p class="a">Deine Daten bleiben im Browser: Angaben im lokalen Speicher, Dateien in der Browser-Datenbank. Die App hat keinen Server und benötigt keine Anmeldung. Sicherung und Wiederherstellung findest du im Büroprofil.</p></details>
+    <details open><summary>Wo liegen meine Daten?<i aria-hidden="true"></i></summary><p class="a">Deine Daten bleiben im Browser: Angaben im lokalen Speicher, Dateien in der Browser-Datenbank. Die App hat noch keinen Server und braucht keine Anmeldung. Sicherung und Wiederherstellung findest du im Büroprofil.</p></details>
+    <details><summary>Kann ich mich anmelden?<i aria-hidden="true"></i></summary><p class="a">Noch nicht. Konten kommen, sobald arkitecton über einen Server läuft. Bis dahin läuft die Testversion ohne Anmeldung, und deine Daten bleiben in deinem Browser.</p></details>
     <details><summary>Werden meine Daten zwischen Geräten synchronisiert?<i aria-hidden="true"></i></summary><p class="a">Nein. Eine Synchronisierung zwischen Geräten ist noch nicht verfügbar. Die Daten liegen lokal im jeweiligen Browser.</p></details>
     <details><summary>Was ist im Zugang enthalten?<i aria-hidden="true"></i></summary><p class="a">Die Testversion enthält alle Funktionen: Rechnungen erfassen und prüfen, Rückfragen, Freigaben und Zahlungsfreigaben als PDF, Honorarrechnungen mit QR-Einzahlungsschein und Mahnstufen, Budget nach BKP und Ausschreibungen.</p></details>
     <details><summary>Welche Dateien kann ich verwenden?<i aria-hidden="true"></i></summary><p class="a">Rechnungen als PDF oder Foto mit Schweizer QR-Code, auf dem Handy auch direkt mit dem Dokumentscanner. Budget und Offerten kannst du als Excel einlesen und ausgeben.</p></details>

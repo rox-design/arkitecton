@@ -32,6 +32,8 @@ async def main():
     n2=await pg.evaluate('D.invoices.length');ok('Mehrere Rechnungen erfasst',n2>n1,(n1,n2))
     # approve one
     iid=await pg.evaluate("PI().find(i=>i.status==='pruefen').id");await act(pg,'open-inv',id=iid);await act(pg,'approve',id=iid)
+    if await pg.query_selector('#overlay [data-act="pk"][data-for="fWhy"]'):await pg.click('#overlay [data-act="pk"][data-for="fWhy"]');await pg.wait_for_timeout(200)
+    if await pg.evaluate("!!(S.form&&S.form.f==='appr')"):await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
     s=await pg.evaluate(f"D.invoices.find(i=>i.id==='{iid}').status");ok('Einzelfreigabe',s=='frei',s)
     # bulk
     await pg.evaluate("go('rechnungen')");await pg.wait_for_timeout(400)

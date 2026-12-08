@@ -151,7 +151,12 @@ const feeVat=f=>f.vat?r2(feeSub(f)*vrate(f)/100):0;
 const feeTotal=f=>r05(feeSub(f)+feeVat(f));
 const feeDue=f=>addDays(f.date,f.term||30);
 const feeAge=f=>-daysTo(f.date);
-const remDue=f=>{if(f.paid)return 0;const a=feeAge(f),rm=SET().rem,lvl=a>=rm[2]?3:a>=rm[1]?2:a>=rm[0]?1:0,sent=(f.rem||[]).length;return lvl>sent&&sent<3?sent+1:0;};
+/* the next reminder is due once the invoice is old enough for that level and the deadline of the last reminder has passed (B37) */
+const REM_DAYS=10;
+const remDue=f=>{if(f.paid)return 0;const rm=SET().rem,rs=f.rem||[],sent=rs.length;if(sent>=3||feeAge(f)<rm[sent])return 0;const last=rs[sent-1];if(last&&daysTo(last.due||addDays(last.d,REM_DAYS))>=0)return 0;return sent+1;};
+function remText(f,n){return n===3?L("Trotz unserer Mahnungen ist die Rechnung vom "+fdate(f.date)+" noch offen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Ohne Zahlung leiten wir die Betreibung ein.","Despite our reminders the invoice dated "+fdate(f.date)+" is still unpaid. Please pay within "+REM_DAYS+" days, otherwise we will start debt collection.")
+  :L("Unsere Rechnung vom "+fdate(f.date)+" ist seit "+feeAge(f)+" Tagen offen. Vielleicht ist sie untergegangen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Falls Sie bereits bezahlt haben, betrachten Sie dieses Schreiben als gegenstandslos.","Our invoice dated "+fdate(f.date)+" has been open for "+feeAge(f)+" days. Please pay within "+REM_DAYS+" days. If you have already paid, please disregard this letter.");}
+function remPrep(f,n){if(!(f.remPrep&&f.remPrep.n===n)){f.remPrep={n,d:iso(TODAY)};logInv(f,remName(n)+L(" vorbereitet"," prepared"));saveData();}const e=document.getElementById("remState");if(e)e.textContent=L("Vorbereitet. Erst bestätigen, wenn die Mahnung wirklich gesendet ist.","Prepared. Confirm only once the reminder is really sent.");}
 const remName=n=>[L("1. Mahnung","1st reminder"),L("2. Mahnung","2nd reminder"),L("Letzte Mahnung","Final reminder")][n-1];
 function feeState(f){
   if(f.paid) return {c:"ok",t:L("Bezahlt","Paid")};

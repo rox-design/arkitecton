@@ -123,7 +123,7 @@ document.addEventListener("click",e=>{
     case "cost-send":{const p=P();if(!p)break;closeAll();mailOpen(mailCost(p));break;}
     case "cost-sent":{const p=P();if(!p||!p.costPrep)break;snap();p.costSent=Object.assign({},p.costPrep,{d:iso(TODAY)});(p.costLog=p.costLog||[]).push(p.costSent);delete p.costPrep;saveData();render();renderOverlay();toast(L("Kostenstand als gesendet vermerkt","Cost status marked as sent"),0,0,1);break;}
     case "cost-pdf":closeAll();renderOverlay();costPDF().then(()=>toast(L("Kostenstand als PDF gespeichert","Cost status saved as PDF"))).catch(()=>toast(L("PDF nicht möglich.","PDF failed.")));break;
-    case "pay-pdf-all":payPDFAll(PIx().filter(i=>i.status==="frei")).catch(()=>toast(L("PDF nicht möglich.","PDF failed.")));break;
+    case "pay-pdf-all":{const fr=PIx().filter(i=>i.status==="frei"),ok=fr.filter(i=>!payBlock(i)),n=fr.length-ok.length;if(!ok.length){toast(L("Für keine freigegebene Rechnung sind IBAN und Adresse vollständig.","No approved invoice has IBAN and address complete."));break;}payPDFAll(ok).then(()=>{if(n)toast(n===1?L("1 Rechnung ohne IBAN oder Adresse ist nicht enthalten.","1 invoice without IBAN or address is not included."):n+L(" Rechnungen ohne IBAN oder Adresse sind nicht enthalten."," invoices without IBAN or address are not included."));}).catch(()=>toast(L("PDF nicht möglich.","PDF failed.")));break;}
     case "to-pay":startView("rechnungen");S.filter="zahlen";go("rechnungen");break;
     case "to-fees":S.rtab="deb";go("rechnungen");break;
     case "rtab":S.rtab=el.dataset.t;render();break;
@@ -133,9 +133,11 @@ document.addEventListener("click",e=>{
     case "fee-delline":readFeeLines();S.form.lines.splice(+el.dataset.c,1);keepFeeFields(()=>renderOverlay());break;
     case "fee-paid":{snap();const f=FE(id);f.paid=iso(TODAY);logInv(f,L("Zahlung eingegangen","Payment received"));render();toast(L("Als bezahlt markiert","Marked as paid"),0,0,1);break;}
     case "fee-unpaid":{const f=FE(id);f.paid=null;logInv(f,L("Zahlung zurückgenommen","Payment undone"));render();break;}
-    case "pay-pdf":{const i=INV(id);payPDF(i).then(()=>{if(!(i.log||[]).some(x=>x.t===L("Zahlungsempfehlung erstellt","Payment recommendation created"))){logInv(i,L("Zahlungsempfehlung erstellt","Payment recommendation created"));saveData();renderOverlay();}toast(L("Zahlungsempfehlung für die Bauherrschaft erstellt","Payment recommendation for the client created"));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create the PDF")));break;}
+    case "pay-pdf":{const i=INV(id);if(!i||payBlock(i))break;payPDF(i).then(()=>{if(!(i.log||[]).some(x=>x.t===L("Zahlungsempfehlung erstellt","Payment recommendation created"))){logInv(i,L("Zahlungsempfehlung erstellt","Payment recommendation created"));saveData();renderOverlay();}toast(L("Zahlungsempfehlung für die Bauherrschaft erstellt","Payment recommendation for the client created"));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create the PDF")));break;}
     case "fee-pdf":{const f=FE(id);feePDF(f,0).then(()=>{if(!(f.log||[]).some(x=>x.t===L("PDF erstellt","PDF created"))){logInv(f,L("PDF erstellt","PDF created"));render();}}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
-    case "fee-remind":{const f=FE(id),n=remDue(f);if(!n)break;feePDF(f,n).then(()=>{(f.rem=f.rem||[]).push({n,d:iso(TODAY)});logInv(f,remName(n)+L(" erstellt"," created"));render();toast(remName(n)+L(" erstellt"," created"));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
+    case "fee-remind":{const f=FE(id);if(!f||!remDue(f))break;openForm("remind",id);break;}
+    case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remDue(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
+    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remDue(f);if(n)remPrep(f,n);break;}
     case "fee-demo":{addDemoFees();render();toast(L("3 Beispielrechnungen angelegt","3 example invoices added"));break;}
     case "fee-del":{snap();D.fees=FEES().filter(x=>x.id!==id);closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;}
     case "logo-del":readFirmForm();delete D.firm.logo;renderOverlay();break;
@@ -219,17 +221,17 @@ document.addEventListener("click",e=>{
     case "bulk-tog":{const B=S.bulk;if(!B)break;B.sel=B.sel.includes(id)?B.sel.filter(x=>x!==id):B.sel.concat(id);renderOverlay();break;}
     case "bulk-approve":bulkApprove();break;
     case "visum-pdf":visumPDF(INV(id)).then(()=>toast(L("Rechnung mit Visum gespeichert","Invoice with approval stamp saved"))).catch(e=>{console.error(e);toast(L("PDF nicht möglich.","PDF failed."));});break;
-    case "approve":{snap();const i=INV(id);i.status="frei";i.rel=iso(TODAY);ensureVno(i);logInv(i,L("Freigegeben","Approved"));S.done=null;S.queryOpen=false;render();toast(L("Freigegeben · ","Approved · ")+chf(payout(i)),0,0,1);break;}
+    case "approve":{const i=INV(id);if(!i||checksFor(i).some(c=>c.s==="crit"))break;if(moneyWarn(i).length||hintsOf(i).length)openForm("appr",id);else approveInv(i);break;}
     case "unapprove":{const i=INV(id);i.status="pruefen";logInv(i,L("Freigabe zurückgenommen","Approval undone"));render();break;}
     case "paid":{snap();const i=INV(id);i.status="bezahlt";logInv(i,L("Bezahlt","Paid"));render();toast(L("Als bezahlt markiert","Marked as paid"),0,0,1);break;}
     case "inv-unpaid":{const i=INV(id);i.status="frei";logInv(i,L("Zahlung zurückgenommen","Payment undone"));render();toast(L("Wieder freigegeben, nicht bezahlt","Back to approved, not paid"));break;}
     case "del-inv":snap();D.invoices=D.invoices.filter(x=>x.id!==id);DOCS().filter(d=>d.scope==="inv"&&d.ref===id).forEach(d=>fileDel(d.id));D.docs=DOCS().filter(d=>!(d.scope==="inv"&&d.ref===id));closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;
     case "query":S.queryOpen=true;renderOverlay();{const q=document.getElementById("qtext");if(q)q.scrollIntoView({block:"nearest"});}break;
-    case "copy-query":{const q=document.getElementById("qtext");copy(q?q.value:"",L("Kopiert","Copied"));break;}
-    case "share-query":{const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id);navigator.share({title:L("Rechnung ","Invoice ")+(inv?inv.no:""),text:q?q.value:""}).catch(()=>{});break;}
-    case "gmail-query":{const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(k.email)+"&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
-    case "mail-query":{const q=document.getElementById("qtext");if(q)el.href=el.href.split("&body=")[0]+"&body="+encodeURIComponent(q.value);break;}
-    case "mark-query":{const i=INV(id);i.status="rueckfrage";logInv(i,L("Rückfrage gesendet","Query sent"));S.queryOpen=false;render();toast(L("Rückfrage gesendet · wartet auf Antwort","Query sent · waiting for reply"));break;}
+    case "copy-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext");copy(q?q.value:"",L("Kopiert","Copied"));break;}
+    case "share-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id);navigator.share({title:L("Rechnung ","Invoice ")+(inv?inv.no:""),text:q?q.value:""}).catch(()=>{});break;}
+    case "gmail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(k.email)+"&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
+    case "mail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext");if(q)el.href=el.href.split("&body=")[0]+"&body="+encodeURIComponent(q.value);break;}
+    case "mark-query":{const i=INV(id);if(!i||!i.qprep)break;i.status="rueckfrage";delete i.qprep;logInv(i,L("Rückfrage gesendet","Query sent"));S.queryOpen=false;render();toast(L("Rückfrage gesendet · wartet auf Antwort","Query sent · waiting for reply"));break;}
     case "answer":openForm("answer",id);break;
     case "capture":closeAll();S.modal={step:1,data:null,err:"",busy:false,fileFirst:window.matchMedia("(hover:hover) and (pointer:fine)").matches};renderOverlay();break;
     case "cam-retry":if(S.modal){S.modal.camErr="";renderOverlay();}break;

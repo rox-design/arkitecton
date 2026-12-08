@@ -5,7 +5,7 @@
 function checksFor(i){
   const w=W(i.w),k=K(w.k),out=[],m=missingOf(k);
   const blocking=m.filter(x=>x!==L("E-Mail","Email"));
-  out.push(blocking.length?{s:"crit",t:L("Für die Zahlung fehlt: ","Missing for payment: ")+blocking.join(", "),fix:k.id,need:blocking.join(", ")}:m.length?{s:"warn",soft:1,t:L("E-Mail für Rückfragen fehlt","Email for queries missing"),fix:k.id}:{s:"ok",t:L("Handwerkerdaten vollständig","Contractor details complete")});
+  out.push(blocking.length?{s:"warn",money:1,pay:1,t:L("Für die Zahlung fehlt: ","Missing for payment: ")+blocking.join(", "),fix:k.id,need:blocking.join(", ")}:m.length?{s:"warn",soft:1,t:L("E-Mail für Rückfragen fehlt","Email for queries missing"),fix:k.id}:{s:"ok",t:L("Handwerkerdaten vollständig","Contractor details complete")});
   let over=0;if(w.sum>0){const after=billedOn(w.id,i.id)+net(i);out.push({s:"ok",t:"BKP "+w.bkp+" "+bName(w.bkp)});out.push(after<=w.sum?{s:"ok",t:L("Im Werkvertrag: ","Within contract: ")+chf(after,false)+" / "+chf(w.sum,false)}:{s:"warn",over:1,money:1,t:L("Über Werkvertrag: +","Above contract: +")+chf(after-w.sum)});if(after>w.sum)over=after-w.sum;}
   else out.push({s:"warn",t:"BKP "+w.bkp+L(": keine Werkvertragssumme",": no contract sum")});
   if(i.type==="regie") out.push({s:"warn",money:1,t:L("Regie ausserhalb Werkvertrag: Rapporte prüfen","Time & materials outside contract: check time sheets")});
@@ -13,10 +13,34 @@ function checksFor(i){
   if(i.type==="akonto"&&i.n>1){const have=new Set(D.invoices.filter(x=>x.w===w.id&&x.type==="akonto"&&x.id!==i.id).map(x=>x.n));const miss=[];for(let n=1;n<i.n;n++)if(!have.has(n))miss.push(n);if(miss.length)out.push({s:"warn",t:L("Akonto ","Progress payment ")+miss.join(", ")+L(" nicht erfasst"," not recorded")});}
   const dup=i.ref&&live(i)&&D.invoices.some(x=>x.id!==i.id&&live(x)&&norm(x.ref)===norm(i.ref));
   if(i.fx)out.push({s:"warn",t:L("Rechnung in ","Invoice in ")+i.fx.cur+" "+nf2.format(i.fx.amount)+L(", in CHF erfasst",", entered in CHF")});
-  out.push(dup?{s:"crit",t:L("Mögliche Doppelrechnung","Possible duplicate")}:i.ref?{s:"ok",t:L("Keine Doppelrechnung","No duplicate")}:{s:"warn",t:L("Ohne QR-Referenz","No QR reference")});
+  out.push(dup?{s:"crit",t:L("Mögliche Doppelrechnung","Possible duplicate")}:i.ref?{s:"ok",t:L("Keine Doppelrechnung","No duplicate")}:{s:"warn",money:1,t:L("Ohne QR-Referenz","No QR reference")});
   const dd=daysTo(i.due);if(dd<=7&&!counted(i))out.push({s:"warn",soft:1,t:L("Zahlung ","Payment ")+dueText(dd)});
   return out;
 }
+/* B01/B07: warnings about money (above contract, no QR reference, IBAN or address missing) need «Trotzdem freigeben» with a reason;
+   other warnings are hints, listed in the approval window without a reason */
+const moneyWarn=i=>checksFor(i).filter(c=>c.s==="warn"&&c.money);
+const hintsOf=i=>checksFor(i).filter(c=>c.s==="warn"&&!c.money);
+/* B47: missing IBAN or address does not block the approval (the check of the invoice), only the payment release to the client */
+const payBlock=i=>checksFor(i).find(c=>c.pay)||null;
+const APPR_WHY=[["firma","Mit Firma geklärt","Clarified with the firm"],["betrag","Betrag geprüft","Amount checked"]];
+/* B53: cash discount only counts when paid in time: shown as possible, never deducted in advance */
+function skontoOf(i){
+  if(i.sk&&i.sk.pct)return {pct:i.sk.pct,until:i.sk.until||null,src:"qr"};
+  const w=W(i.w),q=w&&w.quote&&typeof QT==="function"&&QT(w.quote),f=q&&(q.firms||[]).find(x=>x.k===w.k);
+  return f&&+f.skonto?{pct:+f.skonto,until:null,src:"offer"}:null;
+}
+function skontoLine(i){const s=skontoOf(i);if(!s||i.status==="bezahlt")return "";
+  return L("Skonto "+pf(s.pct)+" % möglich"+(s.until?" bis "+fdate(s.until):", Frist laut Rechnung")+(s.src==="offer"?" (laut Offerte)":"")+". Nicht abgezogen, gilt nur bei Zahlung innert Frist.",
+    "Cash discount "+pf(s.pct)+" % possible"+(s.until?" until "+fdate(s.until):", term as per invoice")+(s.src==="offer"?" (per offer)":"")+". Not deducted, applies only if paid in time.");}
+function approveInv(i,why){
+  snap();i.status="frei";i.rel=iso(TODAY);ensureVno(i);delete i.qprep;
+  if(why){i.why=why;logInv(i,L("Freigegeben trotz Warnung: ","Approved despite warning: ")+why);}else{delete i.why;logInv(i,L("Freigegeben","Approved"));}
+  S.done=null;S.queryOpen=false;closeAll();S.drawer=i.id;render();toast(L("Freigegeben · ","Approved · ")+chf(payout(i)),0,0,1);
+}
+/* «vorbereitet statt gesendet»: the query counts as sent only once the office confirms it */
+function prepQuery(i){if(!i||i.qprep)return;i.qprep={d:iso(TODAY)};logInv(i,L("Rückfrage vorbereitet","Query prepared"));saveData();
+  const b=document.getElementById("qConfirm"),h=document.getElementById("qWait");if(b)b.hidden=false;if(h)h.hidden=true;}
 function queryText(i){
   const k=K(W(i.w).k),m=missingOf(k).filter(x=>x!==L("E-Mail","Email")),noIban=!k.iban;
   if(S.lang==="de") return `Guten Tag\n\nBetreffend Ihre Rechnung ${i.no} vom ${fdate(i.date)}, Projekt ${projTitle(PJ(W(i.w).pid))}:\n\n`+(m.length?`Uns fehlen folgende Angaben: ${m.join(", ")}. `+(noIban?`Bitte senden Sie uns die Rechnung als QR-Rechnung.`:`Bitte ergänzen Sie diese.`)+`\n\n`:`Bitte senden Sie uns die Unterlagen (Ausmass oder Regierapporte) zur Prüfung.\n\n`)+`Freundliche Grüsse\n${D.firm.name||"Bauleitung"}`;
@@ -33,7 +57,7 @@ function drawerHTML(i){
   let actions="";
   if(i.status==="rueckfrage") actions=why+`<button type="button" class="btn" data-act="answer" data-id="${i.id}">${L("Antwort erhalten","Reply received")}</button><button type="button" class="btn primary" data-act="approve" data-id="${i.id}"${crit?" disabled":""}>${apLbl}</button>`;
   else if(!counted(i)) actions=why+`<button type="button" class="btn" data-act="query">${L("Rückfrage","Query")}</button><button type="button" class="btn primary" data-act="approve" data-id="${i.id}"${crit?" disabled":""}>${apLbl}</button>`;
-  else if(i.status==="frei") actions=`<button type="button" class="btn" data-act="pay-pdf" data-id="${i.id}">${L("Zahlungsfreigabe (PDF)","Payment release (PDF)")}</button><button type="button" class="btn primary" data-act="paid" data-id="${i.id}">${L("Als bezahlt markieren","Mark as paid")}</button>`;
+  else if(i.status==="frei"){const pb=payBlock(i);actions=pb?`<span class="act-hint">${L("Zahlungsfreigabe gesperrt, es fehlt: ","Payment release blocked, missing: ")+esc(pb.need)}</span><button type="button" class="btn" data-act="form" data-f="contractor" data-id="${k.id}">${L("Angaben ergänzen","Complete details")}</button><button type="button" class="btn" data-act="pay-pdf" data-id="${i.id}" disabled>${L("Zahlungsfreigabe (PDF)","Payment release (PDF)")}</button>`:`<button type="button" class="btn" data-act="pay-pdf" data-id="${i.id}">${L("Zahlungsfreigabe (PDF)","Payment release (PDF)")}</button><button type="button" class="btn primary" data-act="paid" data-id="${i.id}">${L("Als bezahlt markieren","Mark as paid")}</button>`;}
   else if(i.status==="bezahlt") actions=`<button type="button" class="btn" data-act="inv-unpaid" data-id="${i.id}">${L("Zahlung zurücknehmen","Undo payment")}</button>`;
   const done=S.done&&S.done.id===i.id?`<div class="done"><span class="h">${L("Für Sie erledigt","Done for you")}</span><div class="chips">${S.done.items.map(x=>`<span class="chip ok">${esc(x)}</span>`).join("")}</div></div>`:"";
   const log=i.log&&i.log.length?`<details><summary>${L("Verlauf","History")}</summary><div class="in"><dl class="kv">${i.log.map(e=>`<dt>${fdate(e.d)}</dt><dd>${esc(e.t)}</dd>`).join("")}</dl></div></details>`:"";
@@ -48,14 +72,17 @@ function drawerHTML(i){
       ${done}
       ${i.repl&&INV(i.repl)?`<div class="notice"><span class="ic info" aria-hidden="true">i</span><span>${L("Ersetzt durch Rechnung ","Replaced by invoice ")}<button type="button" class="ghost link" data-act="open-inv" data-id="${i.repl}">${esc(INV(i.repl).no)}</button>. ${L("Zählt nicht mehr.","No longer counted.")}</span></div>`:""}
       ${i.replaces&&INV(i.replaces)?`<div class="notice"><span class="ic info" aria-hidden="true">i</span><span>${L("Ersetzt Rechnung ","Replaces invoice ")}<button type="button" class="ghost link" data-act="open-inv" data-id="${i.replaces}">${esc(INV(i.replaces).no)}</button></span></div>`:""}
+      ${i.why&&counted(i)?`<div class="notice"><span class="ic warn" aria-hidden="true">!</span><span>${L("Freigegeben trotz Warnung: ","Approved despite warning: ")+esc(i.why)}</span></div>`:""}
+      ${i.qprep&&!counted(i)&&i.status!=="rueckfrage"?`<div class="notice"><span class="ic warn" aria-hidden="true">!</span><span>${L("Rückfrage vorbereitet am ","Query prepared on ")+fdate(i.qprep.d)+L(", Versand noch nicht bestätigt.",", sending not confirmed yet.")} <button type="button" class="ghost link" data-act="mark-query" data-id="${i.id}">${L("Ich habe die Rückfrage gesendet","I have sent the query")}</button></span></div>`:""}
       ${issues.length?`<ul class="checks" style="border-top:1px solid var(--line)">${issues.map(li).join("")}</ul>`:`<div class="notice"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Alle Prüfungen in Ordnung","All checks passed")}</span></div>`}
       ${payCalc(i,ret)}
+      ${skontoLine(i)?`<div class="notice"><span class="ic info" aria-hidden="true">i</span><span>${skontoLine(i)}</span></div>`:""}
       ${invDocRow(i)}
       <div>
         ${oks.length&&issues.length?`<details><summary>${L("Weitere Prüfungen: ","Other checks: ")}${oks.length} ${L("in Ordnung","passed")}</summary><div class="in"><ul class="checks">${oks.map(li).join("")}</ul></div></details>`:""}
         <details><summary>${L("Zahlungsdaten","Payment details")}</summary><div class="in"><dl class="kv"><dt>IBAN</dt><dd>${k.iban?esc(k.iban):`<span class="neg">${L("fehlt","missing")}</span>`}</dd><dt>${L("Referenz","Reference")}</dt><dd>${i.ref?esc(i.ref):L("keine","none")}</dd><dt>${L("Fällig","Due")}</dt><dd>${fdate(i.due)}</dd></dl></div></details>
         ${log}
-        ${S.queryOpen?`<details open><summary>${L("Rückfrage an ","Query to ")+esc(k.name)}</summary><div class="in" style="display:flex;flex-direction:column;gap:10px"><textarea id="qtext" aria-label="${L("Nachricht","Message")}">${esc(queryText(i))}</textarea><div class="qtools">${ibl("copy",L("Kopieren","Copy"),'data-act="copy-query"')}${navigator.share?ibl("share",L("Teilen (Mail, WhatsApp …)","Share (Mail, WhatsApp …)"),`data-act="share-query" data-id="${i.id}"`,L("Teilen","Share")):""}${k.email?ibl("mail",L("In Gmail öffnen","Open in Gmail"),`data-act="gmail-query" data-id="${i.id}"`,"Gmail"):""}${k.email&&!navigator.share?`<a class="ibl" title="${L("Im Mailprogramm öffnen","Open in mail app")}" href="mailto:${esc(realMail(k.email))}?subject=${encodeURIComponent(L("Rechnung ","Invoice ")+i.no)}" data-act="mail-query">${ico("mail")}<span>${L("E-Mail","Email")}</span></a>`:""}<span class="qsep"></span><button type="button" class="btn" data-act="mark-query" data-id="${i.id}">${L("Rückfrage gesendet","Query sent")}</button></div>${k.email?"":`<span class="hint">${L("Keine E-Mail-Adresse hinterlegt. Text kopieren und per Telefon oder WhatsApp senden, oder die E-Mail ergänzen.","No email on file. Copy the text and send it another way, or add the email.")}</span>`}</div></details>`:""}
+        ${S.queryOpen?`<details open><summary>${L("Rückfrage an ","Query to ")+esc(k.name)}</summary><div class="in" style="display:flex;flex-direction:column;gap:10px"><textarea id="qtext" aria-label="${L("Nachricht","Message")}">${esc(queryText(i))}</textarea><div class="qtools">${ibl("copy",L("Kopieren","Copy"),'data-act="copy-query"')}${navigator.share?ibl("share",L("Teilen (Mail, WhatsApp …)","Share (Mail, WhatsApp …)"),`data-act="share-query" data-id="${i.id}"`,L("Teilen","Share")):""}${k.email?ibl("mail",L("In Gmail öffnen","Open in Gmail"),`data-act="gmail-query" data-id="${i.id}"`,"Gmail"):""}${k.email&&!navigator.share?`<a class="ibl" title="${L("Im Mailprogramm öffnen","Open in mail app")}" href="mailto:${esc(realMail(k.email))}?subject=${encodeURIComponent(L("Rechnung ","Invoice ")+i.no)}" data-act="mail-query">${ico("mail")}<span>${L("E-Mail","Email")}</span></a>`:""}<span class="qsep"></span><span class="hint" id="qWait"${i.qprep?" hidden":""}>${L("Zuerst kopieren, teilen oder als Mail öffnen, dann bestätigen.","First copy, share or open as email, then confirm.")}</span><button type="button" class="btn" id="qConfirm" data-act="mark-query" data-id="${i.id}"${i.qprep?"":" hidden"}>${L("Ich habe die Rückfrage gesendet","I have sent the query")}</button></div>${k.email?"":`<span class="hint">${L("Keine E-Mail-Adresse hinterlegt. Text kopieren und per Telefon oder WhatsApp senden, oder die E-Mail ergänzen.","No email on file. Copy the text and send it another way, or add the email.")}</span>`}</div></details>`:""}
       </div>
       ${i.status==="ersetzt"?"":`<div class="dtools">${i.status==="frei"?`<button type="button" class="ghost" data-act="unapprove" data-id="${i.id}">${L("Freigabe zurücknehmen","Undo approval")}</button>`:""}${!counted(i)?`${i.status==="rueckfrage"&&!S.queryOpen?`<button type="button" class="ghost" data-act="query">${L("Nochmals nachfragen","Ask again")}</button>`:""}<button type="button" class="ghost" data-act="form" data-f="ded" data-id="${i.id}">${i.ded?L("Abzug ändern","Edit deduction"):L("Abzug erfassen","Add deduction")}</button><button type="button" class="ghost" data-act="replace" data-id="${i.id}">${L("Durch neue Rechnung ersetzen","Replace with new invoice")}</button>`:""}<span class="qsep"></span>${delBtn}</div>`}
     </div>
@@ -78,6 +105,8 @@ function swicoField(b,tag){if(!b)return "";const parts=b.slice(4).replace(/\\\//
 function swicoDates(d){const r={date:"",due:""};const t=swicoField(d.bill,"11").slice(0,6);if(/^\d{6}$/.test(t))r.date="20"+t.slice(0,2)+"-"+t.slice(2,4)+"-"+t.slice(4,6);const c=swicoField(d.bill,"40");if(c){const net=c.split(";").map(x=>x.split(":")).find(x=>+x[0]===0);if(net&&/^\d+$/.test(net[1]||""))r.due=addDays(r.date||iso(TODAY),+net[1]);}return r;}
 /* arkitecton books in CHF: a QR bill in EUR keeps its original amount for reference, the CHF amount is entered by hand */
 function fxCheck(d){if(d&&d.cur&&d.cur!=="CHF"&&!d.fx){d.fx={cur:d.cur,amount:d.amount};d.amount=0;}return d;}
+/* swico /40/ «2:10;0:30»: 2 % cash discount within 10 days, net in 30; only kept, never deducted */
+function swicoSkonto(d){const c=swicoField(d&&d.bill,"40");if(!c)return null;const e=c.split(";").map(x=>x.split(":").map(Number)).filter(x=>x[0]>0&&x[1]>=0).sort((a,b)=>b[0]-a[0])[0];if(!e)return null;return {pct:e[0],until:addDays(d.date||iso(TODAY),e[1])};}
 function setDates(d){const x=swicoDates(d);d.dateSrc=!!x.date;d.dueSrc=!!x.due;d.date=x.date||iso(TODAY);d.due=x.due||addDays(d.date,SET().term);}
 function guessNo(d){const sw=swicoNo(d.bill);if(sw)return sw;const m=(d.msg||"").match(/(?:rechnungs?(?:nummer|nr\.?)?|rg\.?|re\.?|invoice(?:\s*no\.?)?|nr\.?)\s*(?:nr\.?|no\.?)?\s*[:#]?\s*(\d[A-Za-z0-9\-\/\.]{2,}|[A-Za-z]{1,4}[\-\.]?\d[A-Za-z0-9\-\/\.]*)/i);return m?m[1]:"";}
 function guessKind(d){const m=d.msg||"";let x=m.match(/akonto\s*(?:nr\.?|no\.?)?\s*(\d{1,2})/i);if(x)return {type:"akonto",n:+x[1]};if(/schluss/i.test(m))return {type:"schluss",n:0};if(/regie/i.test(m))return {type:"regie",n:0};if(/akonto/i.test(m))return {type:"akonto",n:0};return {type:"",n:0};}
@@ -301,7 +330,7 @@ function saveCapture(d,o){
   if(!w){const bkp=o.bkp||"211";ensureBkp(bkp);w={id:newId("w"),pid:D.pid,k:k.id,bkp,sum:0,ret:SET().ret};D.contracts.push(w);}
   items.push("BKP "+w.bkp);
   const n=type==="akonto"?(d.akN||D.invoices.filter(x=>x.w===w.id&&x.type==="akonto").length+1):0;
-  const ni={id:newId("i"),no:d.no||L("ohne Nr.","no number"),w:w.id,type,n,date:d.date||iso(TODAY),due:d.due||addDays(d.date||iso(TODAY),SET().term),gross:r2(d.amount),status:"pruefen",ref:d.ref||""};if(d.fx)ni.fx=d.fx;
+  const ni={id:newId("i"),no:d.no||L("ohne Nr.","no number"),w:w.id,type,n,date:d.date||iso(TODAY),due:d.due||addDays(d.date||iso(TODAY),SET().term),gross:r2(d.amount),status:"pruefen",ref:d.ref||""};if(d.fx)ni.fx=d.fx;{const sk=swicoSkonto(d);if(sk)ni.sk=sk;}
   logInv(ni,L("Per QR erfasst","Captured via QR"));
   D.invoices.push(ni);if(o.rep)linkReplace(o.rep,ni);
   if(o.file)keepInvoiceFile(ni,o.file);
@@ -370,9 +399,9 @@ function logDup(){const M=S.modal;if(!M||M.logged||!M.data)return;M.logged=true;
    Soft notes (email missing, due soon) do not block. Anything else stays for a single check. ---------- */
 const cleanInv=i=>i.status==="pruefen"&&live(i)&&checksFor(i).every(c=>c.s==="ok"||c.s==="info"||c.soft);
 function bulkHTML(){
-  const B=S.bulk,list=B.ids.map(INV).filter(Boolean),sel=list.filter(i=>B.sel.includes(i.id)),sum=r2(sel.reduce((a,i)=>a+i.gross,0));
+  const B=S.bulk,list=B.ids.map(INV).filter(Boolean),sel=list.filter(i=>B.sel.includes(i.id)),sum=r2(sel.reduce((a,i)=>a+payout(i),0));
   const rows=list.map(i=>{const w=W(i.w),k=K(w.k),on=B.sel.includes(i.id);
-    return `<button type="button" class="bkrow" role="checkbox" aria-checked="${on}" data-act="bulk-tog" data-id="${i.id}"><span class="cb" aria-hidden="true">${on?"✓":""}</span><span class="bt"><span class="bn">${esc(k.name)}</span><span class="bm">${typeLabel(i)} · ${esc(i.no)} · BKP ${esc(w.bkp)}</span></span><span class="ba">${chf(i.gross)}</span></button>`;}).join("");
+    return `<button type="button" class="bkrow" role="checkbox" aria-checked="${on}" data-act="bulk-tog" data-id="${i.id}"><span class="cb" aria-hidden="true">${on?"✓":""}</span><span class="bt"><span class="bn">${esc(k.name)}</span><span class="bm">${typeLabel(i)} · ${esc(i.no)} · BKP ${esc(w.bkp)}</span></span><span class="ba">${chf(payout(i))}</span></button>`;}).join("");
   const rest=B.rest?`<span class="fine bkfine">${B.rest===1?L("1 Rechnung mit Hinweis bleibt in «Zu prüfen». Diese prüfen Sie einzeln.","1 invoice with a remark stays in «To check». Check it on its own."):B.rest+L(" Rechnungen mit Hinweisen bleiben in «Zu prüfen». Diese prüfen Sie einzeln."," invoices with remarks stay in «To check». Check them one by one.")}</span>`:"";
   const body=`<div class="notice"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Ohne Hinweise: Handwerkerdaten vollständig, im Werkvertrag, keine Doppelrechnung.","No remarks: contractor details complete, within contract, no duplicate.")}</span></div><div class="bklist">${rows}</div>${rest}`;
   const foot=`<span class="bksum">${sel.length===1?L("1 Rechnung","1 invoice"):sel.length+" "+L("Rechnungen","invoices")} · ${chf(sum)}</span><button type="button" class="btn primary" data-act="bulk-approve"${sel.length?"":" disabled"}>${L("Freigeben","Approve")}</button>`;

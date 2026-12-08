@@ -1,0 +1,96 @@
+"""Behebung Schritt 2: Freigabe und Zahlung (B01, B07, B45, B47, B53), Rückfrage und Mahnung «vorbereitet statt gesendet» (B37).
+Screenshots in /tmp/beh2 for the visual check."""
+import asyncio,os,sys
+from playwright.async_api import async_playwright
+R=[]
+def ok(name,cond,info=''):R.append(('OK ' if cond else 'FAIL ')+name+(' '+str(info) if info else ''))
+SHOT='/tmp/beh2';os.makedirs(SHOT,exist_ok=True)
+async def act(pg,a,**kw):
+  await pg.evaluate("([a,kw])=>{const b=document.createElement('button');b.dataset.act=a;Object.entries(kw).forEach(([k,v])=>b.dataset[k]=v);b.style.display='none';document.body.appendChild(b);b.click();b.remove()}",[a,kw]);await pg.wait_for_timeout(450)
+async def run(b,w,h,tag):
+  mob=w<700
+  ctx=await b.new_context(viewport={'width':w,'height':h},is_mobile=mob,has_touch=mob,accept_downloads=True,locale='de-CH')
+  pg=await ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+  await pg.goto('http://localhost:8766/app/?raum=beh2'+tag);await pg.evaluate('localStorage.clear()');await pg.goto('http://localhost:8766/app/?raum=beh2'+tag)
+  await pg.click('[data-act="start-example"]');await pg.wait_for_timeout(2500)
+  await pg.evaluate("go('buero')");await pg.wait_for_timeout(500)
+  # Home tile B53
+  t=await pg.inner_text('[data-k="sum-inv"]');ok(tag+' Kachel heisst «Auszuzahlen» und nennt den Rückbehalt','Auszuzahlen' in t and 'nach Rückbehalt' in t,t.replace('\n',' | '))
+  tot=await pg.evaluate("r2(D.projects.reduce((a,p)=>a+withP(p.id,()=>toPay(PI())),0))")
+  rows=await pg.evaluate("r2(allInv().filter(x=>x.kind==='inv'&&x.open).reduce((a,x)=>a+x.amt,0))")
+  ok(tag+' Kachel und Tabelle auf derselben Grundlage',abs(tot-rows)<0.01,(tot,rows))
+  await pg.screenshot(path=f'{SHOT}/{tag}-home.png')
+  # B45: Rappen in the list
+  await pg.evaluate("go('rechnungen')");await pg.wait_for_timeout(500)
+  amts=await pg.evaluate("[...document.querySelectorAll('.rows .ra')].map(e=>e.textContent)")
+  ok(tag+' Liste mit Rappen',amts and all('.' in a for a in amts),amts[:3])
+  # GR-0233: missing IBAN, approval possible with a reason
+  gid=await pg.evaluate("(D.invoices.find(i=>i.no==='GR-0233')||{}).id")
+  if gid:
+    await pg.evaluate(f"D.pid=W(INV('{gid}').w).pid;render()")
+    await act(pg,'open-inv',id=gid)
+    dis=await pg.evaluate("!!document.querySelector('#overlay [data-act=\"approve\"][disabled]')");ok(tag+' GR-0233 Freigabe nicht gesperrt',not dis)
+    await pg.screenshot(path=f'{SHOT}/{tag}-gr0233.png')
+    await act(pg,'approve',id=gid)
+    f=await pg.evaluate("S.form&&S.form.f");ok(tag+' Freigabefenster öffnet',f=='appr',f)
+    await pg.screenshot(path=f'{SHOT}/{tag}-appr.png')
+    await pg.evaluate("submitForm()");await pg.wait_for_timeout(300)
+    s=await pg.evaluate(f"INV('{gid}').status");ok(tag+' ohne Grund keine Freigabe',s!='frei',s)
+    await pg.click('#overlay [data-act="pk"][data-for="fWhy"]');await pg.wait_for_timeout(200)
+    await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
+    s,why=await pg.evaluate(f"[INV('{gid}').status,INV('{gid}').why]");ok(tag+' mit Grund freigegeben',s=='frei' and why=='Mit Firma geklärt',(s,why))
+    dis=await pg.evaluate("!!document.querySelector('#overlay [data-act=\"pay-pdf\"][disabled]')");fix=await pg.evaluate("!!document.querySelector('#overlay .ofoot [data-f=\"contractor\"]')")
+    ok(tag+' Zahlungsfreigabe gesperrt, «Angaben ergänzen» daneben',dis and fix)
+    await pg.screenshot(path=f'{SHOT}/{tag}-gr0233-frei.png')
+    await act(pg,'close')
+  else: ok(tag+' GR-0233 in den Beispieldaten',False)
+  # MM-088: approved before, payment blocked, honest reason
+  mid=await pg.evaluate("(D.invoices.find(i=>i.no==='MM-2026-088')||{}).id")
+  if mid:
+    blk,why=await pg.evaluate(f"[!!payBlock(INV('{mid}')),INV('{mid}').why||'']");ok(tag+' MM-088 gleiche Regel',(not blk) or why,(blk,why))
+  # a hint only: no reason asked
+  hid=await pg.evaluate("(()=>{const i=PIx().find(i=>i.status==='pruefen'&&!moneyWarn(i).length&&hintsOf(i).length&&!checksFor(i).some(c=>c.s==='crit'));return i&&i.id})()")
+  if hid:
+    await act(pg,'open-inv',id=hid);await act(pg,'approve',id=hid)
+    why=await pg.evaluate("!!document.querySelector('#overlay [data-for=\"fWhy\"]')");ok(tag+' Hinweis: Fenster ohne Grund',not why)
+    await pg.evaluate("submitForm()");await pg.wait_for_timeout(400)
+    ok(tag+' Hinweis: freigegeben',await pg.evaluate(f"INV('{hid}').status")=='frei')
+    await act(pg,'close')
+  # query: confirm only after preparing
+  qid=await pg.evaluate("(PIx().find(i=>i.status==='pruefen')||{}).id")
+  if qid:
+    await act(pg,'open-inv',id=qid);await act(pg,'query')
+    hid_=await pg.evaluate("document.getElementById('qConfirm').hidden");ok(tag+' Rückfrage: Bestätigung erst nach Vorbereiten',hid_)
+    await act(pg,'mark-query',id=qid);ok(tag+' Rückfrage ohne Vorbereitung nicht gesendet',await pg.evaluate(f"INV('{qid}').status")=='pruefen')
+    await pg.evaluate("navigator.clipboard&&(navigator.clipboard.writeText=()=>Promise.resolve())");await act(pg,'copy-query')
+    vis=await pg.evaluate("!document.getElementById('qConfirm').hidden");ok(tag+' nach Kopieren: «Ich habe die Rückfrage gesendet»',vis)
+    await pg.screenshot(path=f'{SHOT}/{tag}-query.png')
+    await act(pg,'mark-query',id=qid);ok(tag+' Rückfrage nach Bestätigung',await pg.evaluate(f"INV('{qid}').status")=='rueckfrage')
+    await act(pg,'close')
+  # reminder: preview, prepared, confirmed, new deadline
+  fid=await pg.evaluate("(()=>{for(const p of D.projects){const f=(D.fees||[]).find(f=>f.pid===p.id&&remDue(f));if(f){D.pid=p.id;return f.id;}}})()")
+  if fid:
+    await pg.evaluate("S.rtab='deb';go('rechnungen')");await pg.wait_for_timeout(300)
+    n0=await pg.evaluate(f"(FE('{fid}').rem||[]).length")
+    await act(pg,'fee-remind',id=fid);ok(tag+' Mahnung öffnet Vorschau',await pg.evaluate("S.form&&S.form.f")=='remind')
+    await pg.screenshot(path=f'{SHOT}/{tag}-remind.png')
+    await pg.evaluate("submitForm()");await pg.wait_for_timeout(300)
+    ok(tag+' Mahnung ohne Vorbereitung nicht vermerkt',await pg.evaluate(f"(FE('{fid}').rem||[]).length")==n0)
+    try:
+      async with pg.expect_download(timeout=15000) as d: await act(pg,'rem-pdf')
+      ok(tag+' Mahnung als PDF',True)
+    except Exception as e: ok(tag+' Mahnung als PDF',False,str(e)[:80])
+    await pg.wait_for_timeout(400);await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
+    n1,due,rd=await pg.evaluate(f"[(FE('{fid}').rem||[]).length,FE('{fid}').rem.slice(-1)[0].due,remDue(FE('{fid}'))]")
+    ok(tag+' Mahnung bestätigt: Stufe und neue Frist',n1==n0+1 and due and rd==0,(n0,n1,due,rd))
+    await pg.screenshot(path=f'{SHOT}/{tag}-fee-after.png')
+  ok(tag+' keine Fehler',not errs,errs[:2])
+  await ctx.close()
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch()
+    for w,h,tag in [(390,844,'m'),(320,640,'s'),(1440,900,'d')]:await run(b,w,h,tag)
+    await b.close()
+  for r in R:print(r)
+  sys.exit(1 if any(r.startswith('FAIL') for r in R) else 0)
+asyncio.run(main())

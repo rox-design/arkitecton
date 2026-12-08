@@ -316,6 +316,10 @@ function runMigrations(){
   if(!D.mig.tender2f&&D.example){D.mig.tender2f=1;seedTender2Files().catch(()=>{D.mig.tender2f=0;});}
   if(!D.mig.quotes1){D.mig.quotes1=1;seedQuotes();}if(!D.mig.quotes2){D.mig.quotes2=1;seedQuotes2();}if(!D.mig.quotes3){D.mig.quotes3=1;seedQuotes3();}if(!D.mig.quotes4){D.mig.quotes4=1;seedQuotes4();}if(!D.mig.quotes5){D.mig.quotes5=1;seedQuotes5().then(()=>{seedQuotes6();saveData();}).catch(()=>{});}if(!D.mig.quotes6&&D.mig.quotes5){D.mig.quotes6=1;seedQuotes6();}
   /* «vorbereitet statt gesendet» visible in the example: the comparison for the client is prepared, waiting for the confirmation */
+  /* B47 one rule: an invoice approved before reasons were asked for keeps its approval, marked honestly; example data: one invoice with a possible cash discount */
+  if(!D.mig.beh2){D.mig.beh2=1;
+    D.invoices.filter(i=>counted(i)&&i.status==="frei"&&!i.why&&W(i.w)&&K(W(i.w).k)&&moneyWarn(i).length).forEach(i=>{i.why=L("Grund nicht erfasst, freigegeben vor dem 08.12.2026","Reason not recorded, approved before 8 Dec 2026");});
+    if(D.example){const i=D.invoices.find(x=>x.status==="pruefen"&&x.ref&&W(x.w)&&W(x.w).pid==="p1"&&!x.sk);if(i)i.sk={pct:2,until:addDays(iso(TODAY),6)};}}
   if(!D.mig.prep1){D.mig.prep1=1;const q=D.example&&QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(q&&!q.sentBH&&!q.award&&!(q.prep||[]).length){const p=D.projects.find(x=>x.id===q.pid)||{};q.prep=[{kind:"bh",fid:null,to:realMail(p.cemail)||"",d:addDays(iso(TODAY),-1),due:null}];}}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }
@@ -441,7 +445,8 @@ function feeDrawerHTML(f){
     <div class="obody">
       <div class="big"><span class="amt">${chf(feeTotal(f))}</span></div>
       <div class="payline"><span class="l-${st.c}">${st.t}</span><span>${f.paid?L("am ","on ")+fdate(f.paid):st.d?L("am ","on ")+fdate(st.d):L("fällig ","due ")+fdate(feeDue(f))}</span></div>
-      ${r?`<div class="notice"><span class="ic crit" aria-hidden="true">!</span><span>${L("Seit ","Open for ")}${feeAge(f)}${L(" Tagen offen. "," days. ")}${remName(r)}${L(" ist fällig."," is due.")}</span></div>`:""}
+      ${r?`<div class="notice"><span class="ic crit" aria-hidden="true">!</span><span>${L("Seit ","Open for ")}${feeAge(f)}${L(" Tagen offen. "," days. ")}${f.remPrep&&f.remPrep.n===r?remName(r)+L(" vorbereitet am "," prepared on ")+fdate(f.remPrep.d)+L(", Versand noch nicht bestätigt.",", sending not confirmed yet."):remName(r)+L(" ist fällig."," is due.")}</span></div>`:""}
+      ${!f.paid&&(f.rem||[]).length&&!r?(x=>`<div class="notice"><span class="ic info" aria-hidden="true">i</span><span>${remName(x.n)+L(" gesendet am "," sent on ")+fdate(x.d)+L(", Frist bis ",", deadline ")+fdate(x.due||addDays(x.d,REM_DAYS))}</span></div>`)(f.rem[f.rem.length-1]):""}
       <div class="calc">${lines}<span>${L("Zwischentotal","Subtotal")}</span><span class="r">${nf2.format(feeSub(f))}</span>${f.vat?`<span>${L("MWST ","VAT ")+nf1(vrate(f))} %</span><span class="r">${nf2.format(feeVat(f))}</span>`:""}<span class="sum">${L("Total","Total")}</span><span class="r sum">CHF ${nf2.format(feeTotal(f))}</span></div>
       <details><summary>${L("Zahlungsdaten","Payment details")}</summary><div class="in"><dl class="kv"><dt>IBAN</dt><dd>${esc(fmtIban(D.firm.iban||""))}</dd><dt>${L("Referenz","Reference")}</dt><dd>${esc(fmtRefOut(f.refType,f.ref))}</dd></dl></div></details>
       <details><summary>${L("Verlauf","History")}</summary><div class="in"><dl class="kv">${log}</dl></div></details>

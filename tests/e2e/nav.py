@@ -12,7 +12,7 @@ async def main():
     for mob in [True,False]:
       ctx,pg,errs=await start(b,mobile=mob);tag='Handy' if mob else 'Desktop'
       bar='#tabbar' if mob else '#firmNav'
-      ok(f'{tag}: unten vier Bereiche',await pg.evaluate(f"[...document.querySelectorAll('{bar} button')].map(b=>b.dataset.v).filter(Boolean).join()")=="buero,projekte,ausschreibungen,profil")
+      ok(f'{tag}: unten vier Bereiche',await pg.evaluate(f"[...document.querySelectorAll('{bar} button:not(.nsp)')].map(b=>b.dataset.v).filter(Boolean).join()")=="buero,projekte,ausschreibungen,profil")
       await pg.click(f'{bar} [data-v="projekte"]');await pg.wait_for_timeout(250)
       ok(f'{tag}: Projekte listet die Projekte',await pg.evaluate("document.querySelectorAll('#main [data-act=\"open-project\"]').length")>=2)
       await pg.click('#main [data-act="open-project"]');await pg.wait_for_timeout(250)

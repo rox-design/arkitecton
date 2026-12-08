@@ -58,9 +58,11 @@ async def run(b,w,h,tag):
   qid=await pg.evaluate("(PIx().find(i=>i.status==='pruefen')||{}).id")
   if qid:
     await act(pg,'open-inv',id=qid);await act(pg,'query')
-    hid_=await pg.evaluate("document.getElementById('qConfirm').hidden");ok(tag+' Rückfrage: Bestätigung erst nach Vorbereiten',hid_)
+    hid_=await pg.evaluate("getComputedStyle(document.getElementById('qConfirm')).display==='none'");ok(tag+' Rückfrage: Bestätigung erst nach Vorbereiten',hid_)
     await act(pg,'mark-query',id=qid);ok(tag+' Rückfrage ohne Vorbereitung nicht gesendet',await pg.evaluate(f"INV('{qid}').status")=='pruefen')
-    await pg.evaluate("navigator.clipboard&&(navigator.clipboard.writeText=()=>Promise.resolve())");await act(pg,'copy-query')
+    await pg.evaluate("void(navigator.clipboard&&(navigator.clipboard.writeText=()=>Promise.reject(new Error('x'))))");await act(pg,'copy-query');await pg.wait_for_timeout(300)
+    ok(tag+' N1: Kopieren gescheitert, nicht vorbereitet',await pg.evaluate(f"!INV('{qid}').qprep&&document.getElementById('qConfirm').hidden"))
+    await pg.evaluate("navigator.clipboard&&(navigator.clipboard.writeText=()=>Promise.resolve())");await act(pg,'copy-query');await pg.wait_for_timeout(300)
     vis=await pg.evaluate("!document.getElementById('qConfirm').hidden");ok(tag+' nach Kopieren: «Ich habe die Rückfrage gesendet»',vis)
     await pg.screenshot(path=f'{SHOT}/{tag}-query.png')
     await act(pg,'mark-query',id=qid);ok(tag+' Rückfrage nach Bestätigung',await pg.evaluate(f"INV('{qid}').status")=='rueckfrage')
@@ -71,6 +73,7 @@ async def run(b,w,h,tag):
     await pg.evaluate("S.rtab='deb';go('rechnungen')");await pg.wait_for_timeout(300)
     n0=await pg.evaluate(f"(FE('{fid}').rem||[]).length")
     await act(pg,'fee-remind',id=fid);ok(tag+' Mahnung öffnet Vorschau',await pg.evaluate("S.form&&S.form.f")=='remind')
+    ok(tag+' Mahnung: «Ich habe die Mahnung gesendet» erst nach Vorbereiten',await pg.evaluate("getComputedStyle(document.getElementById('frmSave')).display==='none'"))
     await pg.screenshot(path=f'{SHOT}/{tag}-remind.png')
     await pg.evaluate("submitForm()");await pg.wait_for_timeout(300)
     ok(tag+' Mahnung ohne Vorbereitung nicht vermerkt',await pg.evaluate(f"(FE('{fid}').rem||[]).length")==n0)
@@ -78,7 +81,9 @@ async def run(b,w,h,tag):
       async with pg.expect_download(timeout=15000) as d: await act(pg,'rem-pdf')
       ok(tag+' Mahnung als PDF',True)
     except Exception as e: ok(tag+' Mahnung als PDF',False,str(e)[:80])
-    await pg.wait_for_timeout(400);await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
+    await pg.wait_for_timeout(400)
+    ok(tag+' Mahnung: nach PDF erscheint die Bestätigung',not await pg.evaluate("document.getElementById('frmSave').hidden"))
+    await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
     n1,due,rd=await pg.evaluate(f"[(FE('{fid}').rem||[]).length,FE('{fid}').rem.slice(-1)[0].due,remDue(FE('{fid}'))]")
     ok(tag+' Mahnung bestätigt: Stufe und neue Frist',n1==n0+1 and due and rd==0,(n0,n1,due,rd))
     await pg.screenshot(path=f'{SHOT}/{tag}-fee-after.png')
@@ -111,10 +116,45 @@ async def run(b,w,h,tag):
     t=await pg.inner_text('#overlay');ok(tag+' B39: «Jetzt schon mahnen» und «laut Einstellung ab»','Jetzt schon mahnen' in t and 'laut Einstellung ab' in t)
     await pg.screenshot(path=f'{SHOT}/{tag}-b39.png');await act(pg,'close')
   else: ok(tag+' B39: Beispiel mit überfälligem Honorar vor der Mahnfrist',False)
+  # N2, N3, N7: reminder sent wording, missing client email, number in the text, PDF not in the email
+  r=await pg.evaluate("""(()=>{const f=(D.fees||[]).find(f=>(f.rem||[]).length&&!f.paid);return f?feeState(f).t:''})()""")
+  ok(tag+' N2: Status «1. Mahnung gesendet»',('gesendet' in r) or r=='',r)
+  fid2=await pg.evaluate("""(()=>{for(const p of D.projects){if(realMail(p.cemail))continue;const f=(D.fees||[]).find(f=>f.pid===p.id&&remLevel(f));if(f){D.pid=p.id;closeAll();openForm('remind',f.id);return f.id;}}return null})()""")
+  if fid2:
+    t=await pg.inner_text('#overlay');ok(tag+' N3: Hinweis E-Mail fehlt mit Feld','E-Mail der Bauherrschaft fehlt' in t and await pg.locator('#fRMail').count()==1)
+    ok(tag+' N7: Mahntext nennt Rechnungsnummer',await pg.evaluate(f"FE('{fid2}').no") in t)
+    await pg.fill('#fRMail','keller@test');await act(pg,'rem-setmail');ok(tag+' N3: ungültige Adresse abgelehnt','nicht gültig' in await pg.inner_text('#overlay'))
+    await pg.fill('#fRMail','herr.keller@beispiel.invalid');await act(pg,'rem-setmail');t=await pg.inner_text('#overlay')
+    ok(tag+' N3: nach Ergänzen «Als Mail öffnen» und Hinweis zum PDF','Als Mail öffnen' in t and 'das PDF in der Mail anhängen' in t)
+    await pg.screenshot(path=f'{SHOT}/{tag}-n3.png');await act(pg,'close')
+  else: ok(tag+' N3: Beispiel ohne E-Mail der Bauherrschaft',False)
+  # N4: approval window shows firm, number and payout
+  aid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i)&&(moneyWarn(i).length||hintsOf(i).length)&&!checksFor(i).some(c=>c.s==='crit'));if(!i)return null;D.pid=W(i.w).pid;closeAll();S.drawer=i.id;openForm('appr',i.id);return i.id})()")
+  if aid:
+    ws=await pg.evaluate(f"[moneyWarn(INV('{aid}')).map(c=>c.why||''),[...document.querySelectorAll('#overlay .pk[data-for=fWhy]')].map(b=>b.textContent.trim())]")
+    want={'Mit Firma geklärt'}|({'Rapporte geprüft'} if 'rapporte' in ws[0] else set())|({'Betrag geprüft'} if 'betrag' in ws[0] else set())
+    ok(tag+' Gründe passend zur Warnung',set(ws[1])==want,ws)
+    t=await pg.inner_text('#overlay');ok(tag+' N4: Freigabefenster mit Firma, Rechnung und Auszahlung',await pg.evaluate(f"K(W(INV('{aid}').w).k).name") in t and await pg.evaluate(f"INV('{aid}').no") in t and 'Auszahlung' in t)
+    await pg.screenshot(path=f'{SHOT}/{tag}-n4.png');await act(pg,'close')
+  # N8: mail window
+  await pg.evaluate("D.pid='p1';closeAll();go('budget')");await pg.wait_for_timeout(300);await act(pg,'cost-send');await pg.wait_for_timeout(300)
+  t=await pg.inner_text('#overlay');ok(tag+' N8: «Mail vorbereiten», kein «Server»','Mail vorbereiten' in t and 'Server' not in t and 'Später kann arkitecton die Mail selbst senden' in t)
+  await pg.screenshot(path=f'{SHOT}/{tag}-n8.png');await pg.evaluate("closeAll();render()")
+  # N10: overdue fee in the Home list and tile
+  await pg.evaluate("go('buero')");await pg.wait_for_timeout(400)
+  ov=await pg.evaluate("allInv().filter(x=>x.kind==='fee'&&x.early).map(x=>x.lab)")
+  ok(tag+' N10: überfälliges Honorar in der Liste als «Überfällig»',ov and all(l=='Überfällig' for l in ov),ov)
+  tt=await pg.inner_text('[data-k="sum-fee"]');ok(tag+' N10: Kachel nennt «überfällig» oder fällige Mahnung','überfällig' in tt or 'Mahnung' in tt,tt.replace(chr(10),' | '))
+  await pg.screenshot(path=f'{SHOT}/{tag}-n10.png')
   # one menu: every action of the desktop «···» is also in the phone sheet (cause of the «···» error on Budget)
   miss=await pg.evaluate("""['rechnungen','handwerker','budget'].flatMap(k=>{const ph=(sheetDef(k).groups||[]).flatMap(g=>g[1]).map(x=>x.act||('imp:'+x.imp));return popItems('nav',k).map(x=>x.act?x.act:'imp:'+x.imp).filter(a=>!['form'].includes(a)&&!ph.includes(a)).map(a=>k+':'+a);})""")
   ok(tag+' «···» Handy enthält alle Aktionen vom Computer',not miss,miss)
   if tag=='d':
+    # Bauabrechnung: actual state of the retention, no claim about a warranty bond
+    async with pg.expect_download(timeout=30000) as d: await pg.evaluate("D.pid='p1';render();finalPDF()")
+    fp=os.path.join(tempfile.gettempdir(),'ba.pdf');await (await d.value).save_as(fp);bt=subprocess.run(['pdftotext',fp,'-'],capture_output=True,text=True).stdout
+    exp=await pg.evaluate("retStatus('p1').map(x=>x.rel?'freigegeben mit der Schlussrechnung vom '+fdate(x.relDate):'einbehalten')")
+    ok(tag+' Bauabrechnung: Rückbehalt nach tatsächlichem Stand, ohne «Garantieschein»','Garantieschein' not in bt and all(e in bt.replace(chr(10),' ') for e in exp) and len(exp)>0,exp)
     # old contract with the cash discount deducted: listed on opening, changed only after yes
     await pg.evaluate("""(()=>{const q=QUOTES().find(q=>q.firms.some(f=>+f.skonto&&qGot(f)));const f=q.firms.find(f=>+f.skonto&&qGot(f));const c=qCalc(f);
       D.contracts.push({id:'wsko',pid:q.pid,k:f.k,bkp:q.bkp,sum:c.totSk!=null?c.totSk:c.tot,ret:5,quote:q.id,no:'9'});q.award=f.id;q.w='wsko';delete D.mig.wvsko;saveData();})()""")

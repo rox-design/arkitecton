@@ -64,6 +64,12 @@ function stampRet(){if(!D||!D.invoices)return;
   D.invoices.forEach(i=>{if(i.type==="akonto"){if(counted(i)){if(typeof i.retPct!=="number")i.retPct=retPct(W(i.w));}else delete i.retPct;}});
   D.invoices.forEach(i=>{if(i.type!=="schluss")return;if(counted(i)){if(typeof i.retRel!=="number"){const ak=D.invoices.filter(x=>x.w===i.w&&x.type==="akonto"&&counted(x));i.relIds=ak.map(x=>x.id);i.retRel=r2(ak.reduce((a,x)=>a+akRet(x),0));}}else{delete i.retRel;delete i.relIds;}});}
 const payout=i=>r2(net(i)-retention(i));
+/* per contract of a project: retention still held and retention released with a final invoice (amount and date of that invoice) */
+function retStatus(pid){return D.contracts.filter(w=>w.pid===pid).map(w=>{const ak=D.invoices.filter(x=>x.w===w.id&&x.type==="akonto"&&counted(x)),fin=D.invoices.find(x=>x.w===w.id&&x.type==="schluss"&&counted(x)&&Array.isArray(x.relIds));
+  const rel=fin?r2(ak.filter(x=>fin.relIds.includes(x.id)).reduce((a,x)=>a+akRet(x),0)):0,held=r2(ak.filter(x=>!fin||!fin.relIds.includes(x.id)).reduce((a,x)=>a+akRet(x),0));
+  return {w,k:(K(w.k)||{}).name||"",bkp:w.bkp,held:fin?0:held,rel,relDate:fin?fin.date:null};}).filter(x=>x.held>0.5||x.rel>0.5);}
+/* Angaben fehlen (Kachel, Blatt, Nächster Schritt): nur Adresse und E-Mail. Die IBAN kommt mit der QR-Rechnung und sperrt nichts (Entscheid Rox 08.12.2026). */
+const missingInfo=k=>{const m=[];if(!k.street||!k.zip||!k.city)m.push(L("Adresse","Address"));if(!k.email)m.push(L("E-Mail","Email"));return m;};
 const missingOf=k=>{const m=[];if(!k.street||!k.zip||!k.city)m.push(L("Adresse","Address"));if(!k.iban)m.push("IBAN");if(!k.email)m.push(L("E-Mail","Email"));return m;};
 const typeLabel=i=>i.type==="akonto"?L("Akonto ","Progress payment ")+i.n:i.type==="regie"?L("Regie","Time & materials"):L("Schlussrechnung","Final invoice");
 const stLabel=st=>tx(STATUS[st]);
@@ -139,7 +145,8 @@ function flagSum(fl){
 }
 function missingTasks(){
   if(!P())return [];
-  return [...new Set(PC().map(w=>w.k))].map(K).filter(Boolean).map(k=>({k,m:missingOf(k)})).filter(x=>x.m.length);
+  return [...new Set(PC().map(w=>w.k))].map(K).filter(Boolean).map(k=>({k,m:missingInfo(k)})).filter(x=>x.m.length);
+  /* IBAN is no task any more: the client pays from the original invoice (Entscheid Rox 08.12.2026); address and email stay */
 }
 
 /* ---------- tenders ---------- */

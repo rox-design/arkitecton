@@ -117,7 +117,7 @@ async def run(b,w,h,tag):
   if tag=='d':
     # old contract with the cash discount deducted: listed on opening, changed only after yes
     await pg.evaluate("""(()=>{const q=QUOTES().find(q=>q.firms.some(f=>+f.skonto&&qGot(f)));const f=q.firms.find(f=>+f.skonto&&qGot(f));const c=qCalc(f);
-      D.contracts.push({id:'wsko',pid:q.pid,k:f.k,bkp:q.bkp,sum:c.tot,ret:5,quote:q.id,no:'9'});q.award=f.id;q.w='wsko';delete D.mig.wvsko;saveData();})()""")
+      D.contracts.push({id:'wsko',pid:q.pid,k:f.k,bkp:q.bkp,sum:c.totSk!=null?c.totSk:c.tot,ret:5,quote:q.id,no:'9'});q.award=f.id;q.w='wsko';delete D.mig.wvsko;saveData();})()""")
     await pg.reload();await pg.wait_for_timeout(2500)
     ok(tag+' Skonto-Werkverträge: Liste beim Öffnen',await pg.evaluate("S.form&&S.form.f")=='wvsko')
     await pg.screenshot(path=f'{SHOT}/{tag}-wvsko.png')

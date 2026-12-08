@@ -13,10 +13,13 @@ function checksFor(i){
   if(i.type==="akonto"&&i.n>1){const have=new Set(D.invoices.filter(x=>x.w===w.id&&x.type==="akonto"&&x.id!==i.id).map(x=>x.n));const miss=[];for(let n=1;n<i.n;n++)if(!have.has(n))miss.push(n);if(miss.length)out.push({s:"warn",t:L("Akonto ","Progress payment ")+miss.join(", ")+L(" nicht erfasst"," not recorded")});}
   const dup=i.ref&&live(i)&&D.invoices.some(x=>x.id!==i.id&&live(x)&&norm(x.ref)===norm(i.ref));
   if(i.fx)out.push({s:"warn",t:L("Rechnung in ","Invoice in ")+i.fx.cur+" "+nf2.format(i.fx.amount)+L(", in CHF erfasst",", entered in CHF")});
-  out.push(dup?{s:"crit",t:L("Mögliche Doppelrechnung","Possible duplicate")}:i.ref?{s:"ok",t:L("Keine Doppelrechnung","No duplicate")}:{s:"warn",money:1,t:L("Ohne QR-Referenz","No QR reference")});
+  /* a QR-bill without reference is allowed; a warning about money only when the invoice has no QR code at all (payment data by hand) */
+  out.push(dup?{s:"crit",t:L("Mögliche Doppelrechnung","Possible duplicate")}:i.ref?{s:"ok",t:L("Keine Doppelrechnung","No duplicate")}:hasQR(i)?{s:"ok",t:L("QR-Rechnung ohne Referenz","QR-bill without reference")}:{s:"warn",money:1,t:L("Ohne QR-Code: Zahlungsangaben von Hand","No QR code: payment details by hand")});
   const dd=daysTo(i.due);if(dd<=7&&!counted(i))out.push({s:"warn",soft:1,t:L("Zahlung ","Payment ")+dueText(dd)});
   return out;
 }
+/* the invoice came in as a QR-bill: payment data read from the code (stored since 08.12.2026, earlier only noted in the history) */
+const hasQR=i=>!!(i.qr&&i.qr.iban)||(i.log||[]).some(l=>/^(Per QR erfasst|Captured via QR)/.test(l.t||""));
 /* B01/B07: warnings about money (above contract, no QR reference, IBAN or address missing) need «Trotzdem freigeben» with a reason;
    other warnings are hints, listed in the approval window without a reason */
 const moneyWarn=i=>checksFor(i).filter(c=>c.s==="warn"&&c.money);
@@ -428,7 +431,7 @@ function bulkHTML(){
   const rows=list.map(i=>{const w=W(i.w),k=K(w.k),on=B.sel.includes(i.id);
     return `<button type="button" class="bkrow" role="checkbox" aria-checked="${on}" data-act="bulk-tog" data-id="${i.id}"><span class="cb" aria-hidden="true">${on?"✓":""}</span><span class="bt"><span class="bn">${esc(k.name)}</span><span class="bm">${typeLabel(i)} · ${esc(i.no)} · BKP ${esc(w.bkp)}</span>${hintsOf(i).map(h=>`<span class="bm bkhint">! ${esc(h.t)}</span>`).join("")}</span><span class="ba">${chf(payout(i))}</span></button>`;}).join("");
   const rest=B.rest?`<span class="fine bkfine">${B.rest===1?L("1 Rechnung mit Warnung zum Geld bleibt in «Zu prüfen». Diese prüfen Sie einzeln.","1 invoice with a warning about money stays in «To check». Check it on its own."):B.rest+L(" Rechnungen mit Warnungen zum Geld bleiben in «Zu prüfen». Diese prüfen Sie einzeln."," invoices with warnings about money stay in «To check». Check them one by one.")}</span>`:"";
-  const body=`<div class="notice"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Ohne Warnungen zum Geld: im Werkvertrag, mit QR-Referenz, keine Doppelrechnung. Hinweise stehen bei der Rechnung.","No warnings about money: within contract, with QR reference, no duplicate. Notes are shown with the invoice.")}</span></div><div class="bklist">${rows}</div>${rest}`;
+  const body=`<div class="notice"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Ohne Warnungen zum Geld: im Werkvertrag, mit QR-Code, keine Doppelrechnung. Hinweise stehen bei der Rechnung.","No warnings about money: within contract, with QR code, no duplicate. Notes are shown with the invoice.")}</span></div><div class="bklist">${rows}</div>${rest}`;
   const foot=`<span class="bksum">${sel.length===1?L("1 Rechnung","1 invoice"):sel.length+" "+L("Rechnungen","invoices")} · ${chf(sum)}</span><button type="button" class="btn primary" data-act="bulk-approve"${sel.length?"":" disabled"}>${L("Freigeben","Approve")}</button>`;
   return wrapCapture(L("Gemeinsam freigeben","Approve together"),body,foot);
 }

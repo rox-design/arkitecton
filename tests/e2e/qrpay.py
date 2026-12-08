@@ -75,8 +75,9 @@ async def main():
     ok('Sammel-PDF: pro Rechnung mit gelesenem QR ein Zahlteil mit ihrem Betrag',got==want,(got,want))
     ok('Sammel-PDF: jeder Zahlteil auf eigener Seite',len({n for n,_ in spc})==len(spc))
     ok('Sammel-PDF: alle Zahlteile gültig nach SIX',all(six(t)[0] for _,t in spc))
+    tot=await pg.evaluate("r2(PIx().filter(i=>i.status==='frei').reduce((a,i)=>a+payout(i),0)).toFixed(2)")
     txt=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
-    ok('Sammel-PDF: kein Gesamtbetrag','Total zur Zahlung' not in txt)
+    ok('Sammel-PDF: Total zur Zahlung als Übersicht, ohne QR-Code über das Total','Total zur Zahlung' in txt and len(spc)==len(want) and (len(li)<2 or not any(t.replace(chr(13),'').split(chr(10))[18]==tot for _,t in spc)),(tot,len(li)))
     ok('keine Fehler',not errs,errs[:2])
     await b.close()
   for r in R:print(r)

@@ -87,7 +87,7 @@ test("Gemeinsam freigeben: ohne Warnungen zum Geld",()=>{
   yes(!cleanInv(D.invoices[2]),"Regie: einzeln prüfen");
   D.contractors[0].email="";yes(cleanInv(D.invoices[0]),"fehlende E-Mail blockiert nicht");
   D.contractors[0].iban="";yes(cleanInv(D.invoices[0]),"fehlende IBAN ist nur Hinweis, darf mit");
-  D.invoices[0].ref="";yes(!cleanInv(D.invoices[0]),"ohne QR-Referenz: einzeln prüfen");});
+  D.invoices[0].ref="";yes(!cleanInv(D.invoices[0]),"ohne QR-Code: einzeln prüfen");D.invoices[0].qr={iban:"CH9300762011623852957",rt:"NON",ref:""};yes(cleanInv(D.invoices[0]),"QR-Rechnung ohne Referenz darf mit");});
 test("Mehrere Rechnungen erfassen",()=>{
   D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:0}];D.invoices=[inv("a1","w1","akonto",10000,"frei",{ref:"RF18 5390 0754 7034"})];
   const q=(ref,amt,cur)=>({name:"Bau AG",street:"Str 1",zip:"8000",city:"Zürich",iban:"CH9300762011623852957",amount:amt,cur:cur||"CHF",ref,msg:"Akonto 2",bill:"",no:"X"+amt});
@@ -236,7 +236,8 @@ test("Bewerbung: Unterlage ohne Dokument nur mit Grund",()=>{
 test("Freigabe: Warnungen zum Geld und Hinweise (B01, B07, B47)",()=>{D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:10000,ret:0}];
   const a=inv("a1","w1","akonto",12000,"pruefen",{ref:"RF18 5390 0754 7034"});D.invoices=[a];
   yes(moneyWarn(a).some(c=>/Über Werkvertrag/.test(c.t)),"über Werkvertrag ist Warnung zum Geld");
-  a.gross=5000;a.ref="";yes(moneyWarn(a).some(c=>/QR-Referenz/.test(c.t)),"ohne QR-Referenz ist Warnung zum Geld");
+  a.gross=5000;a.ref="";yes(moneyWarn(a).some(c=>/Ohne QR-Code/.test(c.t)),"ohne QR-Code ist Warnung zum Geld");
+  a.qr={iban:"CH9300762011623852957",rt:"NON",ref:""};yes(!checksFor(a).some(c=>c.s!=="ok"&&/Referenz|QR/.test(c.t)),"QR-Rechnung ohne Referenz: keine Warnung");delete a.qr;
   D.contractors[0].email="";yes(hintsOf(a).some(c=>/E-Mail/.test(c.t)),"E-Mail fehlt ist nur Hinweis");yes(!moneyWarn(a).some(c=>/E-Mail/.test(c.t)),"E-Mail fehlt verlangt keinen Grund");
   D.contractors[0].iban="";const cs=checksFor(a);yes(!cs.some(c=>c.s==="crit"),"fehlende IBAN sperrt die Freigabe nicht");
   yes(hintsOf(a).some(c=>/IBAN/.test(c.t)),"fehlende IBAN ist nur Hinweis");yes(!moneyWarn(a).some(c=>/IBAN/.test(c.t)),"fehlende IBAN verlangt keinen Grund");

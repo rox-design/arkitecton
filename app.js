@@ -84,6 +84,7 @@ document.addEventListener("click",e=>{
     case "mail-go":mailGo(el.dataset.v);break;
     case "mail-att":{const m=S.mail;if(m&&m.att){m.att.make();m.attDone=1;}break;}
     case "mail-x":{const b=S.mail&&S.mail.back;S.mail=null;if(b&&QT(b))S.quote=b;renderOverlay();break;}
+    case "wvsko-keep":{D.mig.wvsko=1;saveData();closeAll();render();toast(L("Werkverträge bleiben unverändert.","Contracts stay unchanged."));break;}
     case "q-award":{const q=QT(id);if(!q||!q.dec||q.award)break;S.quote=id;openForm("q-award",id);break;}
     case "q-contract":{const q=QT(id),w=q&&W(q.w);if(!w)break;closeAll();D.pid=w.pid;S.kid=w.k;S.wid=null;S.ktab="konto";go("handwerker");S.kid=w.k;render();break;}
     case "mail-mode":D.firm.mailMode=el.dataset.v;saveData();render();toast(L("Gespeichert","Saved"));break;
@@ -382,6 +383,8 @@ function deepLink(h){if(D&&(h==="neu-projekt"||h==="einladen")){try{history.repl
   const m=h.match(/^ausschreibung\/([\w-]+)$/);if(!m)return false;if(!D){D=seedExample();runMigrations();}S.view="ausschreibungen";S.tid=m[1];return true;}
 const h0=location.hash.slice(1);if(!deepLink(h0)&&VIEWS.includes(h0))S.view=h0;
 render();
+/* contracts from before 08.12.2026 with the cash discount deducted: shown once on opening, changed only after the office says yes */
+if(D&&!D.mig.wvsko){if(wvSkontoAffected().length)setTimeout(()=>{if(!S.form)openForm("wvsko");},600);else{D.mig.wvsko=1;saveData();}}
 window.__ark={get D(){return D;},setD(o){D=o;render();},render:()=>render(),S,compare,budgetRows,totals,retention,payout,parseSPC,parseLines,flags};
 
 /* the tiles beside the title depend on the width: after resizing, lay the page out again (not while something is being typed) */

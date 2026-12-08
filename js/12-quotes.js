@@ -124,13 +124,18 @@ function cbRender(inp){const box=inp.closest(".cbx"),id=box.dataset.for,c=CBX[id
   const opt=x=>`<button type="button" class="cbo" role="option" data-act="cb-pick" data-for="${id}" data-v="${esc(x.v)}"><span>${esc(x.l)}</span>${x.s?`<small>${esc(x.s)}</small>`:""}</button>`;
   const exact=c.items.some(x=>fold(x.l)===fold(q));let h="";
   if(q)h=free.filter(x=>fold(x.l).includes(fold(q))).slice(0,8).map(opt).join("");
+  else if(c.o.grouped){/* one heading per trade: the chosen trade first and open, the others closed below */
+    const sel=c.o.sel||"",codes=[...new Set(free.flatMap(x=>x.g))].sort(),order=(sel?[sel]:[]).concat(codes.filter(x=>x!==sel)).concat(free.some(x=>!x.g.length)?[""]:[]);
+    c.o.open=c.o.open||{};const op=x=>(x===sel&&c.o.open[x]!==false)||c.o.open[x]===true;
+    h=order.map(g=>{const its=free.filter(x=>g?x.g.includes(g):!x.g.length),o=op(g);
+      return `<div class="cbg"><button type="button" class="cbgh" data-act="cb-grp" data-for="${id}" data-v="${esc(g)}" aria-expanded="${o}">${esc(tradeHead(g))}<span class="n">${its.length}</span></button>${o?(its.length?its.map(opt).join(""):`<div class="cbh">${L("Noch keine Firma für diese Arbeit. Namen eingeben für eine andere oder neue Firma.","No firm for this work yet. Type a name to choose another or a new firm.")}</div>`):""}</div>`;}).join("");}
   else{const top=free.filter(x=>x.top),rest=free.filter(x=>!x.top);
     if(top.length&&c.o.topLabel)h+=`<div class="cbh">${esc(c.o.topLabel)}</div>`;h+=top.map(opt).join("");
     if(c.o.tradeOnly){if(!top.length)h+=`<div class="cbh">${L("Noch keine Firma für diese Arbeit. Namen eingeben, um eine andere oder neue Firma zu wählen.","No firm for this work yet. Type a name to choose another or a new firm.")}</div>`;else h+=`<div class="cbh">${L("Andere Firmen: Namen eingeben","Other firms: type a name")}</div>`;}
     else{if(rest.length&&top.length)h+=`<div class="cbh">${L("Alle weiteren Firmen","All other firms")}</div>`;h+=rest.map(opt).join("");}}
   if(q.length>=3&&c.o.allowNew&&!exact)h+=`<button type="button" class="cbo new" role="option" data-act="cb-pick" data-for="${id}" data-v="${esc("new:"+q)}"><span>＋ «${esc(q)}» ${L("neu erfassen","as new firm")}</span></button>`;
   if(!h&&q)h=`<div class="cbh">${L("Keine Firma gefunden","No firm found")}</div>`;
-  const l=box.querySelector(".cbl"),was=l.hidden;l.innerHTML=h;l.hidden=!h;inp.setAttribute("aria-expanded",String(!!h));if(h&&was)requestAnimationFrame(()=>{const r=l.getBoundingClientRect();if(r.bottom>innerHeight-90)inp.scrollIntoView({block:"start",behavior:"smooth"});});}
+  const l=box.querySelector(".cbl"),was=l.hidden;if(c.o.grouped)l.setAttribute("role",q?"listbox":"group");l.innerHTML=h;l.hidden=!h;inp.setAttribute("aria-expanded",String(!!h));if(h&&was)requestAnimationFrame(()=>{const r=l.getBoundingClientRect();if(r.bottom>innerHeight-90)inp.scrollIntoView({block:"start",behavior:"smooth"});});}
 function cbSet(id,v,add){const box=document.querySelector(`.cbx[data-for="${id}"]`),hid=document.getElementById(id);if(!box||!hid)return;const c=CBX[id]||{o:{}};
   let vals=hid.value.split(",").filter(Boolean);
   if(add){vals=c.o.multi?vals.concat(vals.includes(v)?[]:[v]):[v];}else vals=vals.filter(x=>x!==v);
@@ -158,6 +163,15 @@ function firmItems(bkp,except){const g=String(bkp).slice(0,2);
   return D.contractors.filter(k=>!(except||[]).includes(k.id)&&!(firmOnlyFees(k.id)&&g[0]!=="5")).map(k=>{const t=firmTrades(k.id),w=D.contracts.find(x=>x.k===k.id&&String(x.bkp).slice(0,2)===g);
     return {v:k.id,l:k.name,s:[w?"BKP "+w.bkp:t.size?"BKP "+[...t].sort().join(", "):"",k.staff?k.staff+" "+L("Mitarbeiter","staff"):""].filter(Boolean).join(" · "),top:t.has(g),only:!t.has(g)};}).sort((a,b)=>(b.top?1:0)-(a.top?1:0)||a.l.localeCompare(b.l));}
 
+/* firms grouped by trade (B54): the trade of a firm is what it did for the office, as three-digit BKP item
+   (contracts and received offers), e.g. 285; a firm with several trades is in each group */
+const bkp3=c=>String(c||"").split(".")[0].slice(0,3);
+function firmCodes(kid){const g=new Set();D.contracts.forEach(w=>{if(w.k===kid&&w.bkp)g.add(bkp3(w.bkp));});QUOTES().forEach(q=>{if(q.firms.some(f=>f.k===kid&&qGot(f)))g.add(bkp3(q.bkp));});return [...g].sort();}
+/* second line: only what the app knows for sure, the running projects with a contract of this firm */
+function firmLine(kid){const ps=[...new Set(D.contracts.filter(w=>w.k===kid).map(w=>w.pid))].map(id=>D.projects.find(p=>p.id===id)).filter(p=>p&&!p.closed);
+  return !ps.length?"":ps.length===1?L("Werkvertrag im Projekt ","Contract in project ")+ps[0].name:L(`Werkverträge in ${ps.length} laufenden Projekten`,`Contracts in ${ps.length} running projects`);}
+const firmItemsByTrade=()=>D.contractors.map(k=>({v:k.id,l:k.name,s:firmLine(k.id),g:firmCodes(k.id)})).sort((a,b)=>a.l.localeCompare(b.l));
+const tradeHead=c=>c?(bkpCat(c)||"")+" · BKP "+c:L("Ohne Fachgebiet","No trade yet");
 /* ---------- forms of the comparison, the combined contract form and the simpler entries ---------- */
 const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}${o.pct?" pct":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
 /* percent picker: the usual values to tap, «Anderer» opens a field for any other value (10 %, 2.5 %) */
@@ -190,7 +204,7 @@ function erfFormDef(F){
     const k0=F.k||"";
     return {title:L("Werkvertrag erfassen","Add contract"),save:L("Werkvertrag speichern","Save contract"),
       body:`<div class="f wide">${pkLab(L("Arbeitsgattung","Trade"),rows.length?L("noch nicht vergeben","not awarded yet"):"")}${rows.length?pks("fBkp",rows.slice(0,8).map(r=>[r.b.bkp,esc(r.b.bkp+" "+tx(r.b)),r.kv?"KV "+chf(r.kv,false):""]),pre):`<input type="hidden" id="fBkp" value="">`}</div>`
-        +`<div class="f wide"><label for="fKid_q">${L("Firma","Firm")}</label>${cbx("fKid",firmItems(pre),k0||"",{allowNew:true,ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one"),topLabel:L("Haben diese Arbeit schon für Sie gemacht","Did this work for you before")})}<span class="hint">${L("Eine neue Firma: Adresse und IBAN übernimmt arkitecton aus ihrer ersten QR-Rechnung.","A new firm: arkitecton takes address and IBAN from its first QR bill.")}</span></div>`
+        +`<div class="f wide"><label for="fKid_q">${L("Firma","Firm")}</label>${cbx("fKid",firmItemsByTrade(),k0||"",{allowNew:true,grouped:true,sel:pre?bkp3(pre):"",ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one")})}<span class="hint">${L("Eine neue Firma: Adresse und IBAN übernimmt arkitecton aus ihrer ersten QR-Rechnung.","A new firm: arkitecton takes address and IBAN from its first QR bill.")}</span></div>`
         +fld("fSum",L("Werkvertragssumme CHF","Contract sum CHF"),F.sum||"",{mode:"decimal",req:true,wide:true})
         +`<div class="f wide">${pkLab(L("Rückbehalt","Retention"),L("aus den Einstellungen","from the settings"))}${pks("fRet",[["0","0 %"],["5","5 %"],["10","10 %"]],String(SET().ret||0),{sm:true})}</div>`
         +more(L("Weitere Angaben: andere BKP, Adresse, IBAN, E-Mail, Mitarbeiter","More: other BKP, address, IBAN, email, staff"),`<div class="f wide"><label for="fBkpO">${L("Andere BKP-Position","Other BKP item")}</label><select id="fBkpO"><option value="">${L("wie oben gewählt","as chosen above")}</option>${bkpOptions("")}</select></div>`+fld("fStreet",L("Strasse","Street"),"",{wide:true})+fld("fZip",L("PLZ","ZIP"),"",{mode:"numeric"})+fld("fCity",L("Ort","City"),"")+fld("fIban","IBAN","",{wide:true})+fld("fEmail",L("E-Mail","Email"),"",{type:"email"})+fld("fStaff",L("Anzahl Mitarbeiter","Number of staff"),"",{mode:"numeric"}))};}

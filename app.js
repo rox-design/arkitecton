@@ -54,10 +54,13 @@ document.addEventListener("click",e=>{
       if(S.pop&&S.pop.kind==="switch"){closePop();render();return;}S.pconfirm=null;S.pop={kind:"switch",key:"",rect:el.getBoundingClientRect(),kb:e.detail===0};renderPop();el.setAttribute("aria-expanded","true");return;}
     /* draft «erfassung»: picks instead of fields, and the offer comparison */
     case "cb-pick":cbSet(el.dataset.for,el.dataset.v,true);break;
+    case "cb-grp":{const c=CBX[el.dataset.for];if(!c)break;c.o.open=c.o.open||{};c.o.open[el.dataset.v]=el.getAttribute("aria-expanded")!=="true";const inp=document.getElementById(el.dataset.for+"_q");if(inp)cbRender(inp);break;}
     case "cb-rm":cbSet(el.dataset.for,el.dataset.v,false);break;
     case "pk":{const box=el.closest(".pks"),inp=document.getElementById(el.dataset.for);if(!box||!inp)break;
       if(el.dataset.m){const on=el.getAttribute("aria-checked")!=="true";el.setAttribute("aria-checked",on);el.classList.toggle("on",on);inp.value=[...box.querySelectorAll(".pk.on")].map(b=>b.dataset.v).join(",");}
       else{box.querySelectorAll(".pk").forEach(b=>{const on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});inp.value=el.dataset.v;}
+      /* the firm list follows the chosen trade (B54) */
+      if(el.dataset.for==="fBkp"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=bkp3(el.dataset.v);CBX.fKid.o.open={};const q=document.getElementById("fKid_q"),l=document.getElementById("fKid_l");if(q&&l&&!l.hidden)cbRender(q);}
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
       if(/^fQ[RS]$/.test(el.dataset.for)){if(el.dataset.v==="x"){const x=document.getElementById(el.dataset.for+"x");if(x)x.focus();}qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
@@ -259,6 +262,7 @@ const kvSum=()=>{const box=document.querySelector("[data-kv]");if(!box)return;le
 document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 /* draft «erfassung»: the place follows the project name («…, Zug»); the offer result follows its fields */
 document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
+  if(t.id==="fBkpO"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=t.value?bkp3(t.value):(val("fBkp")?bkp3(val("fBkp")):"");CBX.fKid.o.open={};}
   if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const v=placeFromName(t.value);pl.value=v;if(au)au.hidden=!v;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
   if(/^fQ(A|M|Sp|Rx|Sx)$/.test(t.id))qCalcUpdate();});

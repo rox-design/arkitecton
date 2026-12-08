@@ -137,29 +137,32 @@ async function releaseSlipPage(doc,i,seal,img){
   font(10,true);T(L("Zur Zahlung freigegeben","Released for payment"),20,y+2);T("CHF "+nf2.format(payout(i)),190,y+2,{align:"right"});y+=10;
   font(9);T(L("Zahlbar bis ","Payable by ")+fdate(i.due),20,y);y+=8;
   if(r.manual){font(11,true);doc.splitTextToSize(r.manual,170).forEach(x=>{T(x,20,y);y+=6;});font(9);T(L("Kein QR-Zahlteil: Die Originalrechnung hat keinen gelesenen QR-Code oder keine IBAN.","No QR payment part: the original invoice has no QR code read or no IBAN."),20,y);return r;}
-  font(9);doc.splitTextToSize(L("Bitte mit diesem Zahlteil zahlen. Ist der freigegebene Betrag anders als der Rechnungsbetrag, ist der Zahlteil der Originalrechnung ungültig gemacht.","Please pay with this payment part. If the released amount differs from the invoice amount, the payment part of the original invoice is made invalid."),170).forEach(x=>{T(x,20,y);y+=4.6;});
+  font(9);doc.splitTextToSize(L("Bitte nur mit diesem Zahlteil zahlen. Die Originalrechnung im Anhang ist ohne ihren Zahlteil.","Please pay only with this payment part. The original invoice attached comes without its payment part."),170).forEach(x=>{T(x,20,y);y+=4.6;});
   qrSlip(doc,{payload:r.payload,iban:r.iban,cred:r.cred,rt:r.rt,ref:r.ref,amount:r.amount,info:r.info,debt:r.debt});
   return r;
 }
 /* the client pays: the original invoice with its QR payment part goes along behind the release, PDF pages copied, a photo on its own page */
+/* the client pays only with the payment part of the release (Entscheid Rox 08.12.2026): the original goes along without its payment part and receipt.
+   A standard Swiss payment part (QR code in the bottom 105 mm of an A4 page) is cut off: only the part above the separation line is kept, as an image, so no
+   second QR code and no second amount remain. A photo or an invoice without a recognisable payment part goes along unchanged, with a note. */
 async function withOriginals(doc,list,at){
   let out=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});const li=list.filter(invFile);if(!li.length)return out;
-  try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument,rgb,StandardFonts}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer()),fb=await a.embedFont(StandardFonts.HelveticaBold);
-    /* inserted from the back, so the page numbers in «at» stay right */
+  try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument,rgb,StandardFonts}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer()),fb=await a.embedFont(StandardFonts.HelveticaBold),fr=await a.embedFont(StandardFonts.Helvetica);
     const order=li.slice().sort((x,y)=>((at||{})[y.id]||0)-((at||{})[x.id]||0));
-    for(const i of order){const f=invFile(i),b=await FDB.get(f.id);if(!b)continue;const ty=b.type||f.type||"",pos=(at||{})[i.id]!=null?at[i.id]:a.getPageCount(),pages=[];
-      const loc=r2(payout(i))!==r2(i.gross)?await locateQR(b,/pdf/i.test(ty)):null;
-      if(/pdf/i.test(ty)){const c=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true});(await a.copyPages(c,c.getPageIndices())).forEach(pg=>pages.push({pg}));}
-      else if(/^image\/(png|jpe?g)/i.test(ty)){const by=await b.arrayBuffer(),im=/png/i.test(ty)?await a.embedPng(by):await a.embedJpg(by),pg=a.insertPage(pos,[595.28,841.89]),sc=Math.min(555/im.width,800/im.height),rc={x:20,y:841.89-20-im.height*sc,w:im.width*sc,h:im.height*sc};pg.drawImage(im,{x:rc.x,y:rc.y,width:rc.w,height:rc.h});pages.push({pg,rc,done:1});}
-      pages.forEach((x,n)=>{if(!x.done)a.insertPage(pos+n,x.pg);});
-      /* the contractor's QR code carries the invoice amount: when the released amount differs it is covered, never two QR codes with different amounts */
-      if(loc&&pages[loc.page]){const {pg,rc}=pages[loc.page],{width:W0,height:H0}=pg.getSize(),bx=rc||{x:0,y:0,w:W0,h:H0};
-        const x0=bx.x+loc.box[0]*bx.w,x1=bx.x+loc.box[2]*bx.w,yT=bx.y+bx.h-loc.box[1]*bx.h,yB=bx.y+bx.h-loc.box[3]*bx.h,pad=(x1-x0)*.04;
-        const x=x0-pad,y=yB-pad,w=x1-x0+2*pad,h=yT-yB+2*pad,red=rgb(.75,.1,.1);
-        pg.drawRectangle({x,y,width:w,height:h,color:rgb(1,1,1),borderColor:red,borderWidth:1.5});
-        const lines=asc(L("Ungültig, bitte den Zahlteil der Zahlungsfreigabe verwenden","Invalid, please use the payment part of the payment release")).split(/(?<=,) /);let sz=Math.max(6,Math.min(10,w/18));
-        const wrap=[];lines.forEach(t=>{let cur="";t.split(" ").forEach(wd=>{const tr=cur?cur+" "+wd:wd;if(fb.widthOfTextAtSize(tr,sz)>w-8&&cur){wrap.push(cur);cur=wd;}else cur=tr;});if(cur)wrap.push(cur);});
-        wrap.forEach((t,n)=>pg.drawText(t,{x:x+4,y:y+h/2+(wrap.length/2-n-.8)*sz*1.25,size:sz,font:fb,color:red}));}}
+    /* a small boxed note at the bottom of a page */
+    const note=(pg,t,y0)=>{const {width:W0}=pg.getSize(),sz=9,tw=fb.widthOfTextAtSize(t,sz),bw=Math.min(W0-40,tw+20),bx=(W0-bw)/2,by=y0!=null?y0:14;pg.drawRectangle({x:bx,y:by,width:bw,height:20,color:rgb(1,1,1),borderColor:rgb(.75,.1,.1),borderWidth:1});pg.drawText(t,{x:bx+10,y:by+6.5,size:sz,font:fb,color:rgb(.75,.1,.1)});};
+    for(const i of order){const f=invFile(i),b=await FDB.get(f.id);if(!b)continue;const ty=b.type||f.type||"",pos=(at||{})[i.id]!=null?at[i.id]:a.getPageCount(),slipNo=(at||{})[i.id];
+      const cut=asc(L("Zahlteil entfernt, Zahlung mit dem Zahlteil auf Seite ","Payment part removed, pay with the payment part on page ")+(slipNo||"")),keep=asc(L("Zahlung nur mit dem Zahlteil der Zahlungsfreigabe","Payment only with the payment part of the payment release"));
+      if(/pdf/i.test(ty)){const c=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true}),cp=await a.copyPages(c,c.getPageIndices()),loc=await locateQR(b,true);
+        const std=loc&&cp[loc.page]&&(()=>{const {width:W0,height:H0}=cp[loc.page].getSize(),r=H0/W0;return r>1.35&&r<1.48&&loc.box[1]>=1-105/297-.01;})();
+        for(let n=0;n<cp.length;n++){
+          if(std&&n===loc.page){const {width:W0,height:H0}=cp[n].getSize(),keepFrac=1-105/297,png=await renderPageTop(b,n,keepFrac),im=await a.embedPng(png),pg=a.insertPage(pos+n,[W0,H0]);
+            pg.drawImage(im,{x:0,y:H0*(1-keepFrac),width:W0,height:H0*keepFrac});pg.drawLine({start:{x:0,y:H0*(1-keepFrac)},end:{x:W0,y:H0*(1-keepFrac)},thickness:.5,color:rgb(.5,.5,.5),dashArray:[3,3]});
+            note(pg,cut,H0*(1-keepFrac)-40);}
+          else a.insertPage(pos+n,cp[n]);}
+        if(!std)note(a.getPage(pos+cp.length-1),keep);}
+      else if(/^image\/(png|jpe?g)/i.test(ty)){const by=await b.arrayBuffer(),im=/png/i.test(ty)?await a.embedPng(by):await a.embedJpg(by),pg=a.insertPage(pos,[595.28,841.89]),sc=Math.min(555/im.width,770/im.height);
+        pg.drawImage(im,{x:20,y:841.89-20-im.height*sc,width:im.width*sc,height:im.height*sc});note(pg,keep);}}
     out=new Blob([await a.save()],{type:"application/pdf"});}catch(e){console.error(e);}
   return out;
 }

@@ -93,7 +93,7 @@ async def run(b,w,h,tag):
     n=[l for l in subprocess.run(['pdfinfo',f],capture_output=True,text=True).stdout.splitlines() if l.startswith('Pages')]
     return t,int(n[0].split()[-1]) if n else 0
   if oid:
-    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n);ok(tag+' QR des Originals abgedeckt (eigener Zahlteil in der Freigabe)','Ungültig,' in t and 'Nicht diesen Betrag' not in t)
+    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n);ok(tag+' Original ohne Zahlteil (eigener Zahlteil in der Freigabe)','Zahlteil entfernt' in t and 'Nicht diesen Betrag' not in t)
   nid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&!invFile(i))||{}).id")
   if nid:
     t,n=await pdf(f"payPDF(INV('{nid}'))",'za2.pdf');ok(tag+' ohne Original: «folgt separat»','folgt separat' in t,n)

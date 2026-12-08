@@ -50,14 +50,26 @@ async def main():
       p1=subprocess.run(['pdftotext','-f','1','-l','2',f,'-'],capture_output=True,text=True).stdout
       ok('Einzeln: Echtheit-Code oben rechts auf Seite 1 und 2, nicht abgedeckt',p1.count('Echtheit prüfen')==2)
       txt=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
-      ok('Einzeln: Original abgedeckt mit Hinweis','Ungültig,' in txt and 'Zahlungsfreigabe verwenden' in txt.replace('\n',' '))
+      orig=pages[2] if len(pages)>2 else []
+      ok('Einzeln: Original ohne Zahlteil, kein QR-Code darauf',len(pages)>=3 and not any(t.startswith('SPC') for t in orig),[t[:20] for t in orig])
+      ok('Einzeln: Vermerk «Zahlteil entfernt, Zahlung mit dem Zahlteil auf Seite 2»','Zahlteil entfernt, Zahlung mit dem Zahlteil auf Seite 2' in txt)
+      ok('Einzeln: kein zweiter Betrag zum Abtippen auf dem Original',subprocess.run(['pdftotext','-f','3','-l','3',f,'-'],capture_output=True,text=True).stdout.count(nf_gross)==0 if (nf_gross:=f"{float(gross):,.2f}".replace(',',"'")) else True)
       ok('Einzeln: Zahlteil mit Empfangsschein','Empfangsschein' in txt and 'Zahlteil' in txt)
+    # an original without a recognisable payment part and a photo: unchanged, with the note
+    for kind in ('pdf','png'):
+      xid=await pg.evaluate(f"""(async()=>{{const i=D.invoices.find(i=>i.status==='frei'&&(!invFile(i)||/^Test\\./.test(invFile(i).name)));if(!i)return null;D.docs=(D.docs||[]).filter(d=>!(d.ref===i.id&&/^Test\\./.test(d.name)));
+        let b;if('{kind}'==='pdf'){{await libsPDF();const d=new window.jspdf.jsPDF();d.text('Rechnung ohne Zahlteil',20,20);b=new Blob([d.output('arraybuffer')],{{type:'application/pdf'}});}}
+        else{{const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,800);x.fillStyle='#000';x.fillText('Foto einer Rechnung',40,40);b=await new Promise(r=>c.toBlob(r,'image/png'));}}
+        const id=newId('f');await FDB.put(id,b);DOCS().push({{id,scope:'inv',ref:i.id,name:'Test.{kind}',type:b.type,size:b.size,date:i.date}});return i.id;}})()""")
+      if xid:
+        f=await pdf(f"payPDF(INV('{xid}'))",kind+'x.pdf');txt=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
+        ok(f'Original {kind} ohne erkennbaren Zahlteil: unverändert, Vermerk','Zahlung nur mit dem Zahlteil der Zahlungsfreigabe' in txt)
     # same amount: original unchanged, still only one payment QR? (two codes with the same amount are allowed)
     eid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&i.qr&&invFile(i)&&r2(payout(i))===r2(i.gross))||{}).id")
     if eid:
       f=await pdf(f"payPDF(INV('{eid}'))",'same.pdf');txt=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
       amts={t.replace('\r\n','\n').split('\n')[18] for ts in qrs(f) for t in ts if t.startswith('SPC')}
-      ok('Gleicher Betrag: Original nicht abgedeckt, alle QR-Codes gleicher Betrag','Ungültig' not in txt and len(amts)==1,amts)
+      ok('Gleicher Betrag: auch hier Original ohne Zahlteil, ein QR-Code','Zahlteil entfernt' in txt and len(amts)==1,amts)
     # no read QR code: no payment QR, manual text
     mid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='frei');if(!i)return null;i.__q=i.qr;delete i.qr;return i.id})()")
     if mid:

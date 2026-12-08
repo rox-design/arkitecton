@@ -34,6 +34,16 @@ Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder geb
 7. **Honorarrechnung:** Schreibt ihr einen Leistungszeitraum auf die Honorarrechnung (z.B. «November 2026»)? Hängt: B12.
 8. **Versand bestätigen:** Ist der Knopf «Ich habe die Mail gesendet» im Alltag zumutbar, oder vergesst ihr ihn? Hängt: Grundsatz «vorbereitet statt gesendet» (oberste Priorität oben).
 9. **Formulare für Ausschreibungen:** Dürfen wir leere Formulare aus früheren Ausschreibungen haben (Word oder PDF), zum Testen? Hängt: Formular-Agent, Schritt 4 (`agent-sandbox`).
+10. **QR-Zahlteil:** QR-Zahlteil der Zahlungsfreigabe mit eurer Banking-App scannen (nicht zahlen): Stimmen Empfänger, Betrag, Referenz und Mitteilung? Hängt: eigener QR-Zahlteil der Zahlungsfreigabe (Rox testet vorerst nicht selbst, Prüfung mit der Bibliothek `qrbill` und unabhängiger Dekodierung genügt für den Live-Gang).
+
+## Befunde der Kontrollrunde 08.12.2026 (Entscheid Rox: Backlog)
+
+- **N5:** Nach dem Erfassen per QR erscheint «Rechnung öffnen» erst nach einem neuen Aufbau des Fensters (die Datei wird im Hintergrund gespeichert). Ergänzt B42.
+- **N6:** «QR-Rechnung ohne Referenz» hat einen grünen Haken ohne Erklärung, ob das in Ordnung ist.
+- **N7 (Rest):** Text der Mahnung im Mahnfenster anpassbar machen.
+- **N9:** Eine Akonto-Rechnung zeigt «Alle Prüfungen in Ordnung», obwohl eine frühere Akonto derselben Firma noch auf Rückfrage steht (Beispiel AK-739 und AK-738).
+- **N11:** Projektwechsel über die Seitenleiste landet im gleichen Reiter des anderen Projekts (z.B. Honorar). Gehört zum Branch `navigation`.
+- **N12:** «QES» im Büroprofil wird nirgends erklärt.
 
 ## Ablauf Rückbehalt bis Garantieende (Entscheid Rox 08.12.2026, nicht bauen vor der Klärung mit dem Testbüro, Fragen 2 und 3)
 

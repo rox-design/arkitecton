@@ -21,6 +21,18 @@ Betroffene Stellen (Prüfung im Code am 04.12.2026):
 
 Geprüft ohne Befund: «Anfrage noch nicht gesendet» und «nicht gesendet» im Offertvergleich (stimmen), Einladung von Kollegen (vermerkt nichts als gesendet), Hinweis zur Sicherung in den Einstellungen, Beispieltext im Verlauf «Rückfrage gesendet: Ausmass Position 3 fehlt» (Beispieldaten).
 
+## Konzept: Firmenverzeichnis (Entscheid Rox 08.12.2026, bauen erst nach `behebung-2`)
+
+- Eigener Bereich «Firmen» in der Navigation, nicht im Büroprofil: das Büroprofil ist das eigene Büro, Firmen sind extern und werden täglich gebraucht.
+- Ein Verzeichnis über alle Projekte. Pro Firma: Name, Adresse, IBAN, E-Mail, Telefon, Kontaktperson, Fachgebiete (BKP), Anzahl Mitarbeitende (ca., freiwillig), Unterlagen (z.B. Versicherungsnachweis, mit Ablauf), Notizen.
+- Fachgebiete werden laufend aus Werkverträgen und Offerten ergänzt; was das Büro von Hand entfernt, bleibt entfernt.
+- Werkvertrag, Offertvergleich und «＋ Handwerker erfassen» im Projekt wählen aus dem Verzeichnis; eine neue Firma landet immer dort. Bestehende Firmen behalten ihre Kennung.
+- Heute (Stand 08.12.2026): Firmen nur pro Projekt (Reiter Handwerker), Seite der Firma mit allen Projekten und Unterlagen, Formular mit Name, Adresse, IBAN, E-Mail, Telefon; keine Kontaktperson, keine Notizen, Fachgebiete nur abgeleitet, keine zentrale Liste (nur «Aus Ihrem Büro zuweisen» und Excel-Export).
+
+## Fehler: «···» der Budget-Seite auf dem Handy (gefunden 08.12.2026, Behebung mit `behebung-2`)
+
+- Auf dem Handy steht im «···» noch «Kostenstand für die Bauherrschaft» als PDF-Download ohne «senden» (`js/08-forms.js`, Blatt «Weitere Aktionen»). Am Computer ist es richtig. Ursache: zwei getrennte Menüs für Computer und Handy.
+
 ## Fehler: kein Abstand zwischen den Mahnstufen (gefunden 05.12.2026, Behebung nach den gezielten UX-Läufen)
 
 - Direkt nach der 1. Mahnung meldet die App «2. Mahnung fällig», wenn die Honorarrechnung schon älter ist als die Schwelle der 2. Stufe. Beispiel: 2026-014 (EFH Bergstrasse 4), 95 Tage alt, Schwellen 60 / 90 / 120 Tage (Einstellungen): nach «1. Mahnung» sofort «2. Mahnung fällig».
@@ -52,6 +64,9 @@ Behoben: «vom <Datum>» und «läuft ab am <Datum>, in N Tagen» in allen Dokum
 
 - The app ships the classic BKP up to 3 digits in `bkp.js` (list from tender-service.ch). Sub-items like 211.5 come from the office's own list (Settings › BKP list, Excel import), so the office holds the rights to it.
 - The BKP belongs to CRB. Before selling arkitecton, clarify with CRB whether the full catalogue may be shipped, or license it.
+- **Lizenz klären (Entscheid Rox 08.12.2026):** Der BKP ist © CRB. Vor dem kommerziellen Start bei CRB nachfragen, ob und wie die BKP-Liste in arkitecton verwendet werden darf. Den vollständigen Abgleich aller Bezeichnungen mit der offiziellen CRB-Liste machen wir erst danach.
+- **Abgleich 08.12.2026 (Teilprüfung):** 20 Positionen gegen einen gekürzten CRB-Auszug BKP 2017 (SN 506 500) geprüft, 17 gleich, 3 abweichend. Entscheid Rox: dort gilt der CRB-Wortlaut 2017: 11 «Räumungen, Terrainvorbereitungen», 112 «Rückbau», 24 «HLK-Anlagen, Gebäudeautomation». Umsetzung mit `behebung-2`.
+- **Vier Listen, Ziel eine Quelle (Entscheid Rox 08.12.2026, Lösung noch offen):** (1) Katalog `bkp.js` (566 Einträge); (2) Liste des Büros (Einstellungen › BKP-Liste, `D.bkpList`), gewinnt über den Katalog; (3) Kostenvoranschlag des Projekts (`p.budget[].de`, Gruppennamen `p.bkpGroups`), gewinnt in Budget, Kacheln und Arbeitsgattungen; (4) `STD_BKP` in `js/01-core.js`: 16 Positionen mit eigenen Kurznamen (z.B. 285 «Malerarbeiten», 240 «Heizung, Lüftung, Klima»), Quelle der Beispiel-Kostenvoranschläge und der Auswahl «Andere BKP-Position» (dort fehlt der Katalog ganz). Darum zeigt 285 in den Beispieldaten «Malerarbeiten», der Katalog «Innere Oberflächenbehandlungen».
 
 ## Architecture before launch (from the code review, 19.11.2026)
 

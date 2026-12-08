@@ -114,6 +114,18 @@ async def run(b,w,h,tag):
   # one menu: every action of the desktop «···» is also in the phone sheet (cause of the «···» error on Budget)
   miss=await pg.evaluate("""['rechnungen','handwerker','budget'].flatMap(k=>{const ph=(sheetDef(k).groups||[]).flatMap(g=>g[1]).map(x=>x.act||('imp:'+x.imp));return popItems('nav',k).map(x=>x.act?x.act:'imp:'+x.imp).filter(a=>!['form'].includes(a)&&!ph.includes(a)).map(a=>k+':'+a);})""")
   ok(tag+' «···» Handy enthält alle Aktionen vom Computer',not miss,miss)
+  if tag=='d':
+    # old contract with the cash discount deducted: listed on opening, changed only after yes
+    await pg.evaluate("""(()=>{const q=QUOTES().find(q=>q.firms.some(f=>+f.skonto&&qGot(f)));const f=q.firms.find(f=>+f.skonto&&qGot(f));const c=qCalc(f);
+      D.contracts.push({id:'wsko',pid:q.pid,k:f.k,bkp:q.bkp,sum:c.tot,ret:5,quote:q.id,no:'9'});q.award=f.id;q.w='wsko';delete D.mig.wvsko;saveData();})()""")
+    await pg.reload();await pg.wait_for_timeout(2500)
+    ok(tag+' Skonto-Werkverträge: Liste beim Öffnen',await pg.evaluate("S.form&&S.form.f")=='wvsko')
+    await pg.screenshot(path=f'{SHOT}/{tag}-wvsko.png')
+    s0=await pg.evaluate("W('wsko').sum")
+    await pg.evaluate("closeAll()");await pg.reload();await pg.wait_for_timeout(2500)
+    ok(tag+' × fragt beim nächsten Öffnen wieder, nichts geändert',await pg.evaluate("S.form&&S.form.f")=='wvsko' and await pg.evaluate("W('wsko').sum")==s0)
+    await pg.evaluate("submitForm()");await pg.wait_for_timeout(400)
+    ok(tag+' nach Ja: Werkpreis ohne Skonto',await pg.evaluate("(()=>{const w=W('wsko'),q=QT(w.quote),f=q.firms.find(x=>x.k===w.k);return w.sum===qCalc(f).totWV&&w.sum>"+str(s0)+"})()"))
   ok(tag+' keine Fehler',not errs,errs[:2])
   await ctx.close()
 async def main():

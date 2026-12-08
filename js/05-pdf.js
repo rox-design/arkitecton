@@ -203,6 +203,8 @@ async function payPDFAll(list){
       font(9);T(String(k.name).slice(0,34),20,y);T(String(typeLabel(i)+" · "+i.no).slice(0,28),82,y);T(fdate(i.due),128,y);T(nf2.format(amt),190,y,{align:"right"});y+=4.2;
       font(7.5);T("BKP "+w.bkp+" "+String(bName(w.bkp)).slice(0,22)+" · "+i.vno,20,y);T("IBAN "+(i.qr&&i.qr.iban?fmtIban(i.qr.iban):L("gemäss Originalrechnung","as per original invoice")),82,y);y+=3.6;
       T(invFile(i)?L("Originalrechnung im Anhang","Original invoice attached"):L("Originalrechnung folgt separat","Original invoice follows separately"),82,y);y+=6;});
+    /* overview for the client; no QR code over the total, each invoice is paid with its own payment part */
+    doc.line(120,y-2,190,y-2);y+=3;font(10,true);T(L("Total zur Zahlung","Total for payment"),20,y);T(nf2.format(r2(part.reduce((a,i)=>a+payout(i),0))),190,y,{align:"right"});y+=6;
     y+=2;font(8.5);T(L("Pro Rechnung folgt ein eigener Zahlteil auf einer eigenen Seite, danach die Originalrechnung.","Each invoice follows with its own payment part on its own page, then the original invoice."),20,y);y+=5;
     y=Math.max(y+22,232);sig3(doc,y,p);}
   const at={};for(const [part,seal,img] of seals)for(const i of part){await releaseSlipPage(doc,i,seal,img);at[i.id]=doc.getNumberOfPages();}

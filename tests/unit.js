@@ -79,14 +79,15 @@ test("QR-Rechnung lesen",()=>{
 
 test("Daten",()=>{eq(addDays("2026-03-28",2),"2026-03-30","über die Sommerzeit");eq(addDays("2026-12-31",1),"2027-01-01","Jahreswechsel");});
 
-test("Gemeinsam freigeben: nur ohne Hinweise",()=>{
+test("Gemeinsam freigeben: ohne Warnungen zum Geld",()=>{
   D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:0}];
   D.invoices=[inv("c1","w1","akonto",30000,"pruefen",{ref:"RF18 5390 0754 7034",due:"2099-01-01"}),inv("c2","w1","akonto",120000,"pruefen",{n:2,ref:"RF45 5390 0754 7102",due:"2099-01-01"}),inv("c3","w1","regie",500,"pruefen",{ref:"RF71 1",due:"2099-01-01"})];
   yes(cleanInv(D.invoices[0]),"im Vertrag, vollständig: ohne Hinweis");
   yes(!cleanInv(D.invoices[1]),"über Werkvertrag: einzeln prüfen");
   yes(!cleanInv(D.invoices[2]),"Regie: einzeln prüfen");
   D.contractors[0].email="";yes(cleanInv(D.invoices[0]),"fehlende E-Mail blockiert nicht");
-  D.contractors[0].iban="";yes(!cleanInv(D.invoices[0]),"fehlende IBAN blockiert");});
+  D.contractors[0].iban="";yes(cleanInv(D.invoices[0]),"fehlende IBAN ist nur Hinweis, darf mit");
+  D.invoices[0].ref="";yes(!cleanInv(D.invoices[0]),"ohne QR-Referenz: einzeln prüfen");});
 test("Mehrere Rechnungen erfassen",()=>{
   D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:0}];D.invoices=[inv("a1","w1","akonto",10000,"frei",{ref:"RF18 5390 0754 7034"})];
   const q=(ref,amt,cur)=>({name:"Bau AG",street:"Str 1",zip:"8000",city:"Zürich",iban:"CH9300762011623852957",amount:amt,cur:cur||"CHF",ref,msg:"Akonto 2",bill:"",no:"X"+amt});
@@ -253,6 +254,27 @@ test("Mahnung: nächste erst nach Frist der letzten (B37)",()=>{D=base();D.setti
   f.rem[0]={n:1,d:addDays(iso(TODAY),-15),due:addDays(iso(TODAY),-5)};eq(remDue(f),2,"Frist vorbei und alt genug: 2. Mahnung");
   f.rem[0]={n:1,d:addDays(iso(TODAY),-15)};eq(remDue(f),2,"alter Eintrag ohne Frist: 10 Tage ab Versand");
   f.rem[0]={n:1,d:addDays(iso(TODAY),-3)};eq(remDue(f),0,"alter Eintrag, 10 Tage noch nicht um");});
+test("QR-Zahlteil der Zahlungsfreigabe (SIX)",()=>{D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:10}];
+  const q={iban:"CH4431999123000889012",name:"Meier Malerei GmbH",street:"Zürcherstrasse",bldg:"88",zip:"8820",city:"Wädenswil",ctry:"CH",rt:"QRR",ref:"210000000003139471430009017",cur:"CHF"};
+  const a=inv("a1","w1","akonto",10000,"frei",{qr:q});D.invoices=[a];
+  const r=releaseQR(a,"ZA-2026-001");yes(r.payload,"Zahlteil entsteht");eq(spcCheck(r.payload),[],"gültig nach SIX");
+  const l=r.payload.split("\n");eq(l[18],"9000.00","Betrag nach Rückbehalt");eq(l[3],q.iban,"IBAN aus dem gelesenen QR");eq(l[28],q.ref,"Referenz aus dem gelesenen QR");
+  yes(/^Zahlungsfreigabe ZA-2026-001, Rückbehalt CHF 1.000\.00$/.test(l[29].replace(/'/g,".")),"Mitteilung mit Grund der Abweichung: "+l[29]);
+  eq(l.length,31,"31 Felder");yes(!/\n$/.test(r.payload),"kein Zeilenumbruch am Ende");eq(l[4],"S","Adresstyp S");
+  D.contractors[0].iban="CH5604835012345678009";yes(releaseQR(a,"ZA").payload,"IBAN beim Handwerker egal: nur der gelesene QR zählt");
+  a.qr=null;yes(releaseQR(a,"ZA").manual&&!releaseQR(a,"ZA").payload,"ohne gelesenen QR kein Zahlteil");yes(/Zahlung manuell gemäss Originalrechnung, Betrag: CHF 9/.test(releaseQR(a,"ZA").manual),"Text manuell");
+  a.qr=Object.assign({},q,{iban:""});yes(releaseQR(a,"ZA").manual,"ohne IBAN kein Zahlteil");
+  a.qr=Object.assign({},q,{iban:"CH9300762011623852957"});yes(releaseQR(a,"ZA").manual,"QR-Referenz auf normaler IBAN: kein Zahlteil");
+  yes(spcCheck(r.payload.replace("9000.00","9000")).includes("Betrag"),"Prüfung erkennt falschen Betrag");
+  yes(spcCheck(r.payload.replace(q.ref,q.ref.slice(0,26)+"0")).includes("QR-Referenz ungültig"),"Prüfung erkennt falsche Prüfziffer");
+  yes(spcCheck(r.payload+"\n").length>0,"Prüfung erkennt Zeilenumbruch am Ende");
+  eq(spcCheck(spcPayload({iban:"CH9300762011623852957",cred:{name:"A",street:"B",zip:"8000",city:"Z",ctry:"CH"},amount:5,rt:"SCOR",ref:"RF18539007547034",info:"x"})),[],"Creditor Reference gültig");});
+test("Werkvertrag: Skonto nicht abgezogen",()=>{const c=qCalc({amount:10000,rabatt:2,skonto:2,mwst:8.1});
+  eq(c.netWV,9800,"Rabatt abgezogen, Skonto nicht");eq(c.totWV,10593.8,"Werkpreis inkl. MWST");yes(c.tot<c.totWV,"Rangfolge rechnet weiter mit Skonto");});
+test("Mahnung: Jetzt schon mahnen, möglich ab (B39)",()=>{D=base();D.settings={rem:[60,90,120],feeTerm:30};
+  const f={id:"h1",pid:"p1",no:"2026-019",date:addDays(iso(TODAY),-36),term:30,lines:[{t:"A",q:1,u:"p",p:1000}],vat:false,rem:[],paid:null};D.fees=[f];
+  eq(remDue(f),0,"laut Einstellung noch nicht fällig");eq(remEarly(f),1,"überfällig: jetzt schon mahnen möglich");eq(remFrom(f),addDays(f.date,60),"ab dem Datum der Einstellung");
+  f.rem=[{n:1,d:iso(TODAY),due:addDays(iso(TODAY),10)}];eq(remEarly(f),0,"während der Frist der letzten Mahnung nicht");});
 D=keep;
 window.__unit=results;
 })();

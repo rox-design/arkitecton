@@ -93,11 +93,24 @@ async def run(b,w,h,tag):
     n=[l for l in subprocess.run(['pdfinfo',f],capture_output=True,text=True).stdout.splitlines() if l.startswith('Pages')]
     return t,int(n[0].split()[-1]) if n else 0
   if oid:
-    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n);ok(tag+' Vermerk auf dem Original beim Zahlteil','Nicht diesen Betrag zahlen' in t and 'Freigegeben: CHF' in t)
+    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n);ok(tag+' QR des Originals abgedeckt (eigener Zahlteil in der Freigabe)','Ungültig,' in t and 'Nicht diesen Betrag' not in t)
   nid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&!invFile(i))||{}).id")
   if nid:
     t,n=await pdf(f"payPDF(INV('{nid}'))",'za2.pdf');ok(tag+' ohne Original: «folgt separat»','folgt separat' in t,n)
   t,n=await pdf("payPDFAll(PIx().filter(i=>i.status==='frei'))",'za3.pdf');ok(tag+' Sammel-PDF mit Anhang und Vermerk',n>=2 and 'Originalrechnung im Anhang' in t,n);ok(tag+' Sammel-PDF lässt keine Rechnung weg',all(x in t for x in await pg.evaluate("PIx().filter(i=>i.status==='frei').map(i=>i.no)")))
+  # SG1: after approval the next invoice to check is one tap away
+  nx=await pg.evaluate("(()=>{const i=PIx().find(i=>i.status==='frei');if(!i)return null;S.drawer=i.id;renderOverlay();return !!document.querySelector('#overlay .nextinv [data-act=open-inv]')})()")
+  ok(tag+' SG1: «Nächste Rechnung» nach der Freigabe',nx is None or nx==(await pg.evaluate("PIx().some(i=>i.status==='pruefen')")))
+  await act(pg,'close')
+  # B38: Mahnstufe column shows sent and due apart
+  rc=await pg.evaluate("allInv().filter(x=>x.kind==='fee'&&(x.remSent||x.remDue)).map(x=>x.rem)")
+  ok(tag+' B38: Mahnstufe «gesendet» und «fällig» getrennt',rc and all(('gesendet' in r) or ('fällig' in r) for r in rc),rc[:3])
+  # B39: an overdue fee before the setting can be reminded now
+  e=await pg.evaluate("(()=>{for(const p of D.projects){const f=(D.fees||[]).find(f=>f.pid===p.id&&remEarly(f));if(f){D.pid=p.id;S.rtab='deb';go('rechnungen');S.fdrawer=f.id;render();return f.id;}}return null})()")
+  if e:
+    t=await pg.inner_text('#overlay');ok(tag+' B39: «Jetzt schon mahnen» und «laut Einstellung ab»','Jetzt schon mahnen' in t and 'laut Einstellung ab' in t)
+    await pg.screenshot(path=f'{SHOT}/{tag}-b39.png');await act(pg,'close')
+  else: ok(tag+' B39: Beispiel mit überfälligem Honorar vor der Mahnfrist',False)
   # one menu: every action of the desktop «···» is also in the phone sheet (cause of the «···» error on Budget)
   miss=await pg.evaluate("""['rechnungen','handwerker','budget'].flatMap(k=>{const ph=(sheetDef(k).groups||[]).flatMap(g=>g[1]).map(x=>x.act||('imp:'+x.imp));return popItems('nav',k).map(x=>x.act?x.act:'imp:'+x.imp).filter(a=>!['form'].includes(a)&&!ph.includes(a)).map(a=>k+':'+a);})""")
   ok(tag+' «···» Handy enthält alle Aktionen vom Computer',not miss,miss)

@@ -90,13 +90,13 @@ function allInv(){
   const out=[];
   D.projects.forEach(p=>withP(p.id,()=>{
     PI().filter(live).forEach(i=>{const w=W(i.w)||{},k=K(w.k)||{};out.push({kind:"inv",id:i.id,pid:p.id,pname:p.name,closed:!!p.closed,no:i.no,date:i.date,who:k.name||"",what:typeLabel(i),amt:payout(i),st:i.status,lab:stLabel(i.status),c:STATUS[i.status].c,rem:"",open:i.status!=="bezahlt"});});
-    PF().forEach(f=>{const due=remDue(f),sent=(f.rem||[]).length;out.push({kind:"fee",id:f.id,pid:p.id,pname:p.name,closed:!!p.closed,no:f.no,date:f.date,who:L("Honorar","Fee"),what:esc(f.title||""),amt:feeTotal(f),st:f.paid?"fpaid":due?"fdue":"fopen",lab:f.paid?L("Bezahlt","Paid"):due?L("Mahnung fällig","Reminder due"):L("Offen","Open"),c:f.paid?"ok":due?"crit":"n",rem:f.paid?"":due?String(due):sent?String(sent):"",open:!f.paid});});
+    PF().forEach(f=>{const due=remDue(f),sent=(f.rem||[]).length;out.push({kind:"fee",id:f.id,pid:p.id,pname:p.name,closed:!!p.closed,no:f.no,date:f.date,who:L("Honorar","Fee"),what:esc(f.title||""),amt:feeTotal(f),st:f.paid?"fpaid":due?"fdue":"fopen",lab:f.paid?L("Bezahlt","Paid"):due?L("Mahnung fällig","Reminder due"):L("Offen","Open"),c:f.paid?"ok":due?"crit":"n",remSent:f.paid?0:sent,remDue:f.paid?0:due,rem:f.paid?"":[sent?sent+L(". gesendet",". sent"):"",due?due+L(". fällig",". due"):""].filter(Boolean).join(" · "),open:!f.paid});});
   }));
   return out.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 }
 /* the four tiles: what waits for the architect across all projects */
 const AINV={pruefen:{l:()=>L("Zu prüfen","To check"),f:x=>x.st==="pruefen"},rueckfrage:{l:()=>L("Rückfrage","Query"),f:x=>x.st==="rueckfrage"},frei:{l:()=>L("Freigegeben","Approved"),f:x=>x.st==="frei"},fdue:{l:()=>L("Mahnung fällig","Reminder due"),f:x=>x.st==="fdue"}};
-const ainvRow=x=>row({act:"p-open",id:x.id,c:x.c,title:esc(x.who),meta:esc(x.pname)+" · "+(x.kind==="inv"?x.what:L("Honorar","Fee"))+" · "+esc(x.no),amt:chf(x.amt),label:x.lab+(x.rem&&x.st==="fdue"?" · "+x.rem+L(". Stufe",". level"):""),lc:x.c}).replace('data-act="p-open"',`data-act="p-open" data-p="${x.pid}" data-k="${x.kind}"`);
+const ainvRow=x=>row({act:"p-open",id:x.id,c:x.c,title:esc(x.who),meta:esc(x.pname)+" · "+(x.kind==="inv"?x.what:L("Honorar","Fee"))+" · "+esc(x.no),amt:chf(x.amt),label:x.kind==="fee"&&!x.st.startsWith("fpaid")&&(x.remDue||x.remSent)?(x.remDue?(x.remSent?x.remSent+L(". gesendet · ",". sent · "):"")+x.remDue+L(". Mahnung fällig",". reminder due"):x.remSent+L(". Mahnung gesendet",". reminder sent")):x.lab,lc:x.c}).replace('data-act="p-open"',`data-act="p-open" data-p="${x.pid}" data-k="${x.kind}"`);
 function viewFirm(){
   const today=TODAY.toLocaleDateString(S.lang==="de"?"de-CH":"en-GB",{weekday:"long",day:"numeric",month:"long"});
   const all=allInv();
@@ -105,7 +105,7 @@ function viewFirm(){
   const li=all.filter(x=>byT(x)&&(fs==="all"?true:fs==="open"?x.open:AINV[fs]?AINV[fs].f(x):x.open));
   const chip=(grp,v,l,cur)=>`<button type="button" class="chip${cur===v?" on":""}" data-act="aif" data-g="${grp}" data-f="${v}" aria-pressed="${cur===v}">${l}</button>`;
   const head=`<div class="ainv-h"><span>${L("Rechnung","Invoice")}</span><span>${L("Projekt","Project")}</span><span>${L("Typ","Type")}</span><span class="r">${L("Betrag","Amount")}</span><span>${L("Status","Status")}</span><span class="r">${L("Mahnstufe","Reminder")}</span></div>`;
-  const trow=x=>`<button type="button" class="ainv-r" data-act="p-open" data-id="${x.id}" data-p="${x.pid}" data-k="${x.kind}"><span><b>${esc(x.who)}</b><small>${esc(x.no)} · ${fdate(x.date)}</small></span><span>${esc(x.pname)}</span><span>${x.kind==="inv"?L("Handwerker","Contractor"):L("Honorar","Fee")}</span><span class="r">${chf(x.amt)}</span><span><i class="pillst l-${x.c}"><i class="dot"></i>${x.lab}</i></span><span class="r mute">${x.rem||""}</span></button>`;
+  const trow=x=>`<button type="button" class="ainv-r" data-act="p-open" data-id="${x.id}" data-p="${x.pid}" data-k="${x.kind}"><span><b>${esc(x.who)}</b><small>${esc(x.no)} · ${fdate(x.date)}</small></span><span>${esc(x.pname)}</span><span>${x.kind==="inv"?L("Handwerker","Contractor"):L("Honorar","Fee")}</span><span class="r">${chf(x.amt)}</span><span><i class="pillst l-${x.c}"><i class="dot"></i>${x.lab}</i></span><span class="r mute">${x.remSent?x.remSent+L(". gesendet",". sent"):""}${x.remSent&&x.remDue?"<br>":""}${x.remDue?`<span class="l-crit">${x.remDue+L(". fällig",". due")}</span>`:""}</span></button>`;
   /* the next step keeps only what the tiles and the table do not show: missing details, tenders, firm documents */
   const pts=[];
   D.projects.filter(p=>!p.closed).forEach(p=>withP(p.id,()=>{missingTasks().forEach(x=>pts.push({c:"warn",title:L("Angaben ergänzen","Complete details"),meta:esc(x.k.name)+" · "+x.m.join(", "),label:"",act:"open-k",ex:`data-id="${x.k.id}"`}));}));

@@ -320,6 +320,16 @@ function runMigrations(){
   if(!D.mig.beh2){D.mig.beh2=1;
     D.invoices.filter(i=>counted(i)&&i.status==="frei"&&!i.why&&W(i.w)&&K(W(i.w).k)&&moneyWarn(i).length).forEach(i=>{i.why=L("Grund nicht erfasst, freigegeben vor dem 08.12.2026","Reason not recorded, approved before 8 Dec 2026");});
     if(D.example){const i=D.invoices.find(x=>x.status==="pruefen"&&x.ref&&W(x.w)&&W(x.w).pid==="p1"&&!x.sk);if(i)i.sk={pct:2,until:addDays(iso(TODAY),6)};}}
+  /* example data: the example invoices count as scanned, so their payment release gets its own QR part; a QR reference on an account without QR-IBAN would be invalid, so those get a creditor reference */
+  if(!D.mig.qrread1){D.mig.qrread1=1;if(D.example)D.invoices.forEach(i=>{const w=W(i.w),k=w&&K(w.k);if(i.qr||!k||!ibanValid(k.iban)||!k.street||!k.zip||!k.city)return;
+    const q=exampleQr({name:k.name,street:k.street,zip:k.zip,city:k.city,iban:k.iban,ref:i.ref});
+    if((q.rt==="QRR")!==isQrIban(q.iban)||(q.rt==="QRR"&&!qrrValid(q.ref))||(q.rt==="SCOR"&&!scorValid(q.ref))){if(isQrIban(q.iban)){const dg=(String(i.no).replace(/\D/g,"")+"1").slice(-26).padStart(26,"0");q.rt="QRR";q.ref=dg+mod10r(dg);}else{const body=String(i.no).replace(/[^0-9A-Za-z]/g,"").toUpperCase().slice(0,21)||"1";q.rt="SCOR";q.ref="RF"+String(98-mod97(body+"RF00")).padStart(2,"0")+body;}i.ref=fmtRefOut(q.rt,q.ref);}
+    i.qr=q;});}
+  /* example data (B38): one fee with a reminder already sent and its deadline running, so «1. gesendet» shows in the column «Mahnstufe» */
+  if(!D.mig.remSent1){D.mig.remSent1=1;const p=D.example&&D.projects.find(x=>x.id==="p1");if(p&&!FEES().some(f=>(f.rem||[]).length&&!f.paid)){
+    const y=TODAY.getFullYear(),n=FEES().filter(f=>String(f.no).startsWith(y+"-")).reduce((a,f)=>Math.max(a,parseInt(String(f.no).slice(5),10)||0),0)+1,no=y+"-"+String(n).padStart(3,"0"),r=makeRef(no),d0=addDays(iso(TODAY),-(SET().rem[0]+8)),sent=addDays(iso(TODAY),-5);
+    D.fees.push({id:newId("h"),pid:p.id,no,date:d0,title:L("Honorar Akonto, Bewilligungsplanung","Fee progress payment, permit drawings"),lines:[{t:L("Akonto, Phase Bewilligung","Progress payment, permit"),q:1,u:L("pauschal","lump sum"),p:4200}],vat:!!(D.firm||{}).vat,vatRate:8.1,term:SET().feeTerm,refType:r.type,ref:r.ref,
+      rem:[{n:1,d:sent,due:addDays(sent,REM_DAYS)}],paid:null,log:[{d:d0,t:L("Erstellt","Created")},{d:sent,t:L("1. Mahnung gesendet","1st reminder sent")}]});}}
   if(!D.mig.orig1){D.mig.orig1=1;if(D.example&&window.indexedDB)addOriginals().then(render).catch(e=>console.error(e));}
   if(!D.mig.prep1){D.mig.prep1=1;const q=D.example&&QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(q&&!q.sentBH&&!q.award&&!(q.prep||[]).length){const p=D.projects.find(x=>x.id===q.pid)||{};q.prep=[{kind:"bh",fid:null,to:realMail(p.cemail)||"",d:addDays(iso(TODAY),-1),due:null}];}}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
@@ -440,13 +450,14 @@ function feeDrawerHTML(f){
   const log=(f.log||[]).map(x=>`<dt>${fdate(x.d)}</dt><dd>${esc(x.t)}</dd>`).join("");
   let actions;
   if(f.paid) actions=`<button type="button" class="btn" data-act="fee-unpaid" data-id="${f.id}">${L("Zahlung zurücknehmen","Undo payment")}</button>`;
-  else actions=`${r?`<button type="button" class="btn" data-act="fee-remind" data-id="${f.id}">${remName(r)}</button>`:""}<button type="button" class="btn primary" data-act="fee-paid" data-id="${f.id}">${L("Bezahlt","Paid")}</button>`;
+  else actions=`${r?`<button type="button" class="btn" data-act="fee-remind" data-id="${f.id}">${remName(r)}</button>`:remEarly(f)?`<button type="button" class="btn" data-act="fee-remind" data-id="${f.id}">${L("Jetzt schon mahnen","Remind now")}</button>`:""}<button type="button" class="btn primary" data-act="fee-paid" data-id="${f.id}">${L("Bezahlt","Paid")}</button>`;
   return `<div class="scrim" data-act="close"></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dT">
     <div class="ohead"><div><h2 id="dT">${esc(p.client||L("Bauherrschaft","Client"))}</h2><div class="sub">${esc(f.no)} · ${fdate(f.date)}${f.title?" · "+esc(f.title):""}</div></div><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
     <div class="obody">
       <div class="big"><span class="amt">${chf(feeTotal(f))}</span></div>
       <div class="payline"><span class="l-${st.c}">${st.t}</span><span>${f.paid?L("am ","on ")+fdate(f.paid):st.d?L("am ","on ")+fdate(st.d):L("fällig ","due ")+fdate(feeDue(f))}</span></div>
       ${r?`<div class="notice"><span class="ic crit" aria-hidden="true">!</span><span>${L("Seit ","Open for ")}${feeAge(f)}${L(" Tagen offen. "," days. ")}${f.remPrep&&f.remPrep.n===r?remName(r)+L(" vorbereitet am "," prepared on ")+fdate(f.remPrep.d)+L(", Versand noch nicht bestätigt.",", sending not confirmed yet."):remName(r)+L(" ist fällig."," is due.")}</span></div>`:""}
+      ${remEarly(f)?`<div class="notice"><span class="ic warn" aria-hidden="true">!</span><span>${L("Rechnung ","Invoice ")+dueText(daysTo(feeDue(f)))}. ${remName(remEarly(f))+L(" laut Einstellung ab "," per settings from ")+fdate(remFrom(f))}.${f.remPrep&&f.remPrep.n===remEarly(f)?L(" Vorbereitet am "," Prepared on ")+fdate(f.remPrep.d)+L(", Versand noch nicht bestätigt.",", sending not confirmed yet."):""}</span></div>`:""}
       ${!f.paid&&(f.rem||[]).length&&!r?(x=>`<div class="notice"><span class="ic info" aria-hidden="true">i</span><span>${remName(x.n)+L(" gesendet am "," sent on ")+fdate(x.d)+L(", Frist bis ",", deadline ")+fdate(x.due||addDays(x.d,REM_DAYS))}</span></div>`)(f.rem[f.rem.length-1]):""}
       <div class="calc">${lines}<span>${L("Zwischentotal","Subtotal")}</span><span class="r">${nf2.format(feeSub(f))}</span>${f.vat?`<span>${L("MWST ","VAT ")+nf1(vrate(f))} %</span><span class="r">${nf2.format(feeVat(f))}</span>`:""}<span class="sum">${L("Total","Total")}</span><span class="r sum">CHF ${nf2.format(feeTotal(f))}</span></div>
       <details><summary>${L("Zahlungsdaten","Payment details")}</summary><div class="in"><dl class="kv"><dt>IBAN</dt><dd>${esc(fmtIban(D.firm.iban||""))}</dd><dt>${L("Referenz","Reference")}</dt><dd>${esc(fmtRefOut(f.refType,f.ref))}</dd></dl></div></details>

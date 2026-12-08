@@ -135,9 +135,9 @@ document.addEventListener("click",e=>{
     case "fee-unpaid":{const f=FE(id);f.paid=null;logInv(f,L("Zahlung zurückgenommen","Payment undone"));render();break;}
     case "pay-pdf":{const i=INV(id);if(!i)break;payPDF(i).then(()=>{if(!(i.log||[]).some(x=>x.t===L("Zahlungsempfehlung erstellt","Payment recommendation created"))){logInv(i,L("Zahlungsempfehlung erstellt","Payment recommendation created"));saveData();renderOverlay();}toast(L("Zahlungsempfehlung für die Bauherrschaft erstellt","Payment recommendation for the client created"));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create the PDF")));break;}
     case "fee-pdf":{const f=FE(id);feePDF(f,0).then(()=>{if(!(f.log||[]).some(x=>x.t===L("PDF erstellt","PDF created"))){logInv(f,L("PDF erstellt","PDF created"));render();}}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
-    case "fee-remind":{const f=FE(id);if(!f||!remDue(f))break;openForm("remind",id);break;}
-    case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remDue(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
-    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remDue(f);if(n)remPrep(f,n);break;}
+    case "fee-remind":{const f=FE(id);if(!f||!remLevel(f))break;openForm("remind",id);break;}
+    case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
+    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(n)remPrep(f,n);break;}
     case "fee-demo":{addDemoFees();render();toast(L("3 Beispielrechnungen angelegt","3 example invoices added"));break;}
     case "fee-del":{snap();D.fees=FEES().filter(x=>x.id!==id);closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;}
     case "logo-del":readFirmForm();delete D.firm.logo;renderOverlay();break;
@@ -238,10 +238,10 @@ document.addEventListener("click",e=>{
     case "use-cam":if(S.modal){S.modal.fileFirst=false;renderOverlay();}break;
     case "manual":{const rep=S.modal&&S.modal.rep,ro=rep&&INV(rep);closeAll();openForm("invoice",ro?W(ro.w).k:null);S.form.rep=rep||null;break;}
     case "replace":{closeAll();S.modal={step:1,data:null,err:"",busy:false,rep:id};renderOverlay();break;}
-    case "use-samples":{const M=S.modal;if(!M)break;stopCam();M.err="";M.batch={items:SAMPLES.map(x=>batchItem(Object.assign({},x),"")),total:SAMPLES.length};finishBatch(M);break;}
+    case "use-samples":{const M=S.modal;if(!M)break;stopCam();M.err="";M.batch={items:SAMPLES.map(x=>batchItem(Object.assign({},x,{qr:exampleQr(x)}),"")),total:SAMPLES.length};finishBatch(M);break;}
     case "batch-tog":{const B=S.modal&&S.modal.batch;if(!B)break;const n=+id;B.sel=B.sel.includes(n)?B.sel.filter(x=>x!==n):B.sel.concat(n).sort((a,b)=>a-b);renderOverlay();break;}
     case "batch-save":batchSave();break;
-    case "use-sample":stopCam();S.modal.data=Object.assign({},SAMPLE);setDates(S.modal.data);S.modal.err="";S.modal.step=2;renderOverlay();break;
+    case "use-sample":stopCam();S.modal.data=Object.assign({},SAMPLE);S.modal.data.qr=exampleQr(SAMPLE);setDates(S.modal.data);S.modal.err="";S.modal.step=2;renderOverlay();break;
     case "to-step3":{const amt=num(document.getElementById("capAmt").value);if(!amt||amt<=0){S.modal.err=L("Betrag eingeben","Enter the amount");return renderOverlay();}
       S.modal.data.amount=r2(amt);S.modal.data.no=document.getElementById("capNo").value.trim();S.modal.err="";S.modal.step=3;if(resolveCapture(S.modal.data).dup)logDup();renderOverlay();break;}
     case "confirm-capture":confirmCapture();break;

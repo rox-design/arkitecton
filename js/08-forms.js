@@ -130,7 +130,7 @@ function formDef(){
       body:(mw.length?`<div class="f wide"><span class="l">${L("Warnungen zum Geld","Warnings about money")}</span>${ul(mw,"warn")}${pkLab(L("Warum trotzdem freigeben?","Why approve anyway?"))}${pks("fWhy",APPR_WHY.map(x=>[x[0],L(x[1],x[2])]),"")}</div>`+fld("fWhyT",L("Anderer Grund","Other reason"),"",{wide:true}):"")
         +(hs.length?`<div class="f wide"><span class="l">${L("Hinweise","Notes")}</span>${ul(hs,"info")}</div>`:"")};}
   /* a reminder is prepared (PDF or email) and counts only once the office confirms it was sent */
-  if(F.f==="remind"){const f=FE(F.id),n=f&&remDue(f);if(!n)return null;const p=PJ(f.pid)||{},em=MAILRX.test(realMail(p.cemail))?realMail(p.cemail):"";
+  if(F.f==="remind"){const f=FE(F.id),n=f&&remLevel(f);if(!n)return null;const p=PJ(f.pid)||{},em=MAILRX.test(realMail(p.cemail))?realMail(p.cemail):"";
     const sub=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no,txt=remText(f,n),pr=f.remPrep&&f.remPrep.n===n;
     return {title:remName(n),save:L("Ich habe die Mahnung gesendet","I have sent the reminder"),
       body:`<div class="f wide"><dl class="kv"><dt>${L("An","To")}</dt><dd>${esc(p.client||L("Bauherrschaft","Client"))}${em?" · "+esc(em):""}</dd><dt>${L("Betrag","Amount")}</dt><dd>${chf(feeTotal(f))}</dd><dt>${L("Neue Frist","New deadline")}</dt><dd>${fdate(addDays(iso(TODAY),REM_DAYS))}</dd></dl><p class="remtxt">${esc(txt)}</p></div>
@@ -236,7 +236,7 @@ function submitForm(){
   if(F.f==="appr"){const i=INV(F.id);if(!i)return closeAll(),render();const mw=moneyWarn(i);let why="";
     if(mw.length){const w=val("fWhy"),o=(val("fWhyT")||"").trim();if(!w&&!o)return fail(L("Grund antippen oder eingeben.","Tap or enter a reason."),"fWhyT");why=o||L(...APPR_WHY.find(x=>x[0]===w).slice(1));}
     return approveInv(i,why);}
-  if(F.f==="remind"){const f=FE(F.id),n=f&&remDue(f);if(!n)return closeAll(),render();if(!(f.remPrep&&f.remPrep.n===n))return fail(L("Zuerst PDF erstellen oder Mail öffnen und senden.","First create the PDF or open the email and send it."));
+  if(F.f==="remind"){const f=FE(F.id),n=f&&remLevel(f);if(!n)return closeAll(),render();if(!(f.remPrep&&f.remPrep.n===n))return fail(L("Zuerst PDF erstellen oder Mail öffnen und senden.","First create the PDF or open the email and send it."));
     snap();(f.rem=f.rem||[]).push({n,d:iso(TODAY),due:addDays(iso(TODAY),REM_DAYS)});delete f.remPrep;logInv(f,remName(n)+L(" gesendet"," sent"));const id=f.id;closeAll();S.fdrawer=id;render();return toast(remName(n)+L(" als gesendet vermerkt · neue Frist "," marked as sent · new deadline ")+fdate(addDays(iso(TODAY),REM_DAYS)),0,0,1);}
   if(F.f==="answer"){const i=INV(F.id),note=(document.getElementById("fNote").value||"").trim();i.status="pruefen";logInv(i,L("Antwort erhalten","Reply received")+(note?": "+note:""));const id=i.id;closeAll();S.drawer=id;render();return toast(L("Wieder zu prüfen","Back to review"));}
   if(F.f==="ded"){const i=INV(F.id),amt=num(val("fDedAmt")),why=(document.getElementById("fDedWhy").value||"").trim();
@@ -385,7 +385,7 @@ function sheetHTML(){
   const sheetBox=(title,body,cls)=>`<div class="scrim" data-act="close"></div><div class="sheet${cls?" "+cls:""}" role="dialog" aria-modal="true" aria-labelledby="sT"><div class="ohead"><h2 id="sT" style="font-size:1.125rem;font-weight:500">${title}</h2><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div><div class="obody">${body}</div></div>`;
   if(/^inv:/.test(S.sheet)){const f=S.sheet.slice(4),li=PIx().filter(i=>i.status===f).sort((a,b)=>f==="bezahlt"?toDate(b.date)-toDate(a.date):toDate(a.due)-toDate(b.due)),byDue=f!=="bezahlt";
     const rows=li.map(i=>{const k=K(W(i.w).k),dd=daysTo(i.due);return row({act:"open-inv",id:i.id,c:STATUS[i.status].c,title:esc(k.name),meta:typeLabel(i)+" · "+esc(i.no),amt:chf(payout(i)),label:byDue?dueText(dd):stLabel(i.status),lc:byDue?dueTone(dd):STATUS[i.status].c});}).join("");
-    const act=f==="frei"&&li.length?`<div class="bar-actions"><button type="button" class="btn primary" data-act="pay-pdf-all">${L("Zahlungsfreigabe an Bauherrschaft (PDF)","Payment release to client (PDF)")}</button></div>`:f==="pruefen"&&li.filter(cleanInv).length>1?`<div class="bar-actions"><button type="button" class="btn primary" data-act="bulk-open">${li.filter(cleanInv).length} ${L("ohne Hinweise gemeinsam freigeben","without remarks: approve together")}</button></div>`:"";
+    const act=f==="frei"&&li.length?`<div class="bar-actions"><button type="button" class="btn primary" data-act="pay-pdf-all">${L("Zahlungsfreigabe an Bauherrschaft (PDF)","Payment release to client (PDF)")}</button></div>`:f==="pruefen"&&li.filter(cleanInv).length>1?`<div class="bar-actions"><button type="button" class="btn primary" data-act="bulk-open">${li.filter(cleanInv).length} ${L("ohne Warnungen zum Geld gemeinsam freigeben","without money warnings: approve together")}</button></div>`:"";
     return sheetBox(stLabel(f)+" · "+li.length,`<div class="rows">${rows}</div>${act}`);}
   /* a Handwerker tile opens exactly the contracts or contractors it counts; a row opens the contractor */
   if(/^kw:/.test(S.sheet)){const f=S.sheet.slice(3),{all,kMiss,FL}=kData();

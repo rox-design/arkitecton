@@ -29,10 +29,14 @@ Geprüft ohne Befund: «Anfrage noch nicht gesendet» und «nicht gesendet» im 
 - Werkvertrag, Offertvergleich und «＋ Handwerker erfassen» im Projekt wählen aus dem Verzeichnis; eine neue Firma landet immer dort. Bestehende Firmen behalten ihre Kennung.
 - Heute (Stand 08.12.2026): Firmen nur pro Projekt (Reiter Handwerker), Seite der Firma mit allen Projekten und Unterlagen, Formular mit Name, Adresse, IBAN, E-Mail, Telefon; keine Kontaktperson, keine Notizen, Fachgebiete nur abgeleitet, keine zentrale Liste (nur «Aus Ihrem Büro zuweisen» und Excel-Export).
 
-## Eigener QR-Zahlteil mit dem freigegebenen Betrag (Entscheid Rox 08.12.2026, erst klären)
+## Eigener QR-Zahlteil in der Zahlungsfreigabe (gebaut 08.12.2026 auf `behebung-2`)
 
-- Heute hängt die Zahlungsfreigabe die Originalrechnung an; weicht der freigegebene Betrag ab (Rückbehalt, Abzug), steht auf dem Original beim Zahlteil «Nicht diesen Betrag zahlen. Freigegeben: CHF …».
-- Idee: pro Rechnung einen eigenen QR-Zahlteil mit dem freigegebenen Betrag erzeugen (Konto und Referenz der Firma). Rox klärt zuerst mit dem Testbüro, wie Bauherrschaften zahlen.
+- Teilzahlung mit QR-Referenz mit dem Testbüro bestätigen.
+- Rox testet vor dem Live-Gang mit einer Banking-App (scannen, nicht zahlen).
+
+## Werkverträge mit abgezogenem Skonto (Entscheid Rox 08.12.2026)
+
+- Neue Werkverträge: Summe ohne Skonto, Skonto als Zahlungsbedingung. Bestehende Werkverträge mit abgezogenem Skonto findet `wvSkontoAffected()`; die Migration läuft erst, wenn Rox die Liste gesehen hat.
 
 ## Erledigt 08.12.2026 (`behebung-2`): «···» der Budget-Seite auf dem Handy
 

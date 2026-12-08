@@ -1654,3 +1654,7 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .f[hidden],.pkx[hidden]{display:none!important}
 /* reminder preview (Mahnung vorbereitet statt gesendet) */
 .remtxt{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;font-size:.9375rem;line-height:1.5}
+.bkrow .bkhint{color:var(--warn,#8a5a00)}
+/* SG1: next invoice to check, inside the invoice drawer */
+.nextinv{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.nextinv .l{font-size:.875rem;color:var(--muted)}

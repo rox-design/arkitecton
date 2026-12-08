@@ -83,11 +83,17 @@ function drawerHTML(i){
         ${log}
         ${S.queryOpen?`<details open><summary>${L("Rückfrage an ","Query to ")+esc(k.name)}</summary><div class="in" style="display:flex;flex-direction:column;gap:10px"><textarea id="qtext" aria-label="${L("Nachricht","Message")}">${esc(queryText(i))}</textarea><div class="qtools">${ibl("copy",L("Kopieren","Copy"),'data-act="copy-query"')}${navigator.share?ibl("share",L("Teilen (Mail, WhatsApp …)","Share (Mail, WhatsApp …)"),`data-act="share-query" data-id="${i.id}"`,L("Teilen","Share")):""}${k.email?ibl("mail",L("In Gmail öffnen","Open in Gmail"),`data-act="gmail-query" data-id="${i.id}"`,"Gmail"):""}${k.email&&!navigator.share?`<a class="ibl" title="${L("Im Mailprogramm öffnen","Open in mail app")}" href="mailto:${esc(realMail(k.email))}?subject=${encodeURIComponent(L("Rechnung ","Invoice ")+i.no)}" data-act="mail-query">${ico("mail")}<span>${L("E-Mail","Email")}</span></a>`:""}<span class="qsep"></span><span class="hint" id="qWait"${i.qprep?" hidden":""}>${L("Zuerst kopieren, teilen oder als Mail öffnen, dann bestätigen.","First copy, share or open as email, then confirm.")}</span><button type="button" class="btn" id="qConfirm" data-act="mark-query" data-id="${i.id}"${i.qprep?"":" hidden"}>${L("Ich habe die Rückfrage gesendet","I have sent the query")}</button></div>${k.email?"":`<span class="hint">${L("Keine E-Mail-Adresse hinterlegt. Text kopieren und per Telefon oder WhatsApp senden, oder die E-Mail ergänzen.","No email on file. Copy the text and send it another way, or add the email.")}</span>`}</div></details>`:""}
       </div>
+      ${nextInvRow(i)}
       ${i.status==="ersetzt"?"":`<div class="dtools">${i.status==="frei"?`<button type="button" class="ghost" data-act="unapprove" data-id="${i.id}">${L("Freigabe zurücknehmen","Undo approval")}</button>`:""}${!counted(i)?`${i.status==="rueckfrage"&&!S.queryOpen?`<button type="button" class="ghost" data-act="query">${L("Nochmals nachfragen","Ask again")}</button>`:""}<button type="button" class="ghost" data-act="form" data-f="ded" data-id="${i.id}">${i.ded?L("Abzug ändern","Edit deduction"):L("Abzug erfassen","Add deduction")}</button><button type="button" class="ghost" data-act="replace" data-id="${i.id}">${L("Durch neue Rechnung ersetzen","Replace with new invoice")}</button>`:""}<span class="qsep"></span>${delBtn}</div>`}
     </div>
     ${actions?`<div class="ofoot">${actions}</div>`:""}
   </div>`;
 }
+/* SG1: once an invoice is approved or queried, the next one to check is one tap away */
+function nextInvRow(i){if(i.status==="pruefen"||i.status==="ersetzt")return "";
+  const li=PIx().filter(x=>x.id!==i.id&&x.status==="pruefen"&&live(x)).sort((a,b)=>toDate(a.due)-toDate(b.due));if(!li.length)return "";
+  const n=li[0],k=K(W(n.w).k);
+  return `<div class="nextinv"><span class="l">${li.length===1?L("Noch 1 Rechnung zu prüfen","1 more invoice to check"):L("Noch "+li.length+" Rechnungen zu prüfen",li.length+" more invoices to check")}</span><button type="button" class="row" data-act="open-inv" data-id="${n.id}">${dot(STATUS[n.status].c)}<span class="rt">${L("Nächste Rechnung: ","Next invoice: ")+esc(k.name)}</span><span class="rm">${typeLabel(n)} · ${esc(n.no)}</span><span class="ra">${chf(payout(n))}</span><span class="rl">›</span></button></div>`;}
 const logInv=(i,t)=>{(i.log=i.log||[]).push({d:iso(new Date()),t});};
 function linkReplace(oldId,ni){const o=D.invoices.find(x=>x.id===oldId);if(!o)return;o.status="ersetzt";o.repl=ni.id;if(ni.w===o.w){ni.type=o.type;ni.n=o.n;}ni.replaces=o.id;logInv(o,L("Ersetzt durch ","Replaced by ")+ni.no);logInv(ni,L("Ersetzt Rechnung ","Replaces invoice ")+o.no);}
 
@@ -97,7 +103,9 @@ function parseSPC(txt){
   let street,zip,city;
   if(l[4]==="K"){const m=(l[7]||"").match(/^(\d{4,6})\s+(.*)$/);street=l[6]||"";zip=m?m[1]:"";city=m?m[2]:(l[7]||"");}
   else{street=[l[6],l[7]].filter(Boolean).join(" ");zip=l[8]||"";city=l[9]||"";}
-  return {name:(l[5]||"").trim(),street:street.trim(),zip:zip.trim(),city:city.trim(),iban:fmtIban(l[3]||""),amount:parseFloat(l[18])||0,cur:(l[19]||"CHF").trim().toUpperCase()||"CHF",ref:fmtRef(l[28]||""),msg:(l[29]||"").trim(),bill:(l.slice(30).find(x=>/^\/\/S1\//.test(x||""))||"").trim(),no:""};
+  return {name:(l[5]||"").trim(),street:street.trim(),zip:zip.trim(),city:city.trim(),iban:fmtIban(l[3]||""),amount:parseFloat(l[18])||0,cur:(l[19]||"CHF").trim().toUpperCase()||"CHF",ref:fmtRef(l[28]||""),msg:(l[29]||"").trim(),bill:(l.slice(30).find(x=>/^\/\/S1\//.test(x||""))||"").trim(),no:"",
+    /* the payment data exactly as machine-read from the QR code; the payment release builds its own QR part only from these, never from typed data */
+    qr:{iban:norm(l[3]),name:(l[5]||"").trim(),street:(l[6]||"").trim(),bldg:l[4]==="K"?"":(l[7]||"").trim(),zip:zip.trim(),city:city.trim(),ctry:((l[10]||"CH").trim()||"CH").toUpperCase(),rt:(l[27]||"NON").trim().toUpperCase(),ref:norm(l[28]||""),cur:(l[19]||"CHF").trim().toUpperCase()}};
 }
 function swicoNo(b){if(!b)return "";const parts=b.slice(4).replace(/\\\//g,"\u0000").split("/").map(x=>x.replace(/\u0000/g,"/"));for(let i=0;i<parts.length-1;i++)if(parts[i]==="10")return parts[i+1].trim();return "";}
 function swicoField(b,tag){if(!b)return "";const parts=b.slice(4).replace(/\\\//g,"\u0000").split("/").map(x=>x.replace(/\u0000/g,"/"));for(let i=0;i<parts.length-1;i++)if(parts[i]===tag)return parts[i+1].trim();return "";}
@@ -172,6 +180,23 @@ async function decodeQR(file){
     }
     return null;
   }finally{URL.revokeObjectURL(url);}
+}
+/* example data only: what a scan of this example invoice would have read (the samples stand for a scanned QR-bill) */
+function exampleQr(d){const [st,bl]=splitStreet(d.street),r=norm(d.ref),rt=/^\d{27}$/.test(r)?"QRR":/^RF/.test(r)?"SCOR":"NON";
+  return {iban:norm(d.iban),name:d.name,street:st,bldg:bl,zip:d.zip,city:d.city,ctry:"CH",rt,ref:rt==="NON"?"":r,cur:"CHF"};}
+/* where the payment QR code sits: page and box as fractions of the page (top left origin), only for a Swiss QR-bill code */
+async function locateQR(blob,pdf){
+  await libQR();
+  const scan=(cv)=>{const ctx=cv.getContext("2d",{willReadFrequently:true}),r=jsQR(ctx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);
+    if(!r||!/^SPC/.test(qrText(r)||""))return null;const L_=r.location,xs=[L_.topLeftCorner.x,L_.topRightCorner.x,L_.bottomLeftCorner.x,L_.bottomRightCorner.x],ys=[L_.topLeftCorner.y,L_.topRightCorner.y,L_.bottomLeftCorner.y,L_.bottomRightCorner.y];
+    return [Math.min(...xs)/cv.width,Math.min(...ys)/cv.height,Math.max(...xs)/cv.width,Math.max(...ys)/cv.height];};
+  if(pdf){const lib=await loadPdfJs(),doc=await lib.getDocument({data:await blob.arrayBuffer()}).promise;
+    for(let pn=doc.numPages;pn>=1;pn--){const page=await doc.getPage(pn);for(const scale of [2.5,4]){const vp=page.getViewport({scale}),cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+      const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);await page.render({canvasContext:ctx,viewport:vp}).promise;const box=scan(cv);if(box)return {page:pn-1,box};}}
+    return null;}
+  const url=URL.createObjectURL(blob),img=new Image();
+  try{await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});const s_=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(img.naturalWidth*s_);cv.height=Math.round(img.naturalHeight*s_);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);const box=scan(cv);return box?{page:0,box}:null;}
+  finally{URL.revokeObjectURL(url);}
 }
 let pdfLib=null;
 function loadPdfJs(){if(pdfLib)return pdfLib;pdfLib=new Promise((res,rej)=>{if(window.pdfjsLib)return res(window.pdfjsLib);const sc=document.createElement("script");sc.src=ROOT+"vendor/pdf.min.js";sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc=ROOT+"vendor/pdf.worker.min.js";res(window.pdfjsLib);}catch(e){rej(e);}};sc.onerror=e=>{pdfLib=null;rej(e);};document.head.appendChild(sc);});return pdfLib;}
@@ -329,7 +354,7 @@ function saveCapture(d,o){
   if(!w){const bkp=o.bkp||"211";ensureBkp(bkp);w={id:newId("w"),pid:D.pid,k:k.id,bkp,sum:0,ret:SET().ret};D.contracts.push(w);}
   items.push("BKP "+w.bkp);
   const n=type==="akonto"?(d.akN||D.invoices.filter(x=>x.w===w.id&&x.type==="akonto").length+1):0;
-  const ni={id:newId("i"),no:d.no||L("ohne Nr.","no number"),w:w.id,type,n,date:d.date||iso(TODAY),due:d.due||addDays(d.date||iso(TODAY),SET().term),gross:r2(d.amount),status:"pruefen",ref:d.ref||""};if(d.fx)ni.fx=d.fx;{const sk=swicoSkonto(d);if(sk)ni.sk=sk;}
+  const ni={id:newId("i"),no:d.no||L("ohne Nr.","no number"),w:w.id,type,n,date:d.date||iso(TODAY),due:d.due||addDays(d.date||iso(TODAY),SET().term),gross:r2(d.amount),status:"pruefen",ref:d.ref||""};if(d.fx)ni.fx=d.fx;{const sk=swicoSkonto(d);if(sk)ni.sk=sk;}if(d.qr&&d.qr.iban)ni.qr=Object.assign({},d.qr);
   logInv(ni,L("Per QR erfasst","Captured via QR"));
   D.invoices.push(ni);if(o.rep)linkReplace(o.rep,ni);
   if(o.file)keepInvoiceFile(ni,o.file);
@@ -396,13 +421,14 @@ function logDup(){const M=S.modal;if(!M||M.logged||!M.data)return;M.logged=true;
 
 /* ---------- approve several at once: only invoices without remarks (contractor complete, within contract, no duplicate).
    Soft notes (email missing, due soon) do not block. Anything else stays for a single check. ---------- */
-const cleanInv=i=>i.status==="pruefen"&&live(i)&&checksFor(i).every(c=>c.s==="ok"||c.s==="info"||c.soft);
+/* approve together: everything without warnings about money and without a duplicate; hints go along and are listed in the confirmation */
+const cleanInv=i=>i.status==="pruefen"&&live(i)&&!checksFor(i).some(c=>c.s==="crit")&&!moneyWarn(i).length;
 function bulkHTML(){
   const B=S.bulk,list=B.ids.map(INV).filter(Boolean),sel=list.filter(i=>B.sel.includes(i.id)),sum=r2(sel.reduce((a,i)=>a+payout(i),0));
   const rows=list.map(i=>{const w=W(i.w),k=K(w.k),on=B.sel.includes(i.id);
-    return `<button type="button" class="bkrow" role="checkbox" aria-checked="${on}" data-act="bulk-tog" data-id="${i.id}"><span class="cb" aria-hidden="true">${on?"✓":""}</span><span class="bt"><span class="bn">${esc(k.name)}</span><span class="bm">${typeLabel(i)} · ${esc(i.no)} · BKP ${esc(w.bkp)}</span></span><span class="ba">${chf(payout(i))}</span></button>`;}).join("");
-  const rest=B.rest?`<span class="fine bkfine">${B.rest===1?L("1 Rechnung mit Hinweis bleibt in «Zu prüfen». Diese prüfen Sie einzeln.","1 invoice with a remark stays in «To check». Check it on its own."):B.rest+L(" Rechnungen mit Hinweisen bleiben in «Zu prüfen». Diese prüfen Sie einzeln."," invoices with remarks stay in «To check». Check them one by one.")}</span>`:"";
-  const body=`<div class="notice"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Ohne Hinweise: Handwerkerdaten vollständig, im Werkvertrag, keine Doppelrechnung.","No remarks: contractor details complete, within contract, no duplicate.")}</span></div><div class="bklist">${rows}</div>${rest}`;
+    return `<button type="button" class="bkrow" role="checkbox" aria-checked="${on}" data-act="bulk-tog" data-id="${i.id}"><span class="cb" aria-hidden="true">${on?"✓":""}</span><span class="bt"><span class="bn">${esc(k.name)}</span><span class="bm">${typeLabel(i)} · ${esc(i.no)} · BKP ${esc(w.bkp)}</span>${hintsOf(i).map(h=>`<span class="bm bkhint">! ${esc(h.t)}</span>`).join("")}</span><span class="ba">${chf(payout(i))}</span></button>`;}).join("");
+  const rest=B.rest?`<span class="fine bkfine">${B.rest===1?L("1 Rechnung mit Warnung zum Geld bleibt in «Zu prüfen». Diese prüfen Sie einzeln.","1 invoice with a warning about money stays in «To check». Check it on its own."):B.rest+L(" Rechnungen mit Warnungen zum Geld bleiben in «Zu prüfen». Diese prüfen Sie einzeln."," invoices with warnings about money stay in «To check». Check them one by one.")}</span>`:"";
+  const body=`<div class="notice"><span class="ic ok" aria-hidden="true">✓</span><span>${L("Ohne Warnungen zum Geld: im Werkvertrag, mit QR-Referenz, keine Doppelrechnung. Hinweise stehen bei der Rechnung.","No warnings about money: within contract, with QR reference, no duplicate. Notes are shown with the invoice.")}</span></div><div class="bklist">${rows}</div>${rest}`;
   const foot=`<span class="bksum">${sel.length===1?L("1 Rechnung","1 invoice"):sel.length+" "+L("Rechnungen","invoices")} · ${chf(sum)}</span><button type="button" class="btn primary" data-act="bulk-approve"${sel.length?"":" disabled"}>${L("Freigeben","Approve")}</button>`;
   return wrapCapture(L("Gemeinsam freigeben","Approve together"),body,foot);
 }

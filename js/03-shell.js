@@ -154,6 +154,11 @@ const feeAge=f=>-daysTo(f.date);
 /* the next reminder is due once the invoice is old enough for that level and the deadline of the last reminder has passed (B37) */
 const REM_DAYS=10;
 const remDue=f=>{if(f.paid)return 0;const rm=SET().rem,rs=f.rem||[],sent=rs.length;if(sent>=3||feeAge(f)<rm[sent])return 0;const last=rs[sent-1];if(last&&daysTo(last.due||addDays(last.d,REM_DAYS))>=0)return 0;return sent+1;};
+/* B39: an overdue fee can be reminded before the office setting says so («Jetzt schon mahnen»), never while the last reminder's deadline runs */
+const remLastDue=f=>{const rs=f.rem||[],x=rs[rs.length-1];return x?(x.due||addDays(x.d,REM_DAYS)):null;};
+const remEarly=f=>{if(f.paid||remDue(f))return 0;const sent=(f.rem||[]).length,ld=remLastDue(f);if(sent>=3||daysTo(feeDue(f))>=0||(ld&&daysTo(ld)>=0))return 0;return sent+1;};
+const remLevel=f=>remDue(f)||remEarly(f);
+const remFrom=f=>{const sent=(f.rem||[]).length,ld=remLastDue(f),a=addDays(f.date,SET().rem[Math.min(sent,2)]);return ld&&ld>=a?addDays(ld,1):a;};
 function remText(f,n){return n===3?L("Trotz unserer Mahnungen ist die Rechnung vom "+fdate(f.date)+" noch offen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Ohne Zahlung leiten wir die Betreibung ein.","Despite our reminders the invoice dated "+fdate(f.date)+" is still unpaid. Please pay within "+REM_DAYS+" days, otherwise we will start debt collection.")
   :L("Unsere Rechnung vom "+fdate(f.date)+" ist seit "+feeAge(f)+" Tagen offen. Vielleicht ist sie untergegangen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Falls Sie bereits bezahlt haben, betrachten Sie dieses Schreiben als gegenstandslos.","Our invoice dated "+fdate(f.date)+" has been open for "+feeAge(f)+" days. Please pay within "+REM_DAYS+" days. If you have already paid, please disregard this letter.");}
 function remPrep(f,n){if(!(f.remPrep&&f.remPrep.n===n)){f.remPrep={n,d:iso(TODAY)};logInv(f,remName(n)+L(" vorbereitet"," prepared"));saveData();}const e=document.getElementById("remState");if(e)e.textContent=L("Vorbereitet. Erst bestätigen, wenn die Mahnung wirklich gesendet ist.","Prepared. Confirm only once the reminder is really sent.");}

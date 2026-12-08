@@ -45,26 +45,121 @@ async function payPDF(i){
   if(i.ded&&i.ded.amt)ln(L("Abzug: ","Deduction: ")+i.ded.why,"- "+nf2.format(i.ded.amt));
   if(ret>0)ln(L("Rückbehalt ","Retention ")+invPct(i)+" %","- "+nf2.format(ret));if(ret<0)ln(L("Freigabe Rückbehalt","Retention released"),"+ "+nf2.format(-ret));
   doc.line(120,y-1,190,y-1);y+=4;ln(L("Zur Zahlung freigegeben CHF","Released for payment CHF"),nf2.format(payout(i)),true);
-  y+=4;kv(L("Zahlbar bis","Payable by"),fdate(i.due));kv("IBAN",k.iban||L("fehlt","missing"));if(i.ref)kv(L("Referenz","Reference"),i.ref);
-  kv(L("Originalrechnung","Original invoice"),invFile(i)?L("im Anhang, mit Zahlteil","attached, with payment part"):L("folgt separat","follows separately"));
-  if(r2(payout(i))!==r2(i.gross)){font(9,true);T(L("Bitte CHF ","Please pay CHF ")+nf2.format(payout(i))+L(" zahlen, nicht den Betrag im Zahlteil der Originalrechnung.",", not the amount in the payment part of the original invoice."),20,y);y+=5.5;}
+  y+=4;kv(L("Zahlbar bis","Payable by"),fdate(i.due));kv("IBAN",i.qr&&i.qr.iban?fmtIban(i.qr.iban):L("gemäss Originalrechnung","as per the original invoice"));
+  kv(L("Zahlung","Payment"),releaseQR(i,seal.no).manual?L("manuell gemäss Originalrechnung (Seite 2)","manually as per the original invoice (page 2)"):L("mit dem Zahlteil auf Seite 2","with the payment part on page 2"));
+  kv(L("Originalrechnung","Original invoice"),invFile(i)?L("im Anhang","attached"):L("folgt separat","follows separately"));
   if(skontoLine(i)){font(9);doc.splitTextToSize(skontoLine(i),170).forEach(l=>{T(l,20,y);y+=4.8;});}
   if(i.why){font(9);T(L("Freigegeben trotz Warnung: ","Approved despite warning: ")+i.why,20,y);y+=5.5;}
   const iss=checksFor(i).filter(c=>c.s==="warn");if(iss.length){y+=4;font(9,true);T(L("Hinweise aus der Prüfung","Notes from the check"),20,y);y+=5.5;font(9);iss.forEach(c=>{doc.splitTextToSize("· "+c.t,170).forEach(l=>{T(l,20,y);y+=4.8;});});}
   y=Math.max(y+18,232);sig3(doc,y,p);
-  saveBlob(L("Zahlungsfreigabe","Payment-release")+"_"+String(k.name).replace(/[^\w]+/g,"-")+"_"+String(i.no).replace(/[^\w]+/g,"-")+".pdf",await withOriginals(doc,[i]));
+  await releaseSlipPage(doc,i,seal,img.data);const at={[i.id]:doc.getNumberOfPages()};
+  saveBlob(L("Zahlungsfreigabe","Payment-release")+"_"+String(k.name).replace(/[^\w]+/g,"-")+"_"+String(i.no).replace(/[^\w]+/g,"-")+".pdf",await withOriginals(doc,[i],at));
+}
+/* ---------- Swiss QR payment part (SIX Implementation Guidelines QR-bill 2.3: address type S only) ---------- */
+/* one layout for every payment part arkitecton prints: fee invoices and payment releases */
+function qrSlip(doc,o){
+  const T=(t,x,y,op)=>doc.text(String(t),x,y,op||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);};
+  const Y=192,adr=a=>a?[a.name,[a.street,a.bldg].filter(Boolean).join(" "),[a.zip,a.city].filter(Boolean).join(" ")].filter(Boolean):[];
+  const ref=o.rt&&o.rt!=="NON"&&o.ref?fmtRefOut(o.rt,o.ref):"",amt=o.amount!=null?nf2.format(o.amount).replace(/[’']/g," "):"";
+  font(7);T(L("Vor der Einzahlung abzutrennen","Separate before paying in"),105,Y-2,{align:"center"});
+  doc.setLineDashPattern([1,1],0);doc.setLineWidth(.2);doc.line(0,Y,210,Y);doc.line(62,Y,62,297);doc.setLineDashPattern([],0);
+  let ry=Y+10;font(11,true);T(L("Empfangsschein","Receipt"),5,ry);ry+=7;
+  const blockR=(h,ls)=>{font(6,true);T(h,5,ry);ry+=3.2;font(8);ls.forEach(l=>{T(l,5,ry);ry+=3.5;});ry+=2.5;};
+  blockR(L("Konto / Zahlbar an","Account / Payable to"),[fmtIban(o.iban)].concat(adr(o.cred)));
+  if(ref)blockR(L("Referenz","Reference"),[ref]);
+  blockR(L("Zahlbar durch","Payable by"),o.debt?adr(o.debt):[" "]);
+  font(6,true);T(L("Währung","Currency"),5,Y+68);T(L("Betrag","Amount"),20,Y+68);font(8);T("CHF",5,Y+72);T(amt,20,Y+72);
+  font(6,true);T(L("Annahmestelle","Acceptance point"),57,Y+82,{align:"right"});
+  font(11,true);T(L("Zahlteil","Payment part"),67,Y+10);
+  qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];const q=qrcode(0,"M");q.addData(o.payload,"Byte");q.make();
+  const n=q.getModuleCount(),qs=46,m=qs/n,qx=67,qy=Y+17;doc.setFillColor(0,0,0);
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))doc.rect(qx+c*m,qy+r*m,m+.01,m+.01,"F");
+  const cx=qx+qs/2,cy=qy+qs/2;doc.setFillColor(255,255,255);doc.rect(cx-3.5,cy-3.5,7,7,"F");doc.setFillColor(0,0,0);doc.rect(cx-3.1,cy-3.1,6.2,6.2,"F");doc.setFillColor(255,255,255);doc.rect(cx-.65,cy-2.2,1.3,4.4,"F");doc.rect(cx-2.2,cy-.65,4.4,1.3,"F");
+  font(8,true);T(L("Währung","Currency"),67,Y+68);T(L("Betrag","Amount"),87,Y+68);font(10);T("CHF",67,Y+73);T(amt,87,Y+73);
+  let py=Y+10;const blockP=(h,ls)=>{font(8,true);T(h,118,py);py+=4;font(10);ls.forEach(l=>{doc.splitTextToSize(String(l),87).forEach(x=>{T(x,118,py);py+=4.4;});});py+=2.5;};
+  blockP(L("Konto / Zahlbar an","Account / Payable to"),[fmtIban(o.iban)].concat(adr(o.cred)));
+  if(ref)blockP(L("Referenz","Reference"),[ref]);
+  if(o.info)blockP(L("Zusätzliche Informationen","Additional information"),[o.info]);
+  blockP(L("Zahlbar durch","Payable by"),o.debt?adr(o.debt):[" "]);
+}
+/* the payload: 31 elements joined by LF, address type S, no trailing line break */
+function spcPayload(o){
+  const cut=(s,n)=>String(s||"").trim().slice(0,n),A=a=>a?["S",cut(a.name,70),cut(a.street,70),cut(a.bldg,16),cut(a.zip,16),cut(a.city,35),cut(a.ctry||"CH",2)]:["","","","","","",""];
+  return ["SPC","0200","1",norm(o.iban)].concat(A(o.cred),["","","","","","",""],[(+o.amount).toFixed(2),o.cur||"CHF"],A(o.debt),[o.rt||"NON",o.rt&&o.rt!=="NON"?norm(o.ref):"",cut(o.info,140),"EPD"]).concat(o.bill?[o.bill]:[]).join("\n");
+}
+const qrrValid=r=>{if(!/^\d{27}$/.test(r))return false;const t=[0,9,4,6,8,2,7,1,3,5];let c=0;for(const d of r.slice(0,26))c=t[(c+ +d)%10];return (10-c)%10===+r[26];};
+const scorValid=r=>/^RF\d{2}[0-9A-Z]{1,21}$/.test(r)&&mod97(r.slice(4)+r.slice(0,4))===1;
+/* checks a payload against the SIX rules that matter for payment: structure, IBAN, amount, address, reference type and check digits */
+function spcCheck(pl){
+  const e=[],l=String(pl).split("\n"),len=(i,max,min)=>{const v=l[i]||"";if(v.length>max||v.length<(min||0))e.push("Feld "+(i+1)+" Länge");};
+  if(/\n$/.test(pl))e.push("Zeilenumbruch am Ende");if(pl.length>997)e.push("zu lang");
+  if(l.length<31||l.length>34)e.push("Anzahl Felder "+l.length);
+  if(l[0]!=="SPC"||l[1]!=="0200"||l[2]!=="1")e.push("Kopf");
+  const iban=l[3]||"";if(!ibanValid(iban))e.push("IBAN ungültig");
+  if(l[4]!=="S")e.push("Adresstyp Zahlungsempfänger");len(5,70,1);len(6,70);len(7,16);len(8,16,1);len(9,35,1);if(!/^[A-Z]{2}$/.test(l[10]||""))e.push("Land");
+  for(let i=11;i<18;i++)if(l[i])e.push("Endgültiger Zahlungsempfänger muss leer sein");
+  if(!/^\d{1,9}\.\d{2}$/.test(l[18]||"")||+l[18]<0.01)e.push("Betrag");if(!["CHF","EUR"].includes(l[19]))e.push("Währung");
+  if(l[20]){if(l[20]!=="S")e.push("Adresstyp Zahlungspflichtiger");len(21,70,1);len(22,70);len(23,16);len(24,16,1);len(25,35,1);if(!/^[A-Z]{2}$/.test(l[26]||""))e.push("Land Zahlungspflichtiger");}
+  else if(l.slice(21,27).some(Boolean))e.push("Zahlungspflichtiger ohne Adresstyp");
+  const rt=l[27],ref=l[28]||"",qi=isQrIban(iban);
+  if(rt==="QRR"){if(!qi)e.push("QRR nur mit QR-IBAN");if(!qrrValid(ref))e.push("QR-Referenz ungültig");}
+  else if(rt==="SCOR"){if(qi)e.push("QR-IBAN verlangt QRR");if(!scorValid(ref))e.push("Creditor Reference ungültig");}
+  else if(rt==="NON"){if(qi)e.push("QR-IBAN verlangt QRR");if(ref)e.push("NON ohne Referenz");}
+  else e.push("Referenztyp");
+  if((l[29]||"").length+(l[31]||"").length>140)e.push("Mitteilung zu lang");
+  if(l[30]!=="EPD")e.push("Trailer");
+  if(/[^\n\x20-\x7E\xA0-\xFF\u20AC\u0152\u0153\u0160\u0161\u0178\u017D\u017E]/.test(pl))e.push("Zeichen ausserhalb des erlaubten Zeichensatzes");
+  return e;
+}
+/* the payment part of a payment release: only from data machine-read from the original QR code, else none */
+function releaseQR(i,sealNo){
+  const q=i.qr,amt=r2(payout(i)),w=W(i.w),p=PJ(w.pid)||{};
+  if(!q||!q.iban)return {manual:L("Zahlung manuell gemäss Originalrechnung, Betrag: CHF ","Pay manually as per the original invoice, amount: CHF ")+nf2.format(amt)};
+  if(i.fx||(q.cur&&q.cur!=="CHF")||!(amt>0))return {manual:L("Zahlung manuell gemäss Originalrechnung, Betrag: CHF ","Pay manually as per the original invoice, amount: CHF ")+nf2.format(amt)};
+  const ret=retention(i),why=[];if(ret>0)why.push(L("Rückbehalt CHF ","Retention CHF ")+nf2.format(ret));if(ret<0)why.push(L("Freigabe Rückbehalt CHF ","Retention released CHF ")+nf2.format(-ret));if(i.ded&&i.ded.amt)why.push(L("Abzug CHF ","Deduction CHF ")+nf2.format(i.ded.amt)+(i.ded.why?" ("+i.ded.why+")":""));
+  const info=asc([L("Zahlungsfreigabe ","Payment release ")+sealNo].concat(why).join(", ")).slice(0,140);
+  const [ds,db]=splitStreet(p.cstreet),debt=p.client&&p.czip&&p.ccity?{name:p.client,street:ds,bldg:db,zip:p.czip,city:p.ccity,ctry:"CH"}:null;
+  const cred={name:q.name,street:q.street,bldg:q.bldg,zip:q.zip,city:q.city,ctry:q.ctry||"CH"};
+  const o={iban:q.iban,cred,amount:amt,cur:"CHF",debt,rt:q.rt,ref:q.ref,info},payload=spcPayload(o),err=spcCheck(payload);
+  if(err.length)return {manual:L("Zahlung manuell gemäss Originalrechnung, Betrag: CHF ","Pay manually as per the original invoice, amount: CHF ")+nf2.format(amt),err};
+  return Object.assign(o,{payload});
+}
+/* one page per invoice: what is paid and why, the payment part at the bottom as on every invoice */
+async function releaseSlipPage(doc,i,seal,img){
+  const T=(t,x,y,op)=>doc.text(String(t),x,y,op||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);};
+  const w=W(i.w),k=K(w.k),r=releaseQR(i,seal.no);doc.addPage();
+  sealBlock(doc,img,seal,170,10,20);
+  font(14,true);T(L("Zahlteil zur Zahlungsfreigabe ","Payment part for release ")+seal.no,20,24);
+  font(9);let y=36;const kv=(a,b)=>{font(9);T(a,20,y);doc.splitTextToSize(String(b),110).forEach((x,n)=>T(x,70,y+n*4.6));y+=5.6;};
+  kv(L("Unternehmer","Contractor"),[k.name,[k.zip,k.city].filter(Boolean).join(" ")].filter(Boolean).join(", "));
+  kv(L("Rechnung","Invoice"),typeLabel(i)+" · "+i.no+" · "+fdate(i.date));kv(L("Rechnungsbetrag","Invoice amount"),"CHF "+nf2.format(i.gross));
+  const ret=retention(i);if(i.ded&&i.ded.amt)kv(L("Abzug","Deduction"),"CHF -"+nf2.format(i.ded.amt));if(ret>0)kv(L("Rückbehalt","Retention"),"CHF -"+nf2.format(ret));if(ret<0)kv(L("Freigabe Rückbehalt","Retention released"),"CHF +"+nf2.format(-ret));
+  font(10,true);T(L("Zur Zahlung freigegeben","Released for payment"),20,y+2);T("CHF "+nf2.format(payout(i)),190,y+2,{align:"right"});y+=10;
+  font(9);T(L("Zahlbar bis ","Payable by ")+fdate(i.due),20,y);y+=8;
+  if(r.manual){font(11,true);doc.splitTextToSize(r.manual,170).forEach(x=>{T(x,20,y);y+=6;});font(9);T(L("Kein QR-Zahlteil: Die Originalrechnung hat keinen gelesenen QR-Code oder keine IBAN.","No QR payment part: the original invoice has no QR code read or no IBAN."),20,y);return r;}
+  font(9);doc.splitTextToSize(L("Bitte mit diesem Zahlteil zahlen. Ist der freigegebene Betrag anders als der Rechnungsbetrag, ist der Zahlteil der Originalrechnung ungültig gemacht.","Please pay with this payment part. If the released amount differs from the invoice amount, the payment part of the original invoice is made invalid."),170).forEach(x=>{T(x,20,y);y+=4.6;});
+  qrSlip(doc,{payload:r.payload,iban:r.iban,cred:r.cred,rt:r.rt,ref:r.ref,amount:r.amount,info:r.info,debt:r.debt});
+  return r;
 }
 /* the client pays: the original invoice with its QR payment part goes along behind the release, PDF pages copied, a photo on its own page */
-async function withOriginals(doc,list){
+async function withOriginals(doc,list,at){
   let out=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});const li=list.filter(invFile);if(!li.length)return out;
   try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument,rgb,StandardFonts}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer()),fb=await a.embedFont(StandardFonts.HelveticaBold);
-    for(const i of li){const f=invFile(i),b=await FDB.get(f.id);if(!b)continue;const ty=b.type||f.type||"";let last=null;
-      if(/pdf/i.test(ty)){const c=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true});(await a.copyPages(c,c.getPageIndices())).forEach(pg=>{a.addPage(pg);last=pg;});}
-      else if(/^image\/(png|jpe?g)/i.test(ty)){const by=await b.arrayBuffer(),im=/png/i.test(ty)?await a.embedPng(by):await a.embedJpg(by),pg=a.addPage([595.28,841.89]),sc=Math.min(555/im.width,800/im.height);pg.drawImage(im,{x:20,y:841.89-20-im.height*sc,width:im.width*sc,height:im.height*sc});last=pg;}
-      /* the QR payment part carries the invoice amount; when the released amount differs, a stamp right above the payment part says so */
-      if(last&&r2(payout(i))!==r2(i.gross)){const {width:W0,height:H0}=last.getSize(),red=rgb(.75,.1,.1),t1=asc(L("Nicht diesen Betrag zahlen.","Do not pay this amount.")),t2=asc(L("Freigegeben: CHF ","Released: CHF ")+nf2.format(payout(i))),bw=Math.min(W0-40,300),bx=W0-bw-20,by=Math.min(H0*.36,312);
-        last.drawRectangle({x:bx,y:by,width:bw,height:44,color:rgb(1,1,1),opacity:.95,borderColor:red,borderWidth:2});
-        last.drawText(t1,{x:bx+12,y:by+26,size:12,font:fb,color:red});last.drawText(t2,{x:bx+12,y:by+9,size:12,font:fb,color:red});}}
+    /* inserted from the back, so the page numbers in «at» stay right */
+    const order=li.slice().sort((x,y)=>((at||{})[y.id]||0)-((at||{})[x.id]||0));
+    for(const i of order){const f=invFile(i),b=await FDB.get(f.id);if(!b)continue;const ty=b.type||f.type||"",pos=(at||{})[i.id]!=null?at[i.id]:a.getPageCount(),pages=[];
+      const loc=r2(payout(i))!==r2(i.gross)?await locateQR(b,/pdf/i.test(ty)):null;
+      if(/pdf/i.test(ty)){const c=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true});(await a.copyPages(c,c.getPageIndices())).forEach(pg=>pages.push({pg}));}
+      else if(/^image\/(png|jpe?g)/i.test(ty)){const by=await b.arrayBuffer(),im=/png/i.test(ty)?await a.embedPng(by):await a.embedJpg(by),pg=a.insertPage(pos,[595.28,841.89]),sc=Math.min(555/im.width,800/im.height),rc={x:20,y:841.89-20-im.height*sc,w:im.width*sc,h:im.height*sc};pg.drawImage(im,{x:rc.x,y:rc.y,width:rc.w,height:rc.h});pages.push({pg,rc,done:1});}
+      pages.forEach((x,n)=>{if(!x.done)a.insertPage(pos+n,x.pg);});
+      /* the contractor's QR code carries the invoice amount: when the released amount differs it is covered, never two QR codes with different amounts */
+      if(loc&&pages[loc.page]){const {pg,rc}=pages[loc.page],{width:W0,height:H0}=pg.getSize(),bx=rc||{x:0,y:0,w:W0,h:H0};
+        const x0=bx.x+loc.box[0]*bx.w,x1=bx.x+loc.box[2]*bx.w,yT=bx.y+bx.h-loc.box[1]*bx.h,yB=bx.y+bx.h-loc.box[3]*bx.h,pad=(x1-x0)*.04;
+        const x=x0-pad,y=yB-pad,w=x1-x0+2*pad,h=yT-yB+2*pad,red=rgb(.75,.1,.1);
+        pg.drawRectangle({x,y,width:w,height:h,color:rgb(1,1,1),borderColor:red,borderWidth:1.5});
+        const lines=asc(L("Ungültig, bitte den Zahlteil der Zahlungsfreigabe verwenden","Invalid, please use the payment part of the payment release")).split(/(?<=,) /);let sz=Math.max(6,Math.min(10,w/18));
+        const wrap=[];lines.forEach(t=>{let cur="";t.split(" ").forEach(wd=>{const tr=cur?cur+" "+wd:wd;if(fb.widthOfTextAtSize(tr,sz)>w-8&&cur){wrap.push(cur);cur=wd;}else cur=tr;});if(cur)wrap.push(cur);});
+        wrap.forEach((t,n)=>pg.drawText(t,{x:x+4,y:y+h/2+(wrap.length/2-n-.8)*sz*1.25,size:sz,font:fb,color:red}));}}
     out=new Blob([await a.save()],{type:"application/pdf"});}catch(e){console.error(e);}
   return out;
 }
@@ -78,14 +173,8 @@ async function sampleOriginal(i){
   font(10);T(L("Arbeiten gemäss Werkvertrag","Work as per contract"),20,118);T(nf2.format(i.gross),190,118,{align:"right"});font(10,true);T("Total CHF",120,128);T(nf2.format(i.gross),190,128,{align:"right"});
   doc.setTextColor(200);font(60,true);T("MUSTER",105,180,{align:"center",angle:20});doc.setTextColor(20);
   const Y=192;doc.setLineDashPattern([1,1],0);doc.setLineWidth(.2);doc.line(0,Y,210,Y);doc.line(62,Y,62,297);doc.setLineDashPattern([],0);
-  const [cs,cb]=splitStreet(k.street),[ds,db]=splitStreet(p.cstreet),r=norm(i.ref),rt=/^RF/.test(r)?"SCOR":/^\d{27}$/.test(r)?"QRR":"NON";
-  const pay=["SPC","0200","1",norm(k.iban),"S",k.name,cs,cb,k.zip,k.city,"CH","","","","","","","",(+i.gross).toFixed(2),"CHF","S",p.client||"",ds,db,p.czip||"",p.ccity||"","CH",rt,rt==="NON"?"":r,L("Rechnung ","Invoice ")+i.no,"EPD"].join("\n");
-  qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];const q=qrcode(0,"M");q.addData(pay,"Byte");q.make();
-  const n=q.getModuleCount(),m=46/n;doc.setFillColor(0,0,0);for(let a=0;a<n;a++)for(let c=0;c<n;c++)if(q.isDark(a,c))doc.rect(67+c*m,Y+17+a*m,m+.01,m+.01,"F");
-  font(11,true);T(L("Empfangsschein","Receipt"),5,Y+10);T(L("Zahlteil","Payment part"),67,Y+10);
-  let py=Y+10;const bl=(h,ls)=>{font(8,true);T(h,118,py);py+=4;font(10);ls.forEach(l=>{T(l,118,py);py+=4.4;});py+=2.5;};
-  bl(L("Konto / Zahlbar an","Account / Payable to"),[k.iban,k.name,[cs,cb].join(" "),[k.zip,k.city].join(" ")]);if(rt!=="NON")bl(L("Referenz","Reference"),[i.ref]);bl(L("Zahlbar durch","Payable by"),[p.client||"",p.cstreet||"",[p.czip,p.ccity].filter(Boolean).join(" ")]);
-  font(8,true);T(L("Währung","Currency"),67,Y+68);T(L("Betrag","Amount"),87,Y+68);font(10);T("CHF",67,Y+73);T(nf2.format(i.gross),87,Y+73);
+  const q=i.qr||exampleQr({name:k.name,street:k.street,zip:k.zip,city:k.city,iban:k.iban,ref:i.ref}),[ds,db]=splitStreet(p.cstreet);
+  qrSlip(doc,{payload:spcPayload({iban:q.iban,cred:q,amount:i.gross,cur:"CHF",debt:p.client&&p.czip?{name:p.client,street:ds,bldg:db,zip:p.czip,city:p.ccity,ctry:"CH"}:null,rt:q.rt,ref:q.ref,info:L("Rechnung ","Invoice ")+i.no}),iban:q.iban,cred:q,rt:q.rt,ref:q.ref,amount:i.gross,info:L("Rechnung ","Invoice ")+i.no,debt:p.client?{name:p.client,street:ds,bldg:db,zip:p.czip,city:p.ccity}:null});
   return new Blob([doc.output("arraybuffer")],{type:"application/pdf"});
 }
 async function addOriginals(){
@@ -100,8 +189,9 @@ async function payPDFAll(list){
   const T=(t,x,y,o)=>doc.text(String(t),x,y,o||{}),font=(sz,b)=>{doc.setFont("helvetica",b?"bold":"normal");doc.setFontSize(sz);};
   /* one page per group of up to SEAL_MAX invoices, each with its own number and check code */
   const all=list.slice().sort((a,b)=>toDate(a.due)-toDate(b.due)),pages=[];for(let n=0;n<all.length;n+=SEAL_MAX)pages.push(all.slice(n,n+SEAL_MAX));
+  const seals=[];
   for(let pn=0;pn<pages.length;pn++){const part=pages[pn];if(pn)doc.addPage();
-    const seal=await sealRelease(part,p),img=await mosaicPng(seal.url,700);
+    const seal=await sealRelease(part,p),img=await mosaicPng(seal.url,700);seals.push([part,seal,img.data]);
     let y=20;font(10,true);T(F.name||"",20,y);font(9);[F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone,F.email].filter(Boolean).forEach((l,n)=>T(l,20,y+5+n*4.5));
     sealBlock(doc,img.data,seal,154,10,36);
     font(10);[p.client,p.cstreet,[p.czip,p.ccity].filter(Boolean).join(" ")].filter(Boolean).forEach((l,n)=>T(l,118,58+n*5));
@@ -109,14 +199,14 @@ async function payPDFAll(list){
     font(14,true);T(L("Zahlungsfreigabe ","Payment release ")+seal.no,20,97);font(9);T(L("Projekt: ","Project: ")+[p.name,p.place].filter(Boolean).join(", ")+(pages.length>1?L(" · Seite "," · page ")+(pn+1)+L(" von "," of ")+pages.length:""),20,104);
     y=115;font(10);doc.splitTextToSize(L("Wir haben die folgenden Rechnungen geprüft und geben sie zur Zahlung frei. Bitte überweisen Sie die Beträge bis zum jeweiligen Datum.","We have checked the following invoices and release them for payment. Please pay each amount by its date."),170).forEach((l,n)=>T(l,20,y+n*5));y+=16;
     font(8,true);T(L("Unternehmer","Contractor"),20,y);T(L("Rechnung","Invoice"),82,y);T(L("Zahlbar bis","Payable by"),128,y);T("CHF",190,y,{align:"right"});y+=2;doc.setLineWidth(.2);doc.line(20,y,190,y);y+=5;
-    let sum=0;part.forEach(i=>{const w=W(i.w),k=K(w.k),amt=payout(i);sum+=amt;
+    part.forEach(i=>{const w=W(i.w),k=K(w.k),amt=payout(i);
       font(9);T(String(k.name).slice(0,34),20,y);T(String(typeLabel(i)+" · "+i.no).slice(0,28),82,y);T(fdate(i.due),128,y);T(nf2.format(amt),190,y,{align:"right"});y+=4.2;
-      font(7.5);T("BKP "+w.bkp+" "+String(bName(w.bkp)).slice(0,22)+" · "+i.vno,20,y);T("IBAN "+(k.iban||L("fehlt","missing"))+(i.ref?"  ·  Ref. "+i.ref:""),82,y);y+=3.6;
+      font(7.5);T("BKP "+w.bkp+" "+String(bName(w.bkp)).slice(0,22)+" · "+i.vno,20,y);T("IBAN "+(i.qr&&i.qr.iban?fmtIban(i.qr.iban):L("gemäss Originalrechnung","as per original invoice")),82,y);y+=3.6;
       T(invFile(i)?L("Originalrechnung im Anhang","Original invoice attached"):L("Originalrechnung folgt separat","Original invoice follows separately"),82,y);y+=6;});
-    if(part.some(i=>r2(payout(i))!==r2(i.gross))){font(8.5,true);T(L("Bitte die Beträge dieser Liste zahlen, nicht die Beträge in den Zahlteilen der Originalrechnungen.","Please pay the amounts in this list, not those in the payment parts of the original invoices."),20,y);y+=5;}
-    doc.line(120,y-2,190,y-2);y+=3;font(10,true);T(L("Total zur Zahlung","Total for payment"),20,y);T(nf2.format(r2(sum)),190,y,{align:"right"});
+    y+=2;font(8.5);T(L("Pro Rechnung folgt ein eigener Zahlteil auf einer eigenen Seite, danach die Originalrechnung.","Each invoice follows with its own payment part on its own page, then the original invoice."),20,y);y+=5;
     y=Math.max(y+22,232);sig3(doc,y,p);}
-  saveBlob(L("Zahlungsfreigabe","Payment-release")+"_"+String(p.name||"").replace(/[^\w]+/g,"-")+"_"+iso(TODAY)+".pdf",await withOriginals(doc,all));
+  const at={};for(const [part,seal,img] of seals)for(const i of part){await releaseSlipPage(doc,i,seal,img);at[i.id]=doc.getNumberOfPages();}
+  saveBlob(L("Zahlungsfreigabe","Payment-release")+"_"+String(p.name||"").replace(/[^\w]+/g,"-")+"_"+iso(TODAY)+".pdf",await withOriginals(doc,all,at));
 }
 /* the check code with its caption, top right of a page */
 function sealBlock(doc,png,seal,x,y,size){
@@ -239,32 +329,8 @@ async function feePDF(f,level){
   font(9);T(level?L("Zahlbar innert 10 Tagen.","Payable within 10 days."):L("Zahlbar innert "+(f.term||30)+" Tagen netto.","Payable within "+(f.term||30)+" days net."),20,y+1);
   if(!f.vat){font(8);T(L("Nicht MWST-pflichtig.","Not subject to VAT."),20,y+6);}
   // payment part
-  const Y=192;
-  font(7);T(L("Vor der Einzahlung abzutrennen","Separate before paying in"),105,Y-2,{align:"center"});
-  doc.setLineDashPattern([1,1],0);doc.setLineWidth(.2);doc.line(0,Y,210,Y);doc.line(62,Y,62,297);doc.setLineDashPattern([],0);
-  const [cs,cb]=splitStreet(F.street),cAddr=[F.name,[cs,cb].filter(Boolean).join(" "),[F.zip,F.city].join(" ")];
-  const dAddr=p.client?[p.client,p.cstreet,[p.czip,p.ccity].filter(Boolean).join(" ")].filter(Boolean):[];
-  const ref=fmtRefOut(f.refType,f.ref),amt=nf2.format(feeTotal(f)).replace(/’|'/g," ");
-  // receipt
-  let ry=Y+10;font(11,true);T(L("Empfangsschein","Receipt"),5,ry);ry+=7;
-  const blockR=(h,lines)=>{font(6,true);T(h,5,ry);ry+=3.2;font(8);lines.forEach(l=>{T(l,5,ry);ry+=3.5;});ry+=2.5;};
-  blockR(L("Konto / Zahlbar an","Account / Payable to"),[fmtIban(F.iban)].concat(cAddr));
-  blockR(L("Referenz","Reference"),[ref]);
-  blockR(L("Zahlbar durch","Payable by"),dAddr.length?dAddr:[" "]);
-  font(6,true);T(L("Währung","Currency"),5,Y+68);T(L("Betrag","Amount"),20,Y+68);font(8);T("CHF",5,Y+72);T(amt,20,Y+72);
-  font(6,true);T(L("Annahmestelle","Acceptance point"),57,Y+82,{align:"right"});
-  // payment part
-  font(11,true);T(L("Zahlteil","Payment part"),67,Y+10);
-  qrcode.stringToBytes=qrcode.stringToBytesFuncs["UTF-8"];const q=qrcode(0,"M");q.addData(qrPayload(f),"Byte");q.make();
-  const n=q.getModuleCount(),qs=46,m=qs/n,qx=67,qy=Y+17;doc.setFillColor(0,0,0);
-  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))doc.rect(qx+c*m,qy+r*m,m+.01,m+.01,"F");
-  const cx=qx+qs/2,cy=qy+qs/2;doc.setFillColor(255,255,255);doc.rect(cx-3.5,cy-3.5,7,7,"F");doc.setFillColor(0,0,0);doc.rect(cx-3.1,cy-3.1,6.2,6.2,"F");doc.setFillColor(255,255,255);doc.rect(cx-.65,cy-2.2,1.3,4.4,"F");doc.rect(cx-2.2,cy-.65,4.4,1.3,"F");
-  font(8,true);T(L("Währung","Currency"),67,Y+68);T(L("Betrag","Amount"),87,Y+68);font(10);T("CHF",67,Y+73);T(amt,87,Y+73);
-  let py=Y+10;const blockP=(h,lines)=>{font(8,true);T(h,118,py);py+=4;font(10);lines.forEach(l=>{T(l,118,py);py+=4.4;});py+=2.5;};
-  blockP(L("Konto / Zahlbar an","Account / Payable to"),[fmtIban(F.iban)].concat(cAddr));
-  blockP(L("Referenz","Reference"),[ref]);
-  blockP(L("Zusätzliche Informationen","Additional information"),[L("Rechnung ","Invoice ")+f.no]);
-  blockP(L("Zahlbar durch","Payable by"),dAddr.length?dAddr:[" "]);
+  const F_=D.firm,[cs,cb]=splitStreet(F_.street),[ds,db]=splitStreet(p.cstreet),hasD=!!(p.client&&p.czip&&p.ccity);
+  qrSlip(doc,{payload:qrPayload(f),iban:F_.iban,cred:{name:F_.name,street:cs,bldg:cb,zip:F_.zip,city:F_.city},rt:f.refType,ref:f.ref,amount:feeTotal(f),info:L("Rechnung ","Invoice ")+f.no,debt:hasD?{name:p.client,street:ds,bldg:db,zip:p.czip,city:p.ccity}:null});
   const name=(level?L("Mahnung-","Reminder-")+level+"-":L("Rechnung-","Invoice-"))+String(f.no).replace(/[^\w-]/g,"_")+".pdf";
   saveBlob(name,doc.output("blob"));
 }

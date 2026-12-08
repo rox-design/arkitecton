@@ -320,6 +320,7 @@ function runMigrations(){
   if(!D.mig.beh2){D.mig.beh2=1;
     D.invoices.filter(i=>counted(i)&&i.status==="frei"&&!i.why&&W(i.w)&&K(W(i.w).k)&&moneyWarn(i).length).forEach(i=>{i.why=L("Grund nicht erfasst, freigegeben vor dem 08.12.2026","Reason not recorded, approved before 8 Dec 2026");});
     if(D.example){const i=D.invoices.find(x=>x.status==="pruefen"&&x.ref&&W(x.w)&&W(x.w).pid==="p1"&&!x.sk);if(i)i.sk={pct:2,until:addDays(iso(TODAY),6)};}}
+  if(!D.mig.orig1){D.mig.orig1=1;if(D.example&&window.indexedDB)addOriginals().then(render).catch(e=>console.error(e));}
   if(!D.mig.prep1){D.mig.prep1=1;const q=D.example&&QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(q&&!q.sentBH&&!q.award&&!(q.prep||[]).length){const p=D.projects.find(x=>x.id===q.pid)||{};q.prep=[{kind:"bh",fid:null,to:realMail(p.cemail)||"",d:addDays(iso(TODAY),-1),due:null}];}}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }

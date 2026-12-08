@@ -1,6 +1,6 @@
 """Behebung Schritt 2: Freigabe und Zahlung (B01, B07, B45, B47, B53), Rückfrage und Mahnung «vorbereitet statt gesendet» (B37).
 Screenshots in /tmp/beh2 for the visual check."""
-import asyncio,os,sys
+import asyncio,os,sys,subprocess,tempfile
 from playwright.async_api import async_playwright
 R=[]
 def ok(name,cond,info=''):R.append(('OK ' if cond else 'FAIL ')+name+(' '+str(info) if info else ''))
@@ -84,6 +84,22 @@ async def run(b,w,h,tag):
     n1,due,rd=await pg.evaluate(f"[(FE('{fid}').rem||[]).length,FE('{fid}').rem.slice(-1)[0].due,remDue(FE('{fid}'))]")
     ok(tag+' Mahnung bestätigt: Stufe und neue Frist',n1==n0+1 and due and rd==0,(n0,n1,due,rd))
     await pg.screenshot(path=f'{SHOT}/{tag}-fee-after.png')
+  # payment release carries the original invoice with its QR payment part, or says it follows
+  await pg.wait_for_timeout(800)
+  oid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&invFile(i))||{}).id")
+  ok(tag+' Beispieldaten: Originalrechnung vorhanden',bool(oid))
+  async def pdf(js,name):
+    async with pg.expect_download(timeout=20000) as d: await pg.evaluate(js)
+    f=os.path.join(tempfile.gettempdir(),tag+name);await (await d.value).save_as(f)
+    t=subprocess.run(['pdftotext',f,'-'],capture_output=True,text=True).stdout
+    n=[l for l in subprocess.run(['pdfinfo',f],capture_output=True,text=True).stdout.splitlines() if l.startswith('Pages')]
+    return t,int(n[0].split()[-1]) if n else 0
+  if oid:
+    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n)
+  nid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&!invFile(i)&&!payBlock(i))||{}).id")
+  if nid:
+    t,n=await pdf(f"payPDF(INV('{nid}'))",'za2.pdf');ok(tag+' ohne Original: «folgt separat»','folgt separat' in t,n)
+  t,n=await pdf("payPDFAll(PIx().filter(i=>i.status==='frei'&&!payBlock(i)))",'za3.pdf');ok(tag+' Sammel-PDF mit Anhang und Vermerk',n>=2 and 'Originalrechnung im Anhang' in t,n)
   ok(tag+' keine Fehler',not errs,errs[:2])
   await ctx.close()
 async def main():

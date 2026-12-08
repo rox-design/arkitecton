@@ -271,7 +271,7 @@ test("QR-Zahlteil der Zahlungsfreigabe (SIX)",()=>{D=base();D.contracts=[{id:"w1
   yes(spcCheck(r.payload+"\n").length>0,"Prüfung erkennt Zeilenumbruch am Ende");
   eq(spcCheck(spcPayload({iban:"CH9300762011623852957",cred:{name:"A",street:"B",zip:"8000",city:"Z",ctry:"CH"},amount:5,rt:"SCOR",ref:"RF18539007547034",info:"x"})),[],"Creditor Reference gültig");});
 test("Werkvertrag: Skonto nicht abgezogen",()=>{const c=qCalc({amount:10000,rabatt:2,skonto:2,mwst:8.1});
-  eq(c.netWV,9800,"Rabatt abgezogen, Skonto nicht");eq(c.totWV,10593.8,"Werkpreis inkl. MWST");yes(c.tot<c.totWV,"Rangfolge rechnet weiter mit Skonto");});
+  eq(c.netWV,9800,"Rabatt abgezogen, Skonto nicht");eq(c.totWV,10593.8,"Werkpreis inkl. MWST");eq(c.tot,c.totWV,"Rangfolge und Vergleich ohne Skonto");yes(c.totSk<c.tot,"mit Skonto separat");});
 test("Mahnung: Jetzt schon mahnen, möglich ab (B39)",()=>{D=base();D.settings={rem:[60,90,120],feeTerm:30};
   const f={id:"h1",pid:"p1",no:"2026-019",date:addDays(iso(TODAY),-36),term:30,lines:[{t:"A",q:1,u:"p",p:1000}],vat:false,rem:[],paid:null};D.fees=[f];
   eq(remDue(f),0,"laut Einstellung noch nicht fällig");eq(remEarly(f),1,"überfällig: jetzt schon mahnen möglich");eq(remFrom(f),addDays(f.date,60),"ab dem Datum der Einstellung");

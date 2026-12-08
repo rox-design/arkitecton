@@ -11,7 +11,7 @@ async def main():
     ok('Beispieldaten haben drei Offertvergleiche (Vergleich offen, Entscheid ausstehend, Zuschlag mit Werkvertrag offen)',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()")=='421:3:bhprep,112:4:decide,285:3:wvopen',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()"))
     # calculation as in the office's Excel: discount, then cash discount on the rest, VAT 8.1 %, each to 5 Rappen
     c=await pg.evaluate("qCalc({amount:33850,rabatt:2,skonto:2})")
-    ok('Rabatt, Skonto, MWST auf 5 Rappen',c['rab']==677 and c['sko']==663.45 and c['mw']==2633.25 and c['tot']==35142.8,c)
+    ok('Rabatt, Skonto, MWST auf 5 Rappen; Total ohne Skonto, mit Skonto separat',c['rab']==677 and c['sko']==663.45 and c['mw']==2687 and c['tot']==35860 and c['totSk']==35142.8,c)
     ok('Offerten-Punkt steht sichtbar im nächsten Schritt',await pg.locator('#main [data-act=q-open]').count()>0)
     q=await pg.evaluate("QUOTES().find(q=>q.bkp==='421').id")
     await pg.evaluate(f"S.quote='{q}';renderOverlay()");await pg.wait_for_timeout(300)
@@ -38,6 +38,7 @@ async def main():
     ok('Entscheid gespeichert: «Zuschlag an …, Werkvertrag offen», noch kein Werkvertrag',await pg.evaluate(f"(()=>{{const x=QT('{q}');return x.dec&&x.dec.d==='2026-12-05'&&!x.w&&qState(x).k==='wvopen'&&/Zuschlag an .*Werkvertrag offen/.test(qState(x).t)}})()"))
     ok('Datum des Entscheids im Vergleich und im Verlauf','Entscheid der Bauherrschaft vom 05.12.2026' in await pg.inner_text('#overlay') and await pg.evaluate(f"(QT('{q}').log||[]).some(e=>e.k==='dec'&&e.dd==='2026-12-05')"))
     ok('Nach dem Entscheid: Absage senden bei den übrigen Firmen',await pg.locator('#overlay .qacts [data-act=q-no]').count()==2)
+    ok('Im Vergleich: Hauptbetrag ohne Skonto, darunter «mit Skonto», keine Mitarbeiter',(await pg.evaluate(f"(()=>{{const x=qRanked(QT('{q}')).find(x=>x.sko);return !x||document.querySelector('#overlay').textContent.includes(nf2.format(x.tot))&&document.querySelector('#overlay').textContent.includes('mit Skonto '+nf2.format(x.totSk))}})()")) and 'Mitarbeiter' not in await pg.inner_text('#overlay'))
     await pg.click('#overlay .qfoot [data-act=q-wvnew]');await pg.wait_for_timeout(300)
     ok('Werkvertrag erstellen: vorausgefüllt aus der Offerte, Skonto nicht abgezogen','nicht abgezogen' in await pg.inner_text('#overlay') or await pg.evaluate(f"!+QFIRM(QT('{q}'),QT('{q}').dec.fid).skonto"))
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(500)

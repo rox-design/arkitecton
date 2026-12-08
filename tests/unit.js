@@ -237,9 +237,9 @@ test("Freigabe: Warnungen zum Geld und Hinweise (B01, B07, B47)",()=>{D=base();D
   yes(moneyWarn(a).some(c=>/Über Werkvertrag/.test(c.t)),"über Werkvertrag ist Warnung zum Geld");
   a.gross=5000;a.ref="";yes(moneyWarn(a).some(c=>/QR-Referenz/.test(c.t)),"ohne QR-Referenz ist Warnung zum Geld");
   D.contractors[0].email="";yes(hintsOf(a).some(c=>/E-Mail/.test(c.t)),"E-Mail fehlt ist nur Hinweis");yes(!moneyWarn(a).some(c=>/E-Mail/.test(c.t)),"E-Mail fehlt verlangt keinen Grund");
-  D.contractors[0].iban="";const cs=checksFor(a);yes(!cs.some(c=>c.s==="crit"),"fehlende IBAN sperrt die Freigabe nicht");yes(payBlock(a)&&/IBAN/.test(payBlock(a).need),"fehlende IBAN sperrt die Zahlungsfreigabe");
-  yes(moneyWarn(a).some(c=>c.pay),"fehlende IBAN ist Warnung zum Geld");
-  D.contractors[0].iban="CH9300762011623852957";eq(payBlock(a),null,"mit IBAN keine Sperre");
+  D.contractors[0].iban="";const cs=checksFor(a);yes(!cs.some(c=>c.s==="crit"),"fehlende IBAN sperrt die Freigabe nicht");
+  yes(hintsOf(a).some(c=>/IBAN/.test(c.t)),"fehlende IBAN ist nur Hinweis");yes(!moneyWarn(a).some(c=>/IBAN/.test(c.t)),"fehlende IBAN verlangt keinen Grund");
+  D.contractors[0].iban="CH9300762011623852957";
   D.invoices.push(inv("a2","w1","akonto",5000,"pruefen",{ref:"RF18 5390 0754 7034"}));a.ref="RF18 5390 0754 7034";yes(checksFor(a).some(c=>c.s==="crit"),"Doppelrechnung sperrt weiterhin");});
 test("Auszahlung ohne Skonto (B53)",()=>{D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:10}];
   const a=inv("a1","w1","akonto",10000,"pruefen",{sk:{pct:2,until:"2026-01-11"}});D.invoices=[a];

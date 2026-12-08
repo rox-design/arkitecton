@@ -24,30 +24,28 @@ async def run(b,w,h,tag):
   await pg.evaluate("go('rechnungen')");await pg.wait_for_timeout(500)
   amts=await pg.evaluate("[...document.querySelectorAll('.rows .ra')].map(e=>e.textContent)")
   ok(tag+' Liste mit Rappen',amts and all('.' in a for a in amts),amts[:3])
-  # GR-0233: missing IBAN, approval possible with a reason
+  # GR-0233: missing IBAN is a hint; it has no QR reference, so «Trotzdem freigeben» asks for a reason; payment release stays possible
   gid=await pg.evaluate("(D.invoices.find(i=>i.no==='GR-0233')||{}).id")
   if gid:
     await pg.evaluate(f"D.pid=W(INV('{gid}').w).pid;render()")
     await act(pg,'open-inv',id=gid)
     dis=await pg.evaluate("!!document.querySelector('#overlay [data-act=\"approve\"][disabled]')");ok(tag+' GR-0233 Freigabe nicht gesperrt',not dis)
-    await pg.screenshot(path=f'{SHOT}/{tag}-gr0233.png')
     await act(pg,'approve',id=gid)
     f=await pg.evaluate("S.form&&S.form.f");ok(tag+' Freigabefenster öffnet',f=='appr',f)
+    txt=await pg.inner_text('#overlay');ok(tag+' fehlende IBAN unter Hinweise, nicht unter Warnungen zum Geld',txt.index('Hinweise')<txt.index('Für die Zahlung fehlt') and 'gesperrt' not in txt)
     await pg.screenshot(path=f'{SHOT}/{tag}-appr.png')
     await pg.evaluate("submitForm()");await pg.wait_for_timeout(300)
-    s=await pg.evaluate(f"INV('{gid}').status");ok(tag+' ohne Grund keine Freigabe',s!='frei',s)
+    s=await pg.evaluate(f"INV('{gid}').status");ok(tag+' ohne Grund keine Freigabe (ohne QR-Referenz)',s!='frei',s)
     await pg.click('#overlay [data-act="pk"][data-for="fWhy"]');await pg.wait_for_timeout(200)
     await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
     s,why=await pg.evaluate(f"[INV('{gid}').status,INV('{gid}').why]");ok(tag+' mit Grund freigegeben',s=='frei' and why=='Mit Firma geklärt',(s,why))
-    dis=await pg.evaluate("!!document.querySelector('#overlay [data-act=\"pay-pdf\"][disabled]')");fix=await pg.evaluate("!!document.querySelector('#overlay .ofoot [data-f=\"contractor\"]')")
-    ok(tag+' Zahlungsfreigabe gesperrt, «Angaben ergänzen» daneben',dis and fix)
+    dis=await pg.evaluate("!!document.querySelector('#overlay [data-act=\"pay-pdf\"][disabled]')");ok(tag+' Zahlungsfreigabe nicht gesperrt',not dis)
     await pg.screenshot(path=f'{SHOT}/{tag}-gr0233-frei.png')
     await act(pg,'close')
   else: ok(tag+' GR-0233 in den Beispieldaten',False)
-  # MM-088: approved before, payment blocked, honest reason
   mid=await pg.evaluate("(D.invoices.find(i=>i.no==='MM-2026-088')||{}).id")
   if mid:
-    blk,why=await pg.evaluate(f"[!!payBlock(INV('{mid}')),INV('{mid}').why||'']");ok(tag+' MM-088 gleiche Regel',(not blk) or why,(blk,why))
+    st,why,mw=await pg.evaluate(f"[INV('{mid}').status,INV('{mid}').why||'',moneyWarn(INV('{mid}')).length]");ok(tag+' MM-088 freigegeben, fehlende Angaben nur Hinweis',st=='frei' and mw==0 and not why,(st,why,mw))
   # a hint only: no reason asked
   hid=await pg.evaluate("(()=>{const i=PIx().find(i=>i.status==='pruefen'&&!moneyWarn(i).length&&hintsOf(i).length&&!checksFor(i).some(c=>c.s==='crit'));return i&&i.id})()")
   if hid:
@@ -95,11 +93,14 @@ async def run(b,w,h,tag):
     n=[l for l in subprocess.run(['pdfinfo',f],capture_output=True,text=True).stdout.splitlines() if l.startswith('Pages')]
     return t,int(n[0].split()[-1]) if n else 0
   if oid:
-    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n)
-  nid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&!invFile(i)&&!payBlock(i))||{}).id")
+    t,n=await pdf(f"payPDF(INV('{oid}'))",'za1.pdf');ok(tag+' Zahlungsfreigabe mit Originalrechnung im Anhang',n>=2 and 'im Anhang' in t and t.count('Zahlteil')>=2,n);ok(tag+' Vermerk auf dem Original beim Zahlteil','Nicht diesen Betrag zahlen' in t and 'Freigegeben: CHF' in t)
+  nid=await pg.evaluate("(D.invoices.find(i=>i.status==='frei'&&!invFile(i))||{}).id")
   if nid:
     t,n=await pdf(f"payPDF(INV('{nid}'))",'za2.pdf');ok(tag+' ohne Original: «folgt separat»','folgt separat' in t,n)
-  t,n=await pdf("payPDFAll(PIx().filter(i=>i.status==='frei'&&!payBlock(i)))",'za3.pdf');ok(tag+' Sammel-PDF mit Anhang und Vermerk',n>=2 and 'Originalrechnung im Anhang' in t,n)
+  t,n=await pdf("payPDFAll(PIx().filter(i=>i.status==='frei'))",'za3.pdf');ok(tag+' Sammel-PDF mit Anhang und Vermerk',n>=2 and 'Originalrechnung im Anhang' in t,n);ok(tag+' Sammel-PDF lässt keine Rechnung weg',all(x in t for x in await pg.evaluate("PIx().filter(i=>i.status==='frei').map(i=>i.no)")))
+  # one menu: every action of the desktop «···» is also in the phone sheet (cause of the «···» error on Budget)
+  miss=await pg.evaluate("""['rechnungen','handwerker','budget'].flatMap(k=>{const ph=(sheetDef(k).groups||[]).flatMap(g=>g[1]).map(x=>x.act||('imp:'+x.imp));return popItems('nav',k).map(x=>x.act?x.act:'imp:'+x.imp).filter(a=>!['form'].includes(a)&&!ph.includes(a)).map(a=>k+':'+a);})""")
+  ok(tag+' «···» Handy enthält alle Aktionen vom Computer',not miss,miss)
   ok(tag+' keine Fehler',not errs,errs[:2])
   await ctx.close()
 async def main():

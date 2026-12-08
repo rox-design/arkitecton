@@ -5,7 +5,7 @@
 function checksFor(i){
   const w=W(i.w),k=K(w.k),out=[],m=missingOf(k);
   const blocking=m.filter(x=>x!==L("E-Mail","Email"));
-  out.push(blocking.length?{s:"warn",money:1,pay:1,t:L("Für die Zahlung fehlt: ","Missing for payment: ")+blocking.join(", "),fix:k.id,need:blocking.join(", ")}:m.length?{s:"warn",soft:1,t:L("E-Mail für Rückfragen fehlt","Email for queries missing"),fix:k.id}:{s:"ok",t:L("Handwerkerdaten vollständig","Contractor details complete")});
+  out.push(blocking.length?{s:"warn",t:L("Für die Zahlung fehlt: ","Missing for payment: ")+blocking.join(", "),fix:k.id,need:blocking.join(", ")}:m.length?{s:"warn",soft:1,t:L("E-Mail für Rückfragen fehlt","Email for queries missing"),fix:k.id}:{s:"ok",t:L("Handwerkerdaten vollständig","Contractor details complete")});
   let over=0;if(w.sum>0){const after=billedOn(w.id,i.id)+net(i);out.push({s:"ok",t:"BKP "+w.bkp+" "+bName(w.bkp)});out.push(after<=w.sum?{s:"ok",t:L("Im Werkvertrag: ","Within contract: ")+chf(after,false)+" / "+chf(w.sum,false)}:{s:"warn",over:1,money:1,t:L("Über Werkvertrag: +","Above contract: +")+chf(after-w.sum)});if(after>w.sum)over=after-w.sum;}
   else out.push({s:"warn",t:"BKP "+w.bkp+L(": keine Werkvertragssumme",": no contract sum")});
   if(i.type==="regie") out.push({s:"warn",money:1,t:L("Regie ausserhalb Werkvertrag: Rapporte prüfen","Time & materials outside contract: check time sheets")});
@@ -21,8 +21,7 @@ function checksFor(i){
    other warnings are hints, listed in the approval window without a reason */
 const moneyWarn=i=>checksFor(i).filter(c=>c.s==="warn"&&c.money);
 const hintsOf=i=>checksFor(i).filter(c=>c.s==="warn"&&!c.money);
-/* B47: missing IBAN or address does not block the approval (the check of the invoice), only the payment release to the client */
-const payBlock=i=>checksFor(i).find(c=>c.pay)||null;
+/* B47: missing IBAN or address blocks nothing: the client pays from the original invoice attached to the payment release; it is a hint only */
 const APPR_WHY=[["firma","Mit Firma geklärt","Clarified with the firm"],["betrag","Betrag geprüft","Amount checked"]];
 /* B53: cash discount only counts when paid in time: shown as possible, never deducted in advance */
 function skontoOf(i){
@@ -57,7 +56,7 @@ function drawerHTML(i){
   let actions="";
   if(i.status==="rueckfrage") actions=why+`<button type="button" class="btn" data-act="answer" data-id="${i.id}">${L("Antwort erhalten","Reply received")}</button><button type="button" class="btn primary" data-act="approve" data-id="${i.id}"${crit?" disabled":""}>${apLbl}</button>`;
   else if(!counted(i)) actions=why+`<button type="button" class="btn" data-act="query">${L("Rückfrage","Query")}</button><button type="button" class="btn primary" data-act="approve" data-id="${i.id}"${crit?" disabled":""}>${apLbl}</button>`;
-  else if(i.status==="frei"){const pb=payBlock(i);actions=pb?`<span class="act-hint">${L("Zahlungsfreigabe gesperrt, es fehlt: ","Payment release blocked, missing: ")+esc(pb.need)}</span><button type="button" class="btn" data-act="form" data-f="contractor" data-id="${k.id}">${L("Angaben ergänzen","Complete details")}</button><button type="button" class="btn" data-act="pay-pdf" data-id="${i.id}" disabled>${L("Zahlungsfreigabe (PDF)","Payment release (PDF)")}</button>`:`<button type="button" class="btn" data-act="pay-pdf" data-id="${i.id}">${L("Zahlungsfreigabe (PDF)","Payment release (PDF)")}</button><button type="button" class="btn primary" data-act="paid" data-id="${i.id}">${L("Als bezahlt markieren","Mark as paid")}</button>`;}
+  else if(i.status==="frei"){actions=`<button type="button" class="btn" data-act="pay-pdf" data-id="${i.id}">${L("Zahlungsfreigabe (PDF)","Payment release (PDF)")}</button><button type="button" class="btn primary" data-act="paid" data-id="${i.id}">${L("Als bezahlt markieren","Mark as paid")}</button>`;}
   else if(i.status==="bezahlt") actions=`<button type="button" class="btn" data-act="inv-unpaid" data-id="${i.id}">${L("Zahlung zurücknehmen","Undo payment")}</button>`;
   const done=S.done&&S.done.id===i.id?`<div class="done"><span class="h">${L("Für Sie erledigt","Done for you")}</span><div class="chips">${S.done.items.map(x=>`<span class="chip ok">${esc(x)}</span>`).join("")}</div></div>`:"";
   const log=i.log&&i.log.length?`<details><summary>${L("Verlauf","History")}</summary><div class="in"><dl class="kv">${i.log.map(e=>`<dt>${fdate(e.d)}</dt><dd>${esc(e.t)}</dd>`).join("")}</dl></div></details>`:"";

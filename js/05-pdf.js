@@ -56,11 +56,15 @@ async function payPDF(i){
 }
 /* the client pays: the original invoice with its QR payment part goes along behind the release, PDF pages copied, a photo on its own page */
 async function withOriginals(doc,list){
-  let out=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});const fs=list.map(invFile).filter(Boolean);if(!fs.length)return out;
-  try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer());
-    for(const f of fs){const b=await FDB.get(f.id);if(!b)continue;const ty=b.type||f.type||"";
-      if(/pdf/i.test(ty)){const c=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true});(await a.copyPages(c,c.getPageIndices())).forEach(pg=>a.addPage(pg));}
-      else if(/^image\/(png|jpe?g)/i.test(ty)){const by=await b.arrayBuffer(),im=/png/i.test(ty)?await a.embedPng(by):await a.embedJpg(by),pg=a.addPage([595.28,841.89]),sc=Math.min(555/im.width,800/im.height);pg.drawImage(im,{x:20,y:841.89-20-im.height*sc,width:im.width*sc,height:im.height*sc});}}
+  let out=new Blob([doc.output("arraybuffer")],{type:"application/pdf"});const li=list.filter(invFile);if(!li.length)return out;
+  try{await loadScript("vendor/pdf-lib.min.js");const {PDFDocument,rgb,StandardFonts}=window.PDFLib,a=await PDFDocument.load(await out.arrayBuffer()),fb=await a.embedFont(StandardFonts.HelveticaBold);
+    for(const i of li){const f=invFile(i),b=await FDB.get(f.id);if(!b)continue;const ty=b.type||f.type||"";let last=null;
+      if(/pdf/i.test(ty)){const c=await PDFDocument.load(await b.arrayBuffer(),{ignoreEncryption:true});(await a.copyPages(c,c.getPageIndices())).forEach(pg=>{a.addPage(pg);last=pg;});}
+      else if(/^image\/(png|jpe?g)/i.test(ty)){const by=await b.arrayBuffer(),im=/png/i.test(ty)?await a.embedPng(by):await a.embedJpg(by),pg=a.addPage([595.28,841.89]),sc=Math.min(555/im.width,800/im.height);pg.drawImage(im,{x:20,y:841.89-20-im.height*sc,width:im.width*sc,height:im.height*sc});last=pg;}
+      /* the QR payment part carries the invoice amount; when the released amount differs, a stamp right above the payment part says so */
+      if(last&&r2(payout(i))!==r2(i.gross)){const {width:W0,height:H0}=last.getSize(),red=rgb(.75,.1,.1),t1=asc(L("Nicht diesen Betrag zahlen.","Do not pay this amount.")),t2=asc(L("Freigegeben: CHF ","Released: CHF ")+nf2.format(payout(i))),bw=Math.min(W0-40,300),bx=W0-bw-20,by=Math.min(H0*.36,312);
+        last.drawRectangle({x:bx,y:by,width:bw,height:44,color:rgb(1,1,1),opacity:.95,borderColor:red,borderWidth:2});
+        last.drawText(t1,{x:bx+12,y:by+26,size:12,font:fb,color:red});last.drawText(t2,{x:bx+12,y:by+9,size:12,font:fb,color:red});}}
     out=new Blob([await a.save()],{type:"application/pdf"});}catch(e){console.error(e);}
   return out;
 }
@@ -85,7 +89,7 @@ async function sampleOriginal(i){
   return new Blob([doc.output("arraybuffer")],{type:"application/pdf"});
 }
 async function addOriginals(){
-  const li=D.invoices.filter(i=>i.status==="frei"&&W(i.w)&&W(i.w).pid==="p1"&&!payBlock(i)&&!invFile(i)).slice(0,2);
+  const li=D.invoices.filter(i=>i.status==="frei"&&W(i.w)&&W(i.w).pid==="p1"&&!invFile(i)&&!missingOf(K(W(i.w).k)).filter(x=>x!==L("E-Mail","Email")).length).slice(0,2);
   for(const i of li){const b=await sampleOriginal(i),id=newId("f");await FDB.put(id,b);DOCS().push({id,scope:"inv",ref:i.id,name:"Rechnung "+i.no+" MUSTER.pdf",type:"application/pdf",size:b.size,date:i.date});}
   saveData();
 }

@@ -62,7 +62,7 @@ def engine_tests():
         lk = s.look()
         s.click(find(lk, "^Budget$"))
         s.click(find(s.look(), "^Weitere Aktionen$"))
-        r = s.click(find(s.look(), "^Kostenstand für die Bauherrschaft"))
+        r = s.click(find(s.look(), "^Kostenstand als PDF"))
         ok("Download abgefangen, nichts gespeichert", any(x["art"] == "download" and x["wert"].startswith("Kostenstand") for x in s.blocked), s.blocked)
         # Löschen gesperrt, Daten unverändert
         n_inv = s.pg.evaluate("D.invoices.length")
@@ -81,7 +81,7 @@ def engine_tests():
         # Hochladen nur Testdateien
         s.click(find(s.look(), "^Büroprofil$"))
         lk = s.look()
-        up = find(lk, "^Neue Unterlage ablegen$")
+        up = find(lk, "^Dokument hinzufügen$")
         ok("Sperre: Hochladen mit Pfad", refused(lambda: s.upload(up, "../ui.py"), "Nur Testdateien"))
         ok("Sperre: Hochladen absoluter Pfad", refused(lambda: s.upload(up, "/etc/passwd"), "Nur Testdateien"))
         ok("Hochladen einer Testdatei", s.upload(up, "MUSTER Handelsregisterauszug.pdf")["ok"] and s.pg.evaluate("docsFor('firm','firm').filter(d=>/Handelsregister/.test(d.name)).length") == 2)

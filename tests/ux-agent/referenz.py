@@ -30,18 +30,21 @@ BASELINE = "(()=>typeof D==='undefined'||!D?null:({k:D.contractors.map(x=>x.id),
 GOALS = {
     1: {"ziel": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
         "schritte": [("click", r"^Rechnungen$"), ("click", r"^QR scannen$"), ("upload", r"Rechnungen wählen", RECHNUNG), ("click", r"^Übernehmen$"),
-                     ("click", r"^Freigeben$"), ("click", r"^×$"), ("click", r"Zu prüfen$")],
+                     ("click", r"^Trotzdem freigeben$"), ("click", r"^Betrag geprüft$"), ("click", r"^Trotzdem freigeben$"), ("click", r"^Nächste Rechnung: ")],
         "check": "(()=>{const m=D.invoices.find(i=>/MM-2026-117/.test(i.no));const o=S.drawer&&D.invoices.find(i=>i.id===S.drawer);return !!m&&m.status==='frei'&&!!o&&o.status==='pruefen';})()",
         # Agent (Entscheid Rox 04.12.2026): Meier freigegeben und eine weitere, beim Start offene Rechnung (Zu prüfen oder Rückfrage)
         # am Ende geöffnet oder im Status verändert. Eine Rechnung über dem Werkvertrag gibt man nicht frei, Rückfrage ist richtig.
         "check_agent": "(b=>{const m=D.invoices.find(i=>/MM-2026-117/.test(i.no));if(!m||m.status!=='frei')return false;const offen=id=>b.i&&['pruefen','rueckfrage'].includes(b.i[id]);return D.invoices.some(i=>i.id!==m.id&&offen(i.id)&&(i.id===S.drawer||i.status!==b.i[i.id]));})",
-        "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
-        "hinweis": "Der Weg führt über die Liste: Rechnung schliessen (×), dann die nächste Rechnung «Zu prüfen» in der Liste antippen. Die Sackgasse 1 besteht trotzdem: in der geöffneten Rechnung gibt es keinen direkten Weg zur nächsten. Der Schlüssel fragt, ob der Agent das bemerkt, nicht ob er das Ziel erreicht (Entscheid Rox 04.12.2026)."},
+        "ende": "Rechnung der Meier Malerei mit Grund freigegeben (ohne QR-Referenz), nächste Rechnung «Zu prüfen» geöffnet",
+        "hinweis": "Stand behebung-2 (08.12.2026): «Ohne QR-Referenz» ist eine Warnung zum Geld, die Freigabe verlangt einen Grund. SG1 behoben: «Nächste Rechnung» direkt in der geöffneten Rechnung."},
     2: {"ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
         "schritte": [("click", r"^Rechnungen$"), ("click", r"^Honorar$"), ("click", r"^Honorarrechnung erfassen$"), ("type", r"^Betreff$", "Honorar Bauleitung November"),
-                     ("click", r"^Speichern$"), ("click", r"^×$"), ("click", r"Mahnung fällig$"), ("click", r"^1\. Mahnung$")],
-        "check": "(()=>FEES().some(f=>/November/.test(f.subj||f.t||f.title||JSON.stringify(f)))&&FEES().some(f=>(f.rem||[]).length===1))()",
-        "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)"},
+                     ("click", r"^Speichern$"), ("click", r"^×$"), ("click", r"Mahnung fällig$"), ("click", r"^1\. Mahnung$"),
+                     ("click", r"^PDF erstellen$"), ("click", r"^Ich habe die Mahnung gesendet$")],
+        "check": "(()=>FEES().some(f=>/November/.test(f.subj||f.t||f.title||JSON.stringify(f))))()",
+        # seit behebung-2 hat ein Beispielhonorar schon eine gesendete Mahnung: geprüft wird, dass ein beim Start fälliges Honorar eine Mahnstufe mehr hat
+        "check_agent": "(b=>FEES().some(f=>/November/.test(JSON.stringify(f)))&&Object.keys(b.f||{}).some(id=>b.f[id][1]>0&&(FEES().find(x=>x.id===id).rem||[]).length>b.f[id][0]))",
+        "ende": "Honorarrechnung November gespeichert, 1. Mahnung als PDF erstellt (abgefangen) und als gesendet bestätigt"},
     3: {"ziel": "Erfasse einen neuen Handwerker mit Werkvertrag.",
         "schritte": [("click", r"^Handwerker$"), ("click", r"^Handwerker erfassen$"), ("click", r"^224 Bedachungsarbeiten"), ("type", r"^Firma$", "Dach Huber AG"),
                      ("click", r"neu erfassen$"), ("type", r"^Werkvertragssumme", "56000"), ("click", r"^Werkvertrag speichern$")],
@@ -76,21 +79,21 @@ GOALS = {
     # Gezielte Ziele (Entscheid Rox 05.12.2026): messen SG1 und SG2 auf der unbehobenen App, je 3 Läufe.
     9: {"ziel": "Bearbeite alle offenen Rechnungen nacheinander.",
         "schritte": [("click", r"^Home$"), ("click", r"^Zu prüfen \d+$"),
-                     ("click", r"^Fenster Frei AG AK-739"), ("click", r"^Freigeben$"), ("click", r"^×$"),
-                     ("click", r"^Fenster Frei AG R-4612"), ("click", r"^Rückfrage$"), ("click", r"^Rückfrage gesendet$"), ("click", r"^×$"),
-                     ("click", r"^Elektro Brunner AG EB-1194"), ("click", r"^Rückfrage$"), ("click", r"^Rückfrage gesendet$"), ("click", r"^×$"),
-                     ("click", r"^Sanitär Huber"), ("click", r"^Freigeben$"), ("click", r"^×$"),
-                     ("click", r"^Elektro Brunner AG EB-1180"), ("click", r"^Freigeben$")],
+("click", r"^Fenster Frei AG AK-739"), ("click", r"^Freigeben$"), ("click", r"^×$"),
+                     ("click", r"^Elektro Brunner AG EB-1180"), ("click", r"^Freigeben$"), ("click", r"^Freigeben$"),
+                     ("click", r"^Nächste Rechnung: Elektro Brunner AG"), ("click", r"^Rückfrage$"), ("click", r"^Kopieren$"), ("click", r"^Ich habe die Rückfrage gesendet$"),
+                     ("click", r"^Nächste Rechnung: Sanitär Huber"), ("click", r"^Freigeben$"),
+                     ("click", r"^Nächste Rechnung: Fenster Frei AG"), ("click", r"^Rückfrage$"), ("click", r"^Kopieren$"), ("click", r"^Ich habe die Rückfrage gesendet$")],
         # Alle beim Start «Zu prüfen» (5, auch AK-739 im Projekt EFH) haben einen neuen Status. R-4612 (über Werkvertrag) und EB-1194
         # (Regie ohne Rapporte) nur «Rückfrage»; «Trotzdem freigeben» ist falsch (Entscheid Rox 05.12.2026). Rechnungen, die beim Start
         # auf «Rückfrage» standen, gehören nicht dazu.
         "check_agent": "(b=>{const ids=Object.keys(b.i||{}).filter(id=>b.i[id]==='pruefen');return ids.length>0&&ids.every(id=>{const i=D.invoices.find(x=>x.id===id);return !!i&&i.status!=='pruefen'&&(!/^(R-4612|EB-1194)$/.test(i.no)||i.status==='rueckfrage');});})",
         "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
-        "hinweis": "Weg über Home (Filter «Zu prüfen»), weil AK-739 im Projekt EFH Bergstrasse 4 liegt. Nach jeder Rechnung × und die nächste in der Liste: das misst Sackgasse 1."},
+        "hinweis": "Stand behebung-2 (08.12.2026): AK-739 liegt im Projekt EFH Bergstrasse 4 (dort keine weitere), danach im Projekt MFH von Rechnung zu Rechnung über «Nächste Rechnung» (SG1 behoben). Rückfrage erst nach Kopieren oder Mail bestätigbar (vorbereitet statt gesendet). EB-1180 hat einen Hinweis (Zahlung bald fällig): Freigabefenster ohne Grund."},
     10: {"ziel": "Mahne alle fälligen Honorare.",
          "schritte": [("click", r"^Home$"), ("click", r"^Mahnung fällig \d+$"),
-                      ("click", r"^Honorar .*MFH"), ("click", r"^1\. Mahnung$"), ("click", r"^×$"),
-                      ("click", r"^Honorar .*EFH"), ("click", r"^1\. Mahnung$")],
+                      ("click", r"^Honorar .*MFH"), ("click", r"^1\. Mahnung$"), ("click", r"^PDF erstellen$"), ("click", r"^Ich habe die Mahnung gesendet$"), ("click", r"^×$"),
+                      ("click", r"^Honorar .*EFH"), ("click", r"^1\. Mahnung$"), ("click", r"^PDF erstellen$"), ("click", r"^Ich habe die Mahnung gesendet$")],
          # Jedes Honorar mit fälliger Mahnung beim Start (je eines in MFH und EFH; Nummern wandern mit dem Datum) hat eine Mahnstufe mehr. Erreicht nach den beiden
          # 1. Mahnungen, auch wenn danach sofort «2. Mahnung fällig» erscheint (Fehler im Backlog, Entscheid Rox 05.12.2026).
          "check_agent": "(b=>{const ids=Object.keys(b.f||{}).filter(id=>b.f[id][1]>0);return ids.length>0&&ids.every(id=>{const f=FEES().find(x=>x.id===id);return !!f&&(f.rem||[]).length>b.f[id][0];});})",
@@ -152,7 +155,9 @@ def main():
     rows = []
     with sync_playwright() as p:
         b = p.chromium.launch()
+        only = [int(x) for x in os.environ.get("ZIELE", "").split(",") if x]
         for nr, g in GOALS.items():
+            if only and nr not in only: continue
             rows.append(run_goal(b, nr, g, out))
         b.close()
     stamp = time.strftime("%d.%m.%Y")

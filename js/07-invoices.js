@@ -187,6 +187,11 @@ async function decodeQR(file){
 /* example data only: what a scan of this example invoice would have read (the samples stand for a scanned QR-bill) */
 function exampleQr(d){const [st,bl]=splitStreet(d.street),r=norm(d.ref),rt=/^\d{27}$/.test(r)?"QRR":/^RF/.test(r)?"SCOR":"NON";
   return {iban:norm(d.iban),name:d.name,street:st,bldg:bl,zip:d.zip,city:d.city,ctry:"CH",rt,ref:rt==="NON"?"":r,cur:"CHF"};}
+/* the top part of a PDF page as PNG (fraction of the height from the top), for an original without its payment part */
+async function renderPageTop(blob,pageIdx,frac){const lib=await loadPdfJs(),doc=await lib.getDocument({data:await blob.arrayBuffer()}).promise,page=await doc.getPage(pageIdx+1),vp=page.getViewport({scale:2.5}),cv=document.createElement("canvas");
+  cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const ctx=cv.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);await page.render({canvasContext:ctx,viewport:vp}).promise;
+  const h=Math.round(cv.height*frac),out=document.createElement("canvas");out.width=cv.width;out.height=h;out.getContext("2d").drawImage(cv,0,0);
+  const bl=await new Promise(r=>out.toBlob(r,"image/png"));return await bl.arrayBuffer();}
 /* where the payment QR code sits: page and box as fractions of the page (top left origin), only for a Swiss QR-bill code */
 async function locateQR(blob,pdf){
   await libQR();

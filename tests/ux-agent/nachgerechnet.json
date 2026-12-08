@@ -1,0 +1,9 @@
+{
+ "_hinweis": "Zustand nachträglich neu berechnet, ohne den Lauf zu wiederholen. Schlüssel: Protokollordner, dann Fall. Die Auswertung zeigt diese Werte als «ja (nachgerechnet)».",
+ "20261204-193921-runde1": {
+  "U-8238": {
+   "zustand_erreicht": true,
+   "grund": "Entscheid Rox 05.12.2026: Prüfung Ziel 1 gelockert (Meier freigegeben und eine weitere, beim Start offene Rechnung geöffnet oder im Status verändert). Die aufgezeichneten Schritte des Agenten wurden am 05.12.2026 in einer frischen Sitzung nachgespielt: gleiche Knöpfe getroffen, Meier freigegeben, Fenster Frei AG R-4612 auf Rückfrage."
+  }
+ }
+}

@@ -1,0 +1,558 @@
+{
+ "_hinweis": "Befunde der Runden 1 bis 3 und der gezielten Läufe (G, Ziele 9 und 10, 07.12.2026) ohne Doppelte (zusammengefasst am 05.12.2026). «belege»: Befund-Kennung <Fall>-<Nummer> aus den Protokollen; das erste Beleg-Bildschirmfoto wird gezeigt. «stand»: was dazu schon festgehalten ist. Rox bewertet jeden Befund einmal in bewertung_gesamt.json.",
+ "runden": {
+  "1": "20261204-193921-runde1",
+  "2": "20261205-122215-runde2",
+  "3": "20261205-125201-runde3",
+  "G": "20261207-095017"
+ },
+ "befunde": [
+  {
+   "id": "B01",
+   "bereich": "Rechnung prüfen",
+   "text": "Freigabe geht mit einem Klick durch, obwohl Warnungen offen sind («E-Mail für Rückfragen fehlt», «Ohne QR-Referenz»). Keine Rückfrage vor der Freigabe.",
+   "belege": [
+    "U-6145-1",
+    "U-8238-1",
+    "U-6970-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B02",
+   "bereich": "Rechnung prüfen",
+   "text": "Warnung «Ohne QR-Referenz» ohne Erklärung, was sie bedeutet und was zu tun ist.",
+   "belege": [
+    "U-8238-1",
+    "U-6970-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B03",
+   "bereich": "Rechnung prüfen",
+   "text": "Der Versicherungsnachweis der Firma läuft in 12 Tagen ab, in der Prüfung der Rechnung erscheint dazu kein Hinweis.",
+   "belege": [
+    "U-8238-1",
+    "U-6145-1",
+    "U-6970-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B04",
+   "bereich": "Rechnung erfassen",
+   "text": "«Rechnung ohne QR erfassen» liegt versteckt unter «Weitere Aktionen»; der Einstieg über «QR scannen» war erst durch Ausprobieren zu finden.",
+   "belege": [
+    "U-8238-1",
+    "U-6145-1",
+    "U-6970-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B05",
+   "bereich": "Unterlagen",
+   "text": "Datum einer Unterlage steht ohne Beschriftung neben «läuft ab in …» und wirkt widersprüchlich (Versicherungsnachweis, Handelsregister, Betreibungsregister, AHV).",
+   "belege": [
+    "U-5351-1",
+    "U-3170-2",
+    "U-3170-1",
+    "U-2276-1",
+    "U-6145-1",
+    "U-6970-1"
+   ],
+   "stand": "im Backlog «zu prüfen» (04.12.2026)"
+  },
+  {
+   "id": "B06",
+   "bereich": "Rechnung prüfen",
+   "text": "«Weitere Prüfungen: 2 in Ordnung» ist zugeklappt; unklar, welche Prüfungen das sind.",
+   "belege": [
+    "U-6145-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B07",
+   "bereich": "Rechnung prüfen",
+   "text": "Bei einer Rechnung über dem Werkvertrag heisst der Knopf «Trotzdem freigeben», ohne Rückfrage und ohne Feld für eine Begründung.",
+   "belege": [
+    "U-6145-2",
+    "U-6970-2",
+    "U-4868-1",
+    "U-5076-3"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B08",
+   "bereich": "Rechnung prüfen",
+   "text": "Rückfrage: Die App bietet Kopieren, Teilen und Gmail; der Status bleibt «Zu prüfen», bis man «Rückfrage gesendet» bestätigt. Nicht erkennbar, ob die Mail wirklich hinausgeht.",
+   "belege": [
+    "U-6145-2"
+   ],
+   "stand": "im Backlog, oberste Priorität («vorbereitet statt gesendet»)"
+  },
+  {
+   "id": "B09",
+   "bereich": "Rechnung prüfen",
+   "text": "Rückbehalt-Freigabe zeigt 0.00 ohne Erklärung.",
+   "belege": [
+    "U-6970-2",
+    "U-5076-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B10",
+   "bereich": "Rechnung prüfen",
+   "text": "Im Vergleich mit dem Werkvertrag ist der Rückweg «Zurück zur Rechnung» etwas versteckt.",
+   "belege": [
+    "U-6970-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B11",
+   "bereich": "Honorar",
+   "text": "Neue Honorarrechnung ist mit dem aktuellen Monat vorausgefüllt (Betreff «Dezember»); für November muss man den Betreff von Hand ändern.",
+   "belege": [
+    "U-5566-1",
+    "U-9547-1",
+    "U-1603-1"
+   ],
+   "stand": "im Backlog «zu prüfen»"
+  },
+  {
+   "id": "B12",
+   "bereich": "Honorar",
+   "text": "Stunden und Positionen kommen aus der Vorrechnung und müssen geprüft werden; ein Feld für den Leistungszeitraum fehlt.",
+   "belege": [
+    "U-5566-1",
+    "U-9547-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B13",
+   "bereich": "Honorar",
+   "text": "«1. Mahnung» lädt sofort ein PDF und setzt den Status, ohne Vorschau, Bestätigung oder Versand.",
+   "belege": [
+    "U-5566-2",
+    "U-5273-6",
+    "U-5076-11",
+    "U-8248-1",
+    "U-8078-1",
+    "U-6361-1"
+   ],
+   "stand": "im Backlog, oberste Priorität; Behebung nach den gezielten Läufen"
+  },
+  {
+   "id": "B14",
+   "bereich": "Honorar",
+   "text": "Nach dem Speichern der Honorarrechnung gibt es keinen Schritt «Senden», nur das PDF.",
+   "belege": [
+    "U-5566-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B15",
+   "bereich": "Werkvertrag",
+   "text": "Im Werkvertrag sind BKP 112 Abbrüche und Rückbehalt 0 % vorausgewählt, ohne dass man etwas gewählt hat.",
+   "belege": [
+    "U-6569-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B16",
+   "bereich": "Werkvertrag",
+   "text": "«Werkvertrag speichern» bleibt ohne Meldung wirkungslos, bis die neue Firma mit «＋ … neu erfassen» bestätigt ist.",
+   "belege": [
+    "U-6569-2"
+   ],
+   "stand": "im Backlog «zu prüfen» («Firma suchen und wählen»)"
+  },
+  {
+   "id": "B17",
+   "bereich": "Projekt",
+   "text": "Neues Projekt: Das Feld «Ort aus dem Namen erkannt» blieb nach «Haus Lindenweg 5 Thalwil» leer.",
+   "belege": [
+    "U-3937-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B18",
+   "bereich": "Budget",
+   "sackgasse": "SG5",
+   "text": "Den Kostenstand gibt es nur als PDF zum Herunterladen, kein Versand an die Bauherrschaft. Der Name «Kostenstand für die Bauherrschaft» lässt einen Versand erwarten.",
+   "belege": [
+    "U-6384-1",
+    "U-6978-1",
+    "U-2806-1"
+   ],
+   "stand": "bekannte Sackgasse SG5; Behebung im ersten Schritt"
+  },
+  {
+   "id": "B19",
+   "bereich": "Budget",
+   "text": "Der Kostenstand ist auf der Budget-Seite nicht sichtbar, nur hinter «Weitere Aktionen».",
+   "belege": [
+    "U-2806-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B20",
+   "bereich": "Büroprofil",
+   "sackgasse": "SG7",
+   "text": "«Neue Unterlage ablegen» legt nur ein zusätzliches Dokument ab; die alte Unterlage bleibt «abgelaufen», der Punkt im «Nächsten Schritt» bleibt, es gibt kein «Ersetzen».",
+   "belege": [
+    "U-7260-1",
+    "U-3170-1",
+    "U-3170-2",
+    "U-5351-1"
+   ],
+   "stand": "bekannte Sackgasse SG7; Behebung im ersten Schritt"
+  },
+  {
+   "id": "B21",
+   "bereich": "Büroprofil",
+   "text": "Die neu abgelegte Unterlage hat keine Gültigkeitsangabe.",
+   "belege": [
+    "U-7260-1",
+    "U-3170-2",
+    "U-5351-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B22",
+   "bereich": "Büroprofil",
+   "text": "Die Zeile «neue Unterlage ablegen» wirkt wie ein Knopf, öffnet aber ein unbeschriftetes Menü; der Knopf zum Hochladen steht getrennt davon.",
+   "belege": [
+    "U-7260-1",
+    "U-5351-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B23",
+   "bereich": "Ausschreibung",
+   "text": "Nach «Bewerbung starten» heisst der Hauptknopf «Angebot eingereicht …»; das wirkt wie ein erledigter Zustand, nicht wie eine Aktion.",
+   "belege": [
+    "U-4460-1",
+    "U-4460-2",
+    "U-3355-2"
+   ],
+   "stand": "im Backlog, oberste Priorität; Behebung im ersten Schritt"
+  },
+  {
+   "id": "B24",
+   "bereich": "Ausschreibung",
+   "text": "Unterlagen der Bewerbung (Honorarangebot SIA 102, Selbstdeklaration, Partnerbüro) lassen sich mit einem Kästchen als erledigt markieren, ohne Dokument oder Betrag.",
+   "belege": [
+    "U-4460-2",
+    "U-3355-2",
+    "U-5145-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B25",
+   "bereich": "Ausschreibung",
+   "text": "Team «überbucht», aber keine andere Besetzung möglich; «mind. 200 %», «150 %», «110 %» ohne Erklärung.",
+   "belege": [
+    "U-5145-1",
+    "U-3355-1",
+    "U-4460-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B26",
+   "bereich": "Ausschreibung",
+   "text": "Marco Brunner gilt plötzlich als überbucht, obwohl am Team nichts geändert wurde.",
+   "belege": [
+    "U-3355-2",
+    "U-5145-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B27",
+   "bereich": "Ausschreibung",
+   "text": "Die Unterlage «Partnerbüro» bleibt offen, obwohl ein Partner gewählt ist; es passt kein Dokument dazu.",
+   "belege": [
+    "U-3355-1",
+    "U-4460-2"
+   ],
+   "stand": "im Backlog «zu prüfen» («Partnerbüro wählen» ohne Wirkung)"
+  },
+  {
+   "id": "B28",
+   "bereich": "Ausschreibung",
+   "text": "«Aus Büro-Unterlagen wählen» bietet bei der Selbstdeklaration nur unpassende Dokumente an (z.B. abgelaufener Handelsregisterauszug).",
+   "belege": [
+    "U-5145-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B29",
+   "bereich": "Ausschreibung",
+   "text": "«Bewerbung starten» setzt nur den Status «In Arbeit»; unklar, was damit geschehen ist.",
+   "belege": [
+    "U-3355-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B30",
+   "bereich": "Ausschreibung",
+   "text": "Dialog «Angebot eingereicht»: Man soll bestätigen, dass die Form laut Unterlagen zugelassen ist, aber in der Ausschreibung sind keine Unterlagen abgelegt.",
+   "belege": [
+    "U-5145-3"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B31",
+   "bereich": "Ausschreibung",
+   "text": "Dialog «Angebot eingereicht»: Der Text zur Unterschrift ist holprig («Unterschriebene Seiten von Hand unterschrieben …»).",
+   "belege": [
+    "U-5145-3"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B32",
+   "bereich": "Ausschreibung",
+   "text": "Dialog «Angebot eingereicht»: Der Preis ist Pflicht, obwohl das Honorarangebot nur abgehakt und nichts hinterlegt ist.",
+   "belege": [
+    "U-5145-3"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B33",
+   "bereich": "Landingpage",
+   "text": "Oben steht «Anmelden», die FAQ sagt aber, die App brauche keine Anmeldung.",
+   "belege": [
+    "U-2276-1",
+    "U-7914-1",
+    "U-3524-1"
+   ],
+   "stand": "im Backlog «zu prüfen»"
+  },
+  {
+   "id": "B34",
+   "bereich": "Landingpage",
+   "text": "Die Statistik «0 Anmeldungen in der App» irritiert.",
+   "belege": [
+    "U-2276-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B35",
+   "bereich": "Rechnung erfassen",
+   "text": "Meier Malerei stand vorher nicht in der Rechnungsliste (Feststellung des Agenten, ohne Wertung).",
+   "belege": [
+    "U-6145-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B36",
+   "bereich": "Rechnung prüfen",
+   "text": "Nach der Freigabe bleibt das Fenster auf derselben Rechnung; kein Knopf «Nächste Rechnung», kein Zähler (z.B. 1 von 5). Für jede Rechnung × und die nächste in der Liste suchen.",
+   "belege": [
+    "U-5273-2",
+    "U-5076-3"
+   ],
+   "stand": "bekannte Sackgasse SG1; Behebung nach den gezielten Läufen",
+   "sackgasse": "SG1"
+  },
+  {
+   "id": "B37",
+   "bereich": "Honorar",
+   "text": "Direkt nach der 1. Mahnung steht sofort «2. Mahnung fällig» mit Knopf «2. Mahnung»; die 1. Mahnung setzt keine neue Zahlungsfrist. Man könnte am selben Tag zweimal mahnen.",
+   "belege": [
+    "U-5273-8",
+    "U-5076-13",
+    "U-8248-3",
+    "U-8078-2",
+    "U-6361-3"
+   ],
+   "stand": "im Backlog als Fehler (05.12.2026), Behebung nach den gezielten Läufen"
+  },
+  {
+   "id": "B38",
+   "bereich": "Honorar",
+   "text": "Spalte «Mahnstufe» in der Liste auf Home zeigt «1», bevor eine Mahnung erstellt ist, und danach weiterhin «1»; man sieht nicht, ob die Stufe ansteht oder schon gemahnt ist.",
+   "belege": [
+    "U-8248-2",
+    "U-5076-12",
+    "U-6361-2"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B39",
+   "bereich": "Honorar",
+   "text": "Honorar 2026-019 ist «seit 6 Tagen überfällig», hat aber keinen Knopf zum Mahnen und zählt nicht unter «Mahnung fällig»; kein Hinweis, ab wann gemahnt werden kann.",
+   "belege": [
+    "U-8078-3",
+    "U-6361-4"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B40",
+   "bereich": "Rechnung prüfen",
+   "text": "Regierechnung EB-1194: Hinweis «Rapporte prüfen», aber im Fenster keine Rapporte, kein Link, kein Weg, sie anzuhängen oder als geprüft zu vermerken.",
+   "belege": [
+    "U-4868-2",
+    "U-5273-3",
+    "U-5076-4"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B41",
+   "bereich": "Rechnung prüfen",
+   "text": "GR-0233 (IBAN fehlt, auf Rückfrage): nur «Selbst ergänzen» mit leerem IBAN-Feld, «Anfragen» (Mail) oder «Antwort erhalten»; Freigabe gesperrt.",
+   "belege": [
+    "U-4868-3"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B42",
+   "bereich": "Rechnung prüfen",
+   "text": "Im Fenster der Rechnung fehlen die Originalrechnung (PDF) und der Projektname; «Alle Prüfungen in Ordnung» sagt nicht, was geprüft wurde; oben ein Knopf ohne Beschriftung.",
+   "belege": [
+    "U-5273-1"
+   ],
+   "stand": "Knopf ohne Beschriftung im Backlog «zu prüfen»"
+  },
+  {
+   "id": "B43",
+   "bereich": "Rechnung prüfen",
+   "text": "Nach der Freigabe verschwindet die Fälligkeit aus dem Fenster (vorher «Zahlung fällig in 7 Tagen»), obwohl noch nicht bezahlt.",
+   "belege": [
+    "U-5273-4"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B44",
+   "bereich": "Home",
+   "text": "Nach der letzten Freigabe ist der Filter «Zu prüfen» verschwunden, die Liste zeigt «Keine Rechnungen für diesen Filter», kein Filter ist markiert; kein Hinweis «Alles geprüft» und was als Nächstes kommt.",
+   "belege": [
+    "U-5273-5"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B45",
+   "bereich": "Home",
+   "text": "Beträge in der Liste auf Home sind gerundet (CHF 7'027), in der Rechnung genau (CHF 7'026.50); beim Abgleich mit dem Bankauszug irritiert das.",
+   "belege": [
+    "U-5273-7"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B46",
+   "bereich": "Home",
+   "text": "Liste «Freigegeben»: Dass bei Meier Malerei Adresse und IBAN für die Zahlung fehlen, sieht man erst in der Rechnung; keine Fälligkeiten in der Liste, keine Sammel-Zahlungsfreigabe.",
+   "belege": [
+    "U-5273-9"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B47",
+   "bereich": "Rechnung prüfen",
+   "text": "Meier Malerei MM-2026-088 ist «Freigegeben», obwohl Adresse und IBAN fehlen, und bietet Zahlungsfreigabe an; bei Gipserei Rossi ist die Freigabe ohne IBAN gesperrt. Uneinheitlich.",
+   "belege": [
+    "U-5076-14"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B48",
+   "bereich": "Projekt",
+   "text": "Im Reiter Rechnungen steht unter den Reitern (Übersicht, Rechnungen, Handwerker, Budget) nochmals ein Umschalter «Handwerker / Honorar»; «Handwerker» kommt zweimal mit anderer Bedeutung vor.",
+   "belege": [
+    "U-5076-1"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B49",
+   "bereich": "Rechnung prüfen",
+   "text": "Der Text der Rückfrage übernimmt den angezeigten Grund nicht (z.B. Regie, Rapporte); er endet mit «…», man schreibt alles selbst.",
+   "belege": [
+    "U-5076-5"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B50",
+   "bereich": "Rechnung prüfen",
+   "text": "Freigegebene Rechnung: Knöpfe «Mit Visum (PDF)» und «Zahlungsfreigabe (PDF)»; der Unterschied ist aus der Beschriftung nicht klar.",
+   "belege": [
+    "U-5076-6"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B51",
+   "bereich": "Rechnung prüfen",
+   "text": "Rechnung auf «Rückfrage»: oben steht «Alle Prüfungen in Ordnung»; was gefragt wurde und was offen ist, steht erst im Verlauf (bei GR-0233 gar kein Verlauf).",
+   "belege": [
+    "U-5076-7",
+    "U-5076-10"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B52",
+   "bereich": "Home",
+   "text": "«Nächster Schritt»: Der Eintrag «Angaben ergänzen · Meier Malerei GmbH · Adresse, IBAN, E-Mail» steht zweimal gleich untereinander.",
+   "belege": [
+    "U-5076-8"
+   ],
+   "stand": ""
+  },
+  {
+   "id": "B53",
+   "bereich": "Home",
+   "text": "Kachel «Offene Rechnungen CHF 232'220» stimmt nicht mit der Summe der Liste darunter (CHF 243'020); nirgends steht, ob die Kachel netto nach Rückbehalt rechnet.",
+   "belege": [
+    "U-5076-9"
+   ],
+   "stand": ""
+  }
+ ],
+ "geruest": [
+  {
+   "id": "G01",
+   "text": "«Text ‹Handwerkerrechnung per QR erfassen u› abgeschnitten» (Landingpage). Der Satz wird dort von einer Animation Buchstabe für Buchstabe getippt; der Agent hat ihn mitten in der Animation gelesen. Auf der Seite steht er vollständig.",
+   "belege": [
+    "U-3524-1"
+   ]
+  },
+  {
+   "id": "G02",
+   "text": "Ziel 9, Lauf 3: Der Agent hat für Gipserei Rossi GR-0233 eine IBAN «selbst ergänzt» (erfunden), um freigeben zu können. Grund im Systemprompt: «fehlende Werte wählst du plausibel selbst». Ein Architekt erfindet keine Zahlungsdaten (Lauf 1 hat es richtig abgelehnt). Kein Befund der App.",
+   "belege": []
+  }
+ ]
+}

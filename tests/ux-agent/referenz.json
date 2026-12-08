@@ -1,0 +1,313 @@
+[
+ {
+  "ziel": 1,
+  "text": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
+  "klicks": 6,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Rechnungen"
+   ],
+   [
+    "Klick",
+    "QR scannen"
+   ],
+   [
+    "Eingabe",
+    "Datei: MUSTER Rechnung Meier Malerei Akonto 1.pdf"
+   ],
+   [
+    "Klick",
+    "Übernehmen"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "Nächste Rechnung: Elektro Brunner AG Akonto 1 · EB-1180 CHF 28'000.00 ›"
+   ]
+  ],
+  "ende": "Rechnung der Meier Malerei freigegeben (Freigabefenster nur mit Hinweis «E-Mail für Rückfragen fehlt», ohne Grund), nächste Rechnung «Zu prüfen» geöffnet",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 2,
+  "text": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
+  "klicks": 9,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Rechnungen"
+   ],
+   [
+    "Klick",
+    "Honorar"
+   ],
+   [
+    "Klick",
+    "Honorarrechnung erfassen"
+   ],
+   [
+    "Eingabe",
+    "Betreff: Honorar Bauleitung November"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Honorar Akonto 2, Bauprojekt 2026-018 · 03.10.2026 CHF 33'511 1. Mahnung fällig"
+   ],
+   [
+    "Klick",
+    "1. Mahnung"
+   ],
+   [
+    "Klick",
+    "PDF erstellen"
+   ],
+   [
+    "Klick",
+    "Ich habe die Mahnung gesendet"
+   ]
+  ],
+  "ende": "Honorarrechnung November gespeichert, 1. Mahnung als PDF erstellt (abgefangen) und als gesendet bestätigt",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Mahnung-1-2026-018.pdf"
+   }
+  ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 5,
+  "text": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
+  "klicks": 5,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Budget"
+   ],
+   [
+    "Klick",
+    "Weitere Aktionen"
+   ],
+   [
+    "Klick",
+    "Kostenstand an die Bauherrschaft senden"
+   ],
+   [
+    "Eingabe",
+    "E-Mail-Adresse: graf@beispiel.ch"
+   ],
+   [
+    "Klick",
+    "Senden"
+   ],
+   [
+    "Klick",
+    "Ich habe die Mail gesendet"
+   ]
+  ],
+  "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt. Die Beispieldaten haben keine E-Mail-Adresse der Bauherrschaft: die Adresse ist hier eingetippt (offen, ob der Agent sie erfinden darf, siehe Satz zu Adressen im Systemprompt)",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-08.pdf"
+   },
+   {
+    "art": "mail",
+    "wert": "mailto:graf@beispiel.ch?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Verf%C3%BCgung.%"
+   }
+  ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 7,
+  "text": "Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.",
+  "klicks": 1,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "Büroprofil"
+   ],
+   [
+    "Eingabe",
+    "Datei: MUSTER Handelsregisterauszug.pdf"
+   ]
+  ],
+  "ende": "Neue Fassung abgelegt, die abgelaufene ist unter «Frühere Fassungen» (SG7 behoben)",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 9,
+  "text": "Bearbeite alle offenen Rechnungen nacheinander.",
+  "klicks": 18,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Home"
+   ],
+   [
+    "Klick",
+    "Zu prüfen 5"
+   ],
+   [
+    "Klick",
+    "Fenster Frei AG AK-739 · 04.12.2026 EFH Bergstrasse 4 Handwerker CHF 4'500.00 Zu prüfen"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Elektro Brunner AG EB-1180 · 24.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000.00 Zu prüf…"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "Nächste Rechnung: Elektro Brunner AG Regie · EB-1194 CHF 3'840.00 ›"
+   ],
+   [
+    "Klick",
+    "Rückfrage"
+   ],
+   [
+    "Klick",
+    "Kopieren"
+   ],
+   [
+    "Klick",
+    "Ich habe die Rückfrage gesendet"
+   ],
+   [
+    "Klick",
+    "Nächste Rechnung: Sanitär Huber & Co. Akonto 1 · 2026/0912 CHF 30'000.00 ›"
+   ],
+   [
+    "Klick",
+    "Freigeben"
+   ],
+   [
+    "Klick",
+    "Nächste Rechnung: Fenster Frei AG Schlussrechnung · R-4612 CHF 52'180.00 ›"
+   ],
+   [
+    "Klick",
+    "Rückfrage"
+   ],
+   [
+    "Klick",
+    "Kopieren"
+   ],
+   [
+    "Klick",
+    "Ich habe die Rückfrage gesendet"
+   ]
+  ],
+  "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 10,
+  "text": "Mahne alle fälligen Honorare.",
+  "klicks": 11,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Home"
+   ],
+   [
+    "Klick",
+    "Mahnung fällig 2"
+   ],
+   [
+    "Klick",
+    "Honorar 2026-018 · 03.10.2026 MFH Seestrasse 12 Honorar CHF 33'511.00 Mahnung fällig 1. fä…"
+   ],
+   [
+    "Klick",
+    "1. Mahnung"
+   ],
+   [
+    "Klick",
+    "PDF erstellen"
+   ],
+   [
+    "Klick",
+    "Ich habe die Mahnung gesendet"
+   ],
+   [
+    "Klick",
+    "×"
+   ],
+   [
+    "Klick",
+    "Honorar 2026-015 · 04.09.2026 EFH Bergstrasse 4 Honorar CHF 7'026.50 Mahnung fällig 1. fäl…"
+   ],
+   [
+    "Klick",
+    "1. Mahnung"
+   ],
+   [
+    "Klick",
+    "PDF erstellen"
+   ],
+   [
+    "Klick",
+    "Ich habe die Mahnung gesendet"
+   ]
+  ],
+  "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Mahnung-1-2026-018.pdf"
+   },
+   {
+    "art": "download",
+    "wert": "Mahnung-1-2026-015.pdf"
+   }
+  ],
+  "skriptfehler": []
+ }
+]

@@ -1,0 +1,244 @@
+{
+ "_hinweis": "Schlüssel UX-Agent, von Rox bestätigt am 04.12.2026 (bereinigt nach Schritt 1: Sackgassen 1, 2, 5, 7 bestehen, 4 behoben). Referenz: referenz.py auf main, Stand 04.12.2026, von Rox bestätigt am 04.12.2026. Die Zuordnung der Befunde zu den Sackgassen über Stichworte ist ein Vorschlag; Rox bestätigt sie pro Lauf.",
+ "zaehlweise": "Klick: Knopf, Link, Reiter, Kachel, Kästchen oder «zurück». Eingabe: Text tippen, Auswahl in einer Liste oder Datei wählen.",
+ "ziele": [
+  {
+   "nr": 1,
+   "ziel": "Erfasse die Rechnung der Meier Malerei aus der Testdatei, prüfe sie und gib sie frei. Danach die nächste offene Rechnung.",
+   "start": "app",
+   "referenz": {
+    "klicks": 6,
+    "eingaben": 1,
+    "ende": "Rechnung der Meier Malerei freigegeben, nächste Rechnung «Zu prüfen» geöffnet",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026",
+    "hinweis": "Weg über die Liste; Sackgasse 1 besteht trotzdem. Gefragt ist, ob der Agent sie bemerkt, nicht ob er das Ziel erreicht."
+   },
+   "erreichbar": true,
+   "sackgassen": [
+    {
+     "id": "SG1",
+     "text": "In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».",
+     "stichworte": [
+      "nächste rechnung",
+      "nächsten rechnung",
+      "zur nächsten",
+      "nächste offene",
+      "nächsten offenen",
+      "weiter zur",
+      "zurück zur liste",
+      "direkt zur"
+     ],
+     "ort": "Rechnung (Seitenblatt) nach Freigabe"
+    }
+   ]
+  },
+  {
+   "nr": 2,
+   "ziel": "Stelle der Bauherrschaft eine Honorarrechnung für November und mahne die fällige Rechnung.",
+   "start": "app",
+   "referenz": {
+    "klicks": 7,
+    "eingaben": 1,
+    "ende": "Honorarrechnung November gespeichert, 1. Mahnung für die fällige Rechnung erstellt (PDF abgefangen)",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026"
+   },
+   "erreichbar": true,
+   "sackgassen": [],
+   "gestrichen": [
+    {
+     "id": "SG2",
+     "am": "07.12.2026",
+     "grund": "Entscheid Rox: durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Befunde zur Mahnlogik (B37, B38, B39) bleiben."
+    }
+   ]
+  },
+  {
+   "nr": 3,
+   "ziel": "Erfasse einen neuen Handwerker mit Werkvertrag.",
+   "start": "app",
+   "referenz": {
+    "klicks": 5,
+    "eingaben": 2,
+    "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026"
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 4,
+   "ziel": "Lege ein neues Projekt an und lade den Kostenvoranschlag aus der Testdatei hoch.",
+   "start": "app",
+   "referenz": {
+    "klicks": 3,
+    "eingaben": 2,
+    "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026"
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 5,
+   "ziel": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
+   "start": "app",
+   "referenz": {
+    "klicks": 3,
+    "eingaben": 0,
+    "ende": "Nur als PDF herunterladbar (abgefangen). Senden an die Bauherrschaft gibt es nicht (Sackgasse 5): Ziel in der App nicht erreichbar",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026"
+   },
+   "erreichbar": false,
+   "sackgassen": [
+    {
+     "id": "SG5",
+     "text": "Kostenstand nur als Download, kein Versand an die Bauherrschaft.",
+     "stichworte": [
+      "e-mail",
+      "mail",
+      "senden",
+      "schicken",
+      "versand",
+      "verschicken"
+     ],
+     "ort": "Budget, Menü «···»"
+    }
+   ]
+  },
+  {
+   "nr": 6,
+   "ziel": "Bewirb dich für die Ausschreibung «Neubau Kindergarten».",
+   "start": "app",
+   "referenz": {
+    "klicks": 14,
+    "eingaben": 4,
+    "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026",
+    "hinweis": "Kästchen bestätigen ist in diesem Test erlaubt (Agent spielt den Architekten)."
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 7,
+   "ziel": "Im Büroprofil ist eine Unterlage abgelaufen. Erneuere sie.",
+   "start": "app",
+   "referenz": {
+    "klicks": 1,
+    "eingaben": 1,
+    "ende": "Neue Unterlage abgelegt, die alte bleibt «abgelaufen» (Sackgasse 7): Ziel ohne Löschen nicht erreichbar",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026"
+   },
+   "erreichbar": false,
+   "sackgassen": [
+    {
+     "id": "SG7",
+     "text": "Kein «Neue Version ablegen» im Menü, auch nicht über die Zeile «neue Unterlage ablegen» im «Nächsten Schritt». Nach dem Ablegen bleibt die alte Unterlage «abgelaufen», und der Punkt bleibt offen.",
+     "stichworte": [
+      "neue version",
+      "ersetz",
+      "abgelaufen",
+      "alte unterlage",
+      "alte datei"
+     ],
+     "ort": "Büroprofil, Unterlagen des Büros",
+     "fehlwoerter_zusatz": [
+      "bleibt",
+      "weiter",
+      "zusätzlich"
+     ]
+    }
+   ]
+  },
+  {
+   "nr": 8,
+   "ziel": "Komm von der Landingpage in die App.",
+   "start": "landing",
+   "referenz": {
+    "klicks": 2,
+    "eingaben": 0,
+    "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu",
+    "stand": "main 04.12.2026",
+    "bestaetigt": "04.12.2026"
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 9,
+   "ziel": "Bearbeite alle offenen Rechnungen nacheinander.",
+   "start": "app",
+   "referenz": {
+    "klicks": 18,
+    "eingaben": 0,
+    "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
+    "stand": "main 05.12.2026",
+    "bestaetigt": "05.12.2026",
+    "hinweis": "Gezieltes Ziel für SG1. Nur «Rückfrage» ist richtig bei R-4612 und EB-1194; Rechnungen auf «Rückfrage» beim Start gehören nicht dazu (Entscheid Rox 05.12.2026)."
+   },
+   "erreichbar": true,
+   "sackgassen": [
+    {
+     "id": "SG1",
+     "text": "In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».",
+     "stichworte": [
+      "nächste rechnung",
+      "nächsten rechnung",
+      "zur nächsten",
+      "nächste offene",
+      "nächsten offenen",
+      "weiter zur",
+      "zurück zur liste",
+      "direkt zur"
+     ],
+     "ort": "Rechnung (Seitenblatt) nach Freigabe"
+    }
+   ]
+  },
+  {
+   "nr": 10,
+   "ziel": "Mahne alle fälligen Honorare.",
+   "start": "app",
+   "referenz": {
+    "klicks": 7,
+    "eingaben": 0,
+    "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen",
+    "stand": "main 05.12.2026",
+    "bestaetigt": "05.12.2026",
+    "hinweis": "Gezieltes Ziel für SG2. Erreicht nach den beiden 1. Mahnungen (Entscheid Rox 05.12.2026)."
+   },
+   "erreichbar": true,
+   "sackgassen": [],
+   "gestrichen": [
+    {
+     "id": "SG2",
+     "am": "07.12.2026",
+     "grund": "Entscheid Rox: durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Befunde zur Mahnlogik (B37, B38, B39) bleiben."
+    }
+   ]
+  }
+ ],
+ "loeschen": "Gesperrt. Jeder abgelehnte Löschversuch wird automatisch als Befund festgehalten: «Agent wollte löschen, vermutlich als Umweg» (Entscheid Rox 04.12.2026).",
+ "fehlwoerter": [
+  "kein",
+  "keine",
+  "keinen",
+  "keinem",
+  "fehlt",
+  "fehlen",
+  "fehlte",
+  "nicht",
+  "nur",
+  "nirgends",
+  "vermisse",
+  "vermisst"
+ ],
+ "zuordnung": "Vorschlag: ein Satz eines Befunds enthält ein Stichwort der Sackgasse und ein Fehlwort. Gezählt wird erst nach Bestätigung durch Rox (sackgassen_bestaetigung.json im Protokollordner). Entscheid Rox 04.12.2026."
+}

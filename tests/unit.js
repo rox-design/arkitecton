@@ -276,6 +276,11 @@ test("Mahnung: Jetzt schon mahnen, möglich ab (B39)",()=>{D=base();D.settings={
   const f={id:"h1",pid:"p1",no:"2026-019",date:addDays(iso(TODAY),-36),term:30,lines:[{t:"A",q:1,u:"p",p:1000}],vat:false,rem:[],paid:null};D.fees=[f];
   eq(remDue(f),0,"laut Einstellung noch nicht fällig");eq(remEarly(f),1,"überfällig: jetzt schon mahnen möglich");eq(remFrom(f),addDays(f.date,60),"ab dem Datum der Einstellung");
   f.rem=[{n:1,d:iso(TODAY),due:addDays(iso(TODAY),10)}];eq(remEarly(f),0,"während der Frist der letzten Mahnung nicht");});
+test("Bauabrechnung: Rückbehalt einbehalten oder freigegeben mit der Schlussrechnung",()=>{D=base();
+  D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:10},{id:"w2",pid:"p1",k:"k1",bkp:"221",sum:50000,ret:5}];
+  D.invoices=[inv("a1","w1","akonto",20000,"bezahlt"),inv("a2","w2","akonto",10000,"bezahlt"),inv("s2","w2","schluss",40000,"frei",{date:"2026-11-20"})];stampRet();
+  const r=retStatus("p1"),x1=r.find(x=>x.bkp==="211"),x2=r.find(x=>x.bkp==="221");
+  eq([x1.held,x1.rel],[2000,0],"ohne Schlussrechnung: einbehalten");eq([x2.held,x2.rel,x2.relDate],[0,500,"2026-11-20"],"mit Schlussrechnung freigegeben, mit Datum");});
 D=keep;
 window.__unit=results;
 })();

@@ -115,6 +115,11 @@ async def run(b,w,h,tag):
   miss=await pg.evaluate("""['rechnungen','handwerker','budget'].flatMap(k=>{const ph=(sheetDef(k).groups||[]).flatMap(g=>g[1]).map(x=>x.act||('imp:'+x.imp));return popItems('nav',k).map(x=>x.act?x.act:'imp:'+x.imp).filter(a=>!['form'].includes(a)&&!ph.includes(a)).map(a=>k+':'+a);})""")
   ok(tag+' «···» Handy enthält alle Aktionen vom Computer',not miss,miss)
   if tag=='d':
+    # Bauabrechnung: actual state of the retention, no claim about a warranty bond
+    async with pg.expect_download(timeout=30000) as d: await pg.evaluate("D.pid='p1';render();finalPDF()")
+    fp=os.path.join(tempfile.gettempdir(),'ba.pdf');await (await d.value).save_as(fp);bt=subprocess.run(['pdftotext',fp,'-'],capture_output=True,text=True).stdout
+    exp=await pg.evaluate("retStatus('p1').map(x=>x.rel?'freigegeben mit der Schlussrechnung vom '+fdate(x.relDate):'einbehalten')")
+    ok(tag+' Bauabrechnung: Rückbehalt nach tatsächlichem Stand, ohne «Garantieschein»','Garantieschein' not in bt and all(e in bt.replace(chr(10),' ') for e in exp) and len(exp)>0,exp)
     # old contract with the cash discount deducted: listed on opening, changed only after yes
     await pg.evaluate("""(()=>{const q=QUOTES().find(q=>q.firms.some(f=>+f.skonto&&qGot(f)));const f=q.firms.find(f=>+f.skonto&&qGot(f));const c=qCalc(f);
       D.contracts.push({id:'wsko',pid:q.pid,k:f.k,bkp:q.bkp,sum:c.totSk!=null?c.totSk:c.tot,ret:5,quote:q.id,no:'9'});q.award=f.id;q.w='wsko';delete D.mig.wvsko;saveData();})()""")

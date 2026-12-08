@@ -281,6 +281,8 @@ test("Bauabrechnung: Rückbehalt einbehalten oder freigegeben mit der Schlussrec
   D.invoices=[inv("a1","w1","akonto",20000,"bezahlt"),inv("a2","w2","akonto",10000,"bezahlt"),inv("s2","w2","schluss",40000,"frei",{date:"2026-11-20"})];stampRet();
   const r=retStatus("p1"),x1=r.find(x=>x.bkp==="211"),x2=r.find(x=>x.bkp==="221");
   eq([x1.held,x1.rel],[2000,0],"ohne Schlussrechnung: einbehalten");eq([x2.held,x2.rel,x2.relDate],[0,500,"2026-11-20"],"mit Schlussrechnung freigegeben, mit Datum");});
+test("Nächster Schritt: fehlende IBAN ist kein Punkt mehr",()=>{D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:1000}];D.pid="p1";
+  D.contractors[0].iban="";yes(!missingTasks().some(x=>x.m.includes("IBAN")),"IBAN nicht als Aufgabe");D.contractors[0].email="";yes(missingTasks().some(x=>x.m.some(m=>/E-Mail/.test(m))),"E-Mail bleibt");});
 D=keep;
 window.__unit=results;
 })();

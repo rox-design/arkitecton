@@ -143,7 +143,8 @@ function flagSum(fl){
 }
 function missingTasks(){
   if(!P())return [];
-  return [...new Set(PC().map(w=>w.k))].map(K).filter(Boolean).map(k=>({k,m:missingOf(k)})).filter(x=>x.m.length);
+  return [...new Set(PC().map(w=>w.k))].map(K).filter(Boolean).map(k=>({k,m:missingOf(k).filter(x=>x!=="IBAN")})).filter(x=>x.m.length);
+  /* IBAN is no task any more: the client pays from the original invoice (Entscheid Rox 08.12.2026); address and email stay */
 }
 
 /* ---------- tenders ---------- */

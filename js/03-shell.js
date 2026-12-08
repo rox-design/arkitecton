@@ -151,12 +151,22 @@ const feeVat=f=>f.vat?r2(feeSub(f)*vrate(f)/100):0;
 const feeTotal=f=>r05(feeSub(f)+feeVat(f));
 const feeDue=f=>addDays(f.date,f.term||30);
 const feeAge=f=>-daysTo(f.date);
-const remDue=f=>{if(f.paid)return 0;const a=feeAge(f),rm=SET().rem,lvl=a>=rm[2]?3:a>=rm[1]?2:a>=rm[0]?1:0,sent=(f.rem||[]).length;return lvl>sent&&sent<3?sent+1:0;};
+/* the next reminder is due once the invoice is old enough for that level and the deadline of the last reminder has passed (B37) */
+const REM_DAYS=10;
+const remDue=f=>{if(f.paid)return 0;const rm=SET().rem,rs=f.rem||[],sent=rs.length;if(sent>=3||feeAge(f)<rm[sent])return 0;const last=rs[sent-1];if(last&&daysTo(last.due||addDays(last.d,REM_DAYS))>=0)return 0;return sent+1;};
+/* B39: an overdue fee can be reminded before the office setting says so («Jetzt schon mahnen»), never while the last reminder's deadline runs */
+const remLastDue=f=>{const rs=f.rem||[],x=rs[rs.length-1];return x?(x.due||addDays(x.d,REM_DAYS)):null;};
+const remEarly=f=>{if(f.paid||remDue(f))return 0;const sent=(f.rem||[]).length,ld=remLastDue(f);if(sent>=3||daysTo(feeDue(f))>=0||(ld&&daysTo(ld)>=0))return 0;return sent+1;};
+const remLevel=f=>remDue(f)||remEarly(f);
+const remFrom=f=>{const sent=(f.rem||[]).length,ld=remLastDue(f),a=addDays(f.date,SET().rem[Math.min(sent,2)]);return ld&&ld>=a?addDays(ld,1):a;};
+function remText(f,n){return n===3?L("Trotz unserer Mahnungen ist die Rechnung Nr. "+f.no+" vom "+fdate(f.date)+" noch offen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Ohne Zahlung leiten wir die Betreibung ein.","Despite our reminders invoice no. "+f.no+" dated "+fdate(f.date)+" is still unpaid. Please pay within "+REM_DAYS+" days, otherwise we will start debt collection.")
+  :L("Unsere Rechnung Nr. "+f.no+" vom "+fdate(f.date)+" ist seit "+feeAge(f)+" Tagen offen. Vielleicht ist sie untergegangen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Falls Sie bereits bezahlt haben, betrachten Sie dieses Schreiben als gegenstandslos.","Our invoice no. "+f.no+" dated "+fdate(f.date)+" has been open for "+feeAge(f)+" days. Please pay within "+REM_DAYS+" days. If you have already paid, please disregard this letter.");}
+function remPrep(f,n){if(!(f.remPrep&&f.remPrep.n===n)){f.remPrep={n,d:iso(TODAY)};logInv(f,remName(n)+L(" vorbereitet"," prepared"));saveData();}const e=document.getElementById("remState");if(e)e.textContent=L("Vorbereitet. Erst bestätigen, wenn die Mahnung wirklich gesendet ist.","Prepared. Confirm only once the reminder is really sent.");const b=document.getElementById("frmSave");if(b)b.hidden=false;}
 const remName=n=>[L("1. Mahnung","1st reminder"),L("2. Mahnung","2nd reminder"),L("Letzte Mahnung","Final reminder")][n-1];
 function feeState(f){
   if(f.paid) return {c:"ok",t:L("Bezahlt","Paid")};
   const r=remDue(f); if(r) return {c:"crit",t:remName(r)+L(" fällig"," due")};
-  const sent=(f.rem||[]).length; if(sent) return {c:"warn",t:remName(sent)+L(" erstellt"," created"),d:f.rem[sent-1].d};
+  const sent=(f.rem||[]).length; if(sent) return {c:"warn",t:remName(sent)+L(" gesendet"," sent"),d:f.rem[sent-1].d};
   const d=daysTo(feeDue(f)); return {c:d<0?"warn":"n",t:dueText(d)};
 }
 const firmMissing=()=>{const f=D.firm||{},m=[];if(!f.name)m.push(L("Name","name"));if(!f.street||!f.zip||!f.city)m.push(L("Adresse","address"));if(!ibanValid(f.iban||""))m.push("IBAN");if(f.vat&&!f.vatNo)m.push(L("MWST-Nummer","VAT number"));return m;};

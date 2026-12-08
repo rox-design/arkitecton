@@ -73,9 +73,18 @@ Prozentsätze und Fristen nicht fest einbauen, sondern aus dem Werkvertrag bzw. 
 - Werkvertrag, Offertvergleich und «＋ Handwerker erfassen» im Projekt wählen aus dem Verzeichnis; eine neue Firma landet immer dort. Bestehende Firmen behalten ihre Kennung.
 - Heute (Stand 08.12.2026): Firmen nur pro Projekt (Reiter Handwerker), Seite der Firma mit allen Projekten und Unterlagen, Formular mit Name, Adresse, IBAN, E-Mail, Telefon; keine Kontaktperson, keine Notizen, Fachgebiete nur abgeleitet, keine zentrale Liste (nur «Aus Ihrem Büro zuweisen» und Excel-Export).
 
-## Fehler: «···» der Budget-Seite auf dem Handy (gefunden 08.12.2026, Behebung mit `behebung-2`)
+## Eigener QR-Zahlteil in der Zahlungsfreigabe (gebaut 08.12.2026 auf `behebung-2`)
 
-- Auf dem Handy steht im «···» noch «Kostenstand für die Bauherrschaft» als PDF-Download ohne «senden» (`js/08-forms.js`, Blatt «Weitere Aktionen»). Am Computer ist es richtig. Ursache: zwei getrennte Menüs für Computer und Handy.
+- Teilzahlung mit QR-Referenz mit dem Testbüro bestätigen.
+- Rox testet vor dem Live-Gang mit einer Banking-App (scannen, nicht zahlen).
+
+## Werkverträge mit abgezogenem Skonto (Entscheid Rox 08.12.2026)
+
+- Neue Werkverträge: Summe ohne Skonto, Skonto als Zahlungsbedingung. Bestehende Werkverträge mit abgezogenem Skonto findet `wvSkontoAffected()`; die Migration läuft erst, wenn Rox die Liste gesehen hat.
+
+## Erledigt 08.12.2026 (`behebung-2`): «···» der Budget-Seite auf dem Handy
+
+- Das Handy bietet jetzt «Kostenstand an die Bauherrschaft senden» und «Kostenstand als PDF» wie der Computer. Ein Test prüft für Rechnungen, Handwerker und Budget, dass jede Aktion vom Computer auch auf dem Handy steht. Die beiden Menüs zu einer Liste zusammenführen: offen (Architektur).
 
 ## Fehler: kein Abstand zwischen den Mahnstufen (gefunden 05.12.2026, Behebung nach den gezielten UX-Läufen)
 

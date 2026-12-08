@@ -178,7 +178,8 @@ details .in{padding:0 0 16px}
 .done{display:flex;flex-direction:column;gap:8px}
 .done .h{font-size:.78rem;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.cbask{display:grid;gap:8px;margin-top:8px}.cbask .hint{margin:0}
+.cbask{display:grid;gap:8px;margin-top:8px}
+.cbg+.cbg{border-top:1px solid var(--line)}.cbgh{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:10px 14px;font-weight:600;text-align:left;background:none;border:0;cursor:pointer}.cbgh .n{margin-left:auto;font-weight:400;color:var(--muted)}.cbgh::after{content:"";width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-4px 2px 0 4px}.cbgh[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:4px}.cbask .hint{margin:0}
 .chip{font-size:.875rem;padding:5px 10px;border-radius:999px;background:var(--hover)}
 .chip.ok::before{content:"✓ ";color:var(--ok);font-weight:600}
 .menu{display:flex;flex-direction:column}
@@ -1651,3 +1652,17 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .subh2{font-size:.8125rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 4px}
 .tfacts{margin:10px 0 4px}
 .f[hidden],.pkx[hidden]{display:none!important}
+/* reminder preview (Mahnung vorbereitet statt gesendet) */
+.remtxt{margin:10px 0 0;padding:12px;border:1px solid var(--line);border-radius:8px;white-space:pre-wrap;font-size:.9375rem;line-height:1.5}
+.bkrow .bkhint{color:var(--warn,#8a5a00)}
+/* SG1: next invoice to check, inside the invoice drawer */
+.nextinv{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.nextinv .l{font-size:.875rem;color:var(--muted)}
+
+/* choice chips (reasons in the approval window): pill shaped, clearly not an input field; the choice is filled and ticked */
+.pks.pkchip{display:flex;flex-wrap:wrap;gap:8px}
+.pks.pkchip .pk{flex:0 0 auto;flex-direction:row;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--hover);font-size:.9375rem}
+.pks.pkchip .pk.on{border:0;padding:0 16px;background:var(--ink);color:var(--bg)}
+.pks.pkchip .pk.on::before{content:"✓";font-weight:600}
+/* the hidden attribute always hides, also on buttons styled with display:flex (Rückfrage, Mahnung: confirm only after preparing) */
+[hidden]{display:none!important}

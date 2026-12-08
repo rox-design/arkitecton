@@ -9,7 +9,7 @@ Gefunden im UX-Testlauf Runde 1 (Ziel 1 und 2). Regel: «gesendet», «versendet
 **Grundsatz für die Behebung (Entscheid Rox 05.12.2026):** Das ist ein Grundsatzfehler, nicht fünf einzelne. Ein Status wie «gesendet», «angefragt», «abgesagt», «eingereicht» (und eine erledigte Mahnstufe) ändert sich erst, wenn das Büro es bestätigt, z.B. «Ich habe die Mail gesendet». Bis dahin heisst es «vorbereitet». Gilt überall, wo die App eine Mail, ein PDF oder eine Eingabe nur vorbereitet oder öffnet.
 
 **Reihenfolge (Entscheid Rox 05.12.2026):**
-- Erster Schritt (eigener Branch von `main`, Rox prüft vor `main`): Offertvergleich (Stelle 3), Papiereingabe (Stelle 4), Knopf «Angebot eingereicht …» (Stelle 5).
+- Erster Schritt: erledigt und live seit 08.12.2026 (Version 20261208a): Offertvergleich (Stelle 3), Papiereingabe (Stelle 4), Knopf «Angebot eingereicht …» (Stelle 5), dazu Kostenstand an die Bauherrschaft mit Bestätigung.
 - Nach den gezielten UX-Läufen: Rückfrage an den Handwerker (Stelle 1) und Honorar-Mahnung (Stelle 2), weil die gezielten Ziele genau diese Abläufe messen.
 
 Betroffene Stellen (Prüfung im Code am 04.12.2026):
@@ -27,10 +27,12 @@ Geprüft ohne Befund: «Anfrage noch nicht gesendet» und «nicht gesendet» im 
 - Ursache: `remDue` in `js/03-shell.js` rechnet die Stufe nur aus dem Alter der Rechnung, nicht aus dem Datum der letzten Mahnung.
 - Behebung nach den gezielten UX-Läufen (Ziel 10 misst die Mahnungen). Entscheid Rox 05.12.2026: Ziel 10 ist nach den beiden 1. Mahnungen erreicht.
 
-## Zu prüfen: Datum beim Versicherungsnachweis ohne Beschriftung (UX-Testlauf Runde 1, 04.12.2026)
+## Erledigt 08.12.2026: Datum beim Versicherungsnachweis ohne Beschriftung (UX-Testlauf Runde 1, 04.12.2026)
+
+Behoben: «vom <Datum>» und «läuft ab am <Datum>, in N Tagen» in allen Dokumentlisten.
 
 - Der Agent meldet einen Widerspruch: «Versicherungsnachweis vom 19.12.2025, läuft ab in 12 Tagen» bei heutigem Datum 04.12.2026.
-- Prüfung: Die Beispieldaten stimmen. 19.12.2025 ist das Datum des Dokuments, der Ablauf ist am 16.12.2026 (in 12 Tagen). Die Dokumentzeile zeigt aber «1 KB · 19.12.2025 · läuft ab in 12 Tagen» ohne Beschriftung, das Datum liest sich als Ablaufdatum.
+- Prüfung damals: Die Beispieldaten stimmen. 19.12.2025 ist das Datum des Dokuments, der Ablauf ist am 16.12.2026 (in 12 Tagen). Die Dokumentzeile zeigt aber «1 KB · 19.12.2025 · läuft ab in 12 Tagen» ohne Beschriftung, das Datum liest sich als Ablaufdatum.
 - Noch nicht beheben. Ursache in der Anzeige der Dokumentzeile (alle Dokumente mit Ablauf), nicht in den Beispieldaten.
 
 ## Offers as PDF: read single positions with AI (stage 3)
@@ -94,7 +96,7 @@ To do together with the server and sync decision:
 
 ## Sackgassen aus dem FigJam (Stand 04.12.2026)
 - Sackgassen 1, 2, 5, 7 bestätigt am 04.12.2026, Behebung nach dem UX-Testlauf (Branch `ux-agent`). Bis dahin nicht beheben, sie sind das Testmaterial für den Agenten.
-- Stand 07.12.2026 (Entscheid Rox): Sackgasse 2 gestrichen, durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Es bleiben die Befunde zur Mahnlogik (B37 «2. Mahnung fällig» direkt nach der 1., B38 Spalte «Mahnstufe», B39 überfälliges Honorar ohne Knopf zum Mahnen), Behebung nach den gezielten Läufen. SG5 und SG7: erster Schritt der Behebung. SG1: nach den gezielten Läufen.
+- Stand 07.12.2026 (Entscheid Rox): Sackgasse 2 gestrichen, durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Es bleiben die Befunde zur Mahnlogik (B37 «2. Mahnung fällig» direkt nach der 1., B38 Spalte «Mahnstufe», B39 überfälliges Honorar ohne Knopf zum Mahnen), Behebung nach den gezielten Läufen. SG5 und SG7: behoben, live seit 08.12.2026 (Kostenstand senden, Unterlage ersetzen). SG1: nach den gezielten Läufen.
 - Priorität nach den gezielten Läufen (Entscheid Rox 07.12.2026): zuerst alles rund um Freigabe und Zahlung, weil es um Vertrauen in Zahlen und Status geht: B01 (Freigabe trotz offener Warnungen ohne Rückfrage), B07 («Trotzdem freigeben» ohne Begründung), B45 (gerundete Beträge in der Liste), B47 (Freigabe ohne IBAN uneinheitlich), B53 (Kachel «Offene Rechnungen» stimmt nicht mit der Liste), dazu «vorbereitet statt gesendet» bei Rückfrage und Mahnung. Nummern aus `tests/ux-agent/befunde_gesamt.json` (Branch `ux-agent`).
   - 1: In der geöffneten Rechnung führt nach Freigabe oder «bezahlt» kein Weg zur nächsten Rechnung «Zu prüfen».
   - 2: Nach der Mahnung kein Hinweis auf weitere fällige Honorare, auch in anderen Projekten.

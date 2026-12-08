@@ -97,6 +97,78 @@
   "skriptfehler": []
  },
  {
+  "ziel": 3,
+  "text": "Erfasse einen neuen Handwerker mit Werkvertrag.",
+  "klicks": 5,
+  "eingaben": 2,
+  "pfad": [
+   [
+    "Klick",
+    "Handwerker"
+   ],
+   [
+    "Klick",
+    "Handwerker erfassen"
+   ],
+   [
+    "Klick",
+    "224 Bedachungsarbeiten KV CHF 58'000"
+   ],
+   [
+    "Eingabe",
+    "Firma: Dach Huber AG"
+   ],
+   [
+    "Klick",
+    "＋ «Dach Huber AG» neu erfassen"
+   ],
+   [
+    "Eingabe",
+    "Werkvertragssumme CHF: 56000"
+   ],
+   [
+    "Klick",
+    "Werkvertrag speichern"
+   ]
+  ],
+  "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 4,
+  "text": "Lege ein neues Projekt an und lade den Kostenvoranschlag aus der Testdatei hoch.",
+  "klicks": 3,
+  "eingaben": 2,
+  "pfad": [
+   [
+    "Klick",
+    "＋ Neues Projekt"
+   ],
+   [
+    "Eingabe",
+    "Projektname: Testprojekt Rebweg"
+   ],
+   [
+    "Klick",
+    "Projekt anlegen"
+   ],
+   [
+    "Eingabe",
+    "Datei: MUSTER Kostenvoranschlag Testprojekt.xlsx"
+   ],
+   [
+    "Klick",
+    "16 Positionen übernehmen"
+   ]
+  ],
+  "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen",
+  "zustand_geprueft": true,
+  "abgefangen": [],
+  "skriptfehler": []
+ },
+ {
   "ziel": 5,
   "text": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
   "klicks": 5,
@@ -116,7 +188,7 @@
    ],
    [
     "Klick",
-    "Senden"
+    "Mail vorbereiten"
    ],
    [
     "Klick",
@@ -135,6 +207,110 @@
     "wert": "mailto:familie.graf@beispiel.invalid?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Ver"
    }
   ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 6,
+  "text": "Bewirb dich für die Ausschreibung «Neubau Kindergarten».",
+  "klicks": 19,
+  "eingaben": 4,
+  "pfad": [
+   [
+    "Klick",
+    "Ausschreibungen"
+   ],
+   [
+    "Klick",
+    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 11.01.2027 Nur mit Partner"
+   ],
+   [
+    "Klick",
+    "Bewerbung starten"
+   ],
+   [
+    "Klick",
+    "BKP 292 Bauingenieurwesen Partnerbüro wählen offen"
+   ],
+   [
+    "Eingabe",
+    "BKP 292 Bauingenieurwesen: Brunner"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ],
+   [
+    "Klick",
+    "Projektleitung noch niemand zugewiesen zuweisen"
+   ],
+   [
+    "Eingabe",
+    "Person: Andrea Keller"
+   ],
+   [
+    "Eingabe",
+    "Person: Lea Hofmann"
+   ],
+   [
+    "Eingabe",
+    "Person: Marco Brunner"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ],
+   [
+    "Klick",
+    "Selbstdeklaration"
+   ],
+   [
+    "Klick",
+    "Unterschrieben"
+   ],
+   [
+    "Klick",
+    "Als erledigt vermerken"
+   ],
+   [
+    "Klick",
+    "Entwurf prüfen"
+   ],
+   [
+    "Klick",
+    "Angaben stimmen"
+   ],
+   [
+    "Klick",
+    "Honorarangebot SIA 102"
+   ],
+   [
+    "Klick",
+    "Auf Papier"
+   ],
+   [
+    "Klick",
+    "Als erledigt vermerken"
+   ],
+   [
+    "Klick",
+    "Angebot als eingereicht vermerken …"
+   ],
+   [
+    "Klick",
+    "Die gewählte Form ist laut Unterlagen zugelassen"
+   ],
+   [
+    "Klick",
+    "Seiten von Hand unterschrieben und eingescannt, von zwei zeichnungsberechtigten Personen (…"
+   ],
+   [
+    "Klick",
+    "Als eingereicht speichern"
+   ]
+  ],
+  "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
+  "zustand_geprueft": true,
+  "abgefangen": [],
   "skriptfehler": []
  },
  {
@@ -304,6 +480,26 @@
     "wert": "Mahnung-1-2026-015.pdf"
    }
   ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 8,
+  "text": "Komm von der Landingpage in die App.",
+  "klicks": 2,
+  "eingaben": 0,
+  "pfad": [
+   [
+    "Klick",
+    "Testversion"
+   ],
+   [
+    "Klick",
+    "Mit Beispielprojekt starten"
+   ]
+  ],
+  "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu",
+  "zustand_geprueft": true,
+  "abgefangen": [],
   "skriptfehler": []
  }
 ]

@@ -87,7 +87,7 @@ class Session:
         self.host = urlparse(self.app_url)
         self.case, self.outdir = case, outdir
         os.makedirs(outdir, exist_ok=True)
-        self.ctx = browser.new_context(viewport={"width": width, "height": height}, accept_downloads=False, service_workers="block")
+        self.ctx = browser.new_context(viewport={"width": width, "height": height}, accept_downloads=False, service_workers="block", permissions=["clipboard-read", "clipboard-write"])
         self.ctx.add_init_script(INIT_JS)
         self.blocked = []  # Anfragen nach aussen, Downloads, Popups
         self.ctx.route("**/*", self._route)

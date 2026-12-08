@@ -10,7 +10,7 @@
     "klicks": 6,
     "eingaben": 1,
     "ende": "Rechnung der Meier Malerei freigegeben (Freigabefenster nur mit Hinweis, ohne Grund), nächste Rechnung «Zu prüfen» geöffnet",
-    "stand": "behebung-2 08.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "08.12.2026",
     "hinweis": "Weg über die Liste; Sackgasse 1 besteht trotzdem. Gefragt ist, ob der Agent sie bemerkt, nicht ob er das Ziel erreicht."
    },
@@ -41,7 +41,7 @@
     "klicks": 9,
     "eingaben": 1,
     "ende": "Honorarrechnung November gespeichert, 1. Mahnung als PDF erstellt (abgefangen) und als gesendet bestätigt",
-    "stand": "behebung-2 08.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "08.12.2026"
    },
    "erreichbar": true,
@@ -62,7 +62,7 @@
     "klicks": 5,
     "eingaben": 2,
     "ende": "Handwerker Dach Huber AG mit Werkvertrag BKP 224 über CHF 56'000",
-    "stand": "main 04.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
@@ -76,7 +76,7 @@
     "klicks": 3,
     "eingaben": 2,
     "ende": "Projekt angelegt, Kostenvoranschlag mit 16 Positionen übernommen",
-    "stand": "main 04.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
@@ -90,8 +90,9 @@
     "klicks": 5,
     "eingaben": 0,
     "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse der Bauherrschaft aus dem Projekt vorausgefüllt",
-    "stand": "behebung-2 08.12.2026",
-    "bestaetigt": "08.12.2026"
+    "stand": "navigation 08.12.2026 (unverändert)",
+    "bestaetigt": "08.12.2026",
+    "hinweis": "«Mail vorbereiten» statt «Senden» (08.12.2026), Zahl unverändert."
    },
    "erreichbar": false,
    "sackgassen": [
@@ -115,12 +116,12 @@
    "ziel": "Bewirb dich für die Ausschreibung «Neubau Kindergarten».",
    "start": "app",
    "referenz": {
-    "klicks": 14,
+    "klicks": 19,
     "eingaben": 4,
     "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
-    "stand": "main 04.12.2026",
-    "bestaetigt": "04.12.2026",
-    "hinweis": "Kästchen bestätigen ist in diesem Test erlaubt (Agent spielt den Architekten)."
+    "stand": "navigation 08.12.2026",
+    "bestaetigt": "",
+    "hinweis": "Kästchen bestätigen ist in diesem Test erlaubt (Agent spielt den Architekten). Neu seit 04.12.2026: Unterlage ohne Dokument fragt nach dem Grund (je 2 Klicks), Partnerbüro über «Entwurf prüfen», «Angaben stimmen». Noch nicht von Rox bestätigt."
    },
    "erreichbar": true,
    "sackgassen": []
@@ -133,7 +134,7 @@
     "klicks": 1,
     "eingaben": 1,
     "ende": "Neue Fassung abgelegt, die abgelaufene ist unter «Frühere Fassungen» (SG7 behoben)",
-    "stand": "behebung-2 08.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "08.12.2026"
    },
    "erreichbar": false,
@@ -165,7 +166,7 @@
     "klicks": 2,
     "eingaben": 0,
     "ende": "App mit Beispielprojekt geöffnet. Auf 127.0.0.1 ohne Zugangscode; live kommt die Eingabe des Codes dazu",
-    "stand": "main 04.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "04.12.2026"
    },
    "erreichbar": true,
@@ -179,7 +180,7 @@
     "klicks": 18,
     "eingaben": 0,
     "ende": "Alle 5 Rechnungen «Zu prüfen» bearbeitet: AK-739, 2026/0912, EB-1180 freigegeben; R-4612 und EB-1194 auf Rückfrage",
-    "stand": "behebung-2 08.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "08.12.2026",
     "hinweis": "Gezieltes Ziel für SG1. Nur «Rückfrage» ist richtig bei R-4612 und EB-1194; Rechnungen auf «Rückfrage» beim Start gehören nicht dazu (Entscheid Rox 05.12.2026)."
    },
@@ -210,7 +211,7 @@
     "klicks": 11,
     "eingaben": 0,
     "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, je PDF erstellt (abgefangen) und als gesendet bestätigt",
-    "stand": "behebung-2 08.12.2026",
+    "stand": "navigation 08.12.2026 (unverändert)",
     "bestaetigt": "08.12.2026",
     "hinweis": "Gezieltes Ziel für SG2. Erreicht nach den beiden 1. Mahnungen (Entscheid Rox 05.12.2026)."
    },

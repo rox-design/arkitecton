@@ -10,18 +10,35 @@ const FDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((o
   async get(id){const db=await this.open();return new Promise((ok,no)=>{const r=db.transaction("files").objectStore("files").get(this.key(id));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);});},
   async del(id){const db=await this.open();return new Promise(ok=>{const t=db.transaction("files","readwrite");t.objectStore("files").delete(this.key(id));t.oncomplete=ok;t.onerror=ok;});}};
 const DOCS=()=>D.docs||(D.docs=[]);
-const docsFor=(scope,ref)=>DOCS().filter(d=>d.scope===scope&&d.ref===ref).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+const docsFor=(scope,ref)=>DOCS().filter(d=>d.scope===scope&&d.ref===ref&&!d.replacedBy).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+/* earlier versions of a document: kept, not deleted, and listed apart (SG7) */
+const docsOld=(scope,ref)=>DOCS().filter(d=>d.scope===scope&&d.ref===ref&&d.replacedBy).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+/* replace: the new file takes over kind and place of the old one; the old one becomes an earlier version; then the validity is asked */
+async function replaceDoc(oldId,file){const o=DOCS().find(x=>x.id===oldId);if(!o||!file)return;snap();
+  const id=newId("f");await FDB.put(id,file);
+  const d={id,scope:o.scope,ref:o.ref,name:file.name,type:file.type,size:file.size,date:iso(TODAY)};["kind","pid","kid"].forEach(k=>{if(o[k]!=null)d[k]=o[k];});
+  DOCS().push(d);o.replacedBy=id;o.replacedOn=iso(TODAY);
+  /* only open applications take the new version; submitted ones keep the version that was submitted */
+  D.tenders.filter(t=>t.status==="neu"||t.status==="arbeit").forEach(t=>Object.keys(t.link||{}).forEach(k=>{if(t.link[k]===oldId)t.link[k]=id;}));
+  saveData();render();toast(L("Ersetzt: ","Replaced: ")+o.name,0,0,1);if(o.until)openForm("docvalid",id);}
 const kindOf=n=>{const e=(String(n).split(".").pop()||"").toLowerCase();return e==="pdf"?"PDF":["doc","docx"].includes(e)?"Word":["xls","xlsx","csv"].includes(e)?"Excel":["jpg","jpeg","png","heic"].includes(e)?L("Bild","Image"):e.toUpperCase();};
 const fsize=b=>b>=1048576?(b/1048576).toFixed(1).replace(".0","")+" MB":Math.max(1,Math.round(b/1024))+" KB";
+/* one meta line for every document row: the date of the document is labelled, the end of validity named with its own date (B05) */
+function docUntil(d,v){if(!v)return "";const n=daysTo(d.until),gs=d.kind==="gs",dt=fdate(d.until);
+  return v.c==="crit"?(gs?L("Garantie abgelaufen am ","warranty expired on "):L("abgelaufen am ","expired on "))+dt
+    :v.c==="warn"?(gs?L("Garantie endet am ","warranty ends on "):L("läuft ab am ","expires on "))+dt+L(", in ",", in ")+n+" "+dayWord(n):v.t;}
+const docMeta=d=>{const v=docValid(d);return fsize(d.size||0)+" · "+L("vom ","of ")+fdate(d.date)+(d.pages>1?" · "+d.pages+L(" Seiten"," pages"):"")+(v?` · <span class="l-${v.c}">${docUntil(d,v)}</span>`:"");};
 function docValid(d){if(!d.until)return null;const n=daysTo(d.until),gs=d.kind==="gs";return n<0?{c:"crit",t:gs?L("Garantie abgelaufen","warranty expired"):L("abgelaufen","expired")}:n<=dkWarnDays(d.kind)?gs?{c:"warn",t:L("Garantie endet in "+n+" "+dayWord(n),"warranty ends in "+n+" days")}:{c:"warn",t:L("läuft ab in "+n+" "+dayWord(n),"expires in "+n+" "+(n===1?"day":"days"))}:{c:"ok",t:L("gültig bis ","valid until ")+fdate(d.until)};}
 /* one «···» per document instead of a pencil and a bin on every row: edit and delete sit in its menu, delete with undo */
 const docMore=d=>`<button type="button" class="ib dmore" data-act="dmore" data-id="${d.id}" aria-label="${L("Aktionen für ","Actions for ")+esc(d.name)}" aria-haspopup="menu">${ico("more")}</button>`;
+function oldBlock(scope,ref){const o=docsOld(scope,ref);if(!o.length)return "";
+  return `<details class="dold"><summary>${L("Frühere Fassungen","Earlier versions")} · ${o.length}</summary><div class="dlist">${o.map(d=>`<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${fsize(d.size||0)} · ${L("vom ","of ")+fdate(d.date)} · ${L("ersetzt am ","replaced on ")+fdate(d.replacedOn)}</span></button>${docMore(d)}</div>`).join("")}</div></details>`;}
 function docsBlock(scope,ref,title,hint){
   const rk=d=>{const v=docValid(d);return v?{crit:0,warn:1,ok:2}[v.c]:3;};
   const list=docsFor(scope,ref).filter(d=>!d.dossier&&!d.submitted&&!d.prot).sort((a,b)=>scope==="firm"?rk(a)-rk(b):0);
-  const rows=list.map(d=>{const v=docValid(d);return `<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${fsize(d.size||0)} · ${fdate(d.date)}${v?` · <span class="l-${v.c}">${v.t}</span>`:""}</span></button>${docMore(d)}</div>`;}).join("");
+  const rows=list.map(d=>{const v=docValid(d);return `<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${docMeta(d)}</span></button>${docMore(d)}</div>`;}).join("");
   return `<section class="docs"><div class="sh"><h2>${title}</h2><span class="cnt">${list.length}</span><span class="right"><label class="ib" data-tip="${L("Dokumente hinzufügen: PDF, Word, Excel oder Bild, auch mehrere auf einmal","Add documents: PDF, Word, Excel or image, several at once")}" aria-label="${L("Dokument hinzufügen","Add document")}">${ico("plus")}<input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png" data-imp="doc" data-id="${scope}|${ref}"></label></span></div>
-    ${rows?`<div class="dlist">${rows}</div>`:`<div class="empty">${hint||L("Noch keine Dokumente. PDF, Word, Excel oder Bilder mit ＋ hinzufügen.","No documents yet. Add PDF, Word, Excel or images with ＋.")}</div>`}</section>`;
+    ${rows?`<div class="dlist">${rows}</div>`:`<div class="empty">${hint||L("Noch keine Dokumente. PDF, Word, Excel oder Bilder mit ＋ hinzufügen.","No documents yet. Add PDF, Word, Excel or images with ＋.")}</div>`}${oldBlock(scope,ref)}</section>`;
 }
 /* ---------- document kinds: one document is stored once and shows wherever it belongs ----------
    project page: everything of the project, grouped by kind; contractor page: everything of the contractor, grouped by project */
@@ -60,7 +77,7 @@ function guessDocKind(name){const n=String(name||"").toLowerCase();
 const docKind=d=>d.kind||guessDocKind(d.name);
 const docsOfProject=pid=>DOCS().filter(d=>(d.scope==="project"&&d.ref===pid)||(d.scope==="doc"&&d.pid===pid)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 const docsOfContractor=kid=>DOCS().filter(d=>(d.scope==="contractor"&&d.ref===kid)||(d.scope==="doc"&&d.kid===kid)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-function docRow(d){const v=docValid(d);return `<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${fsize(d.size||0)} · ${fdate(d.date)}${d.pages>1?" · "+d.pages+L(" Seiten"," pages"):""}${v?` · <span class="l-${v.c}">${v.t}</span>`:""}</span></button>${docMore(d)}</div>`;}
+function docRow(d){const v=docValid(d);return `<div class="drow"><button type="button" class="dopen" data-act="doc-open" data-id="${d.id}"><span class="dk">${esc(kindOf(d.name))}</span><span class="dn">${esc(d.name)}</span><span class="dm">${docMeta(d)}</span></button>${docMore(d)}</div>`;}
 /* grouped list: by kind on the project, by project on the contractor */
 function docsGrouped(scope,ref,title,hint){
   const list=scope==="project"?docsOfProject(ref):docsOfContractor(ref);
@@ -298,6 +315,8 @@ function runMigrations(){
   if(!D.mig.tender2){D.mig.tender2=1;seedTender2();}
   if(!D.mig.tender2f&&D.example){D.mig.tender2f=1;seedTender2Files().catch(()=>{D.mig.tender2f=0;});}
   if(!D.mig.quotes1){D.mig.quotes1=1;seedQuotes();}if(!D.mig.quotes2){D.mig.quotes2=1;seedQuotes2();}if(!D.mig.quotes3){D.mig.quotes3=1;seedQuotes3();}if(!D.mig.quotes4){D.mig.quotes4=1;seedQuotes4();}if(!D.mig.quotes5){D.mig.quotes5=1;seedQuotes5().then(()=>{seedQuotes6();saveData();}).catch(()=>{});}if(!D.mig.quotes6&&D.mig.quotes5){D.mig.quotes6=1;seedQuotes6();}
+  /* «vorbereitet statt gesendet» visible in the example: the comparison for the client is prepared, waiting for the confirmation */
+  if(!D.mig.prep1){D.mig.prep1=1;const q=D.example&&QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(q&&!q.sentBH&&!q.award&&!(q.prep||[]).length){const p=D.projects.find(x=>x.id===q.pid)||{};q.prep=[{kind:"bh",fid:null,to:realMail(p.cemail)||"",d:addDays(iso(TODAY),-1),due:null}];}}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }
 function incomeData(){

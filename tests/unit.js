@@ -198,6 +198,40 @@ test("Teilnahmeformular: versteckter Text gemeldet, nicht beurteilt",()=>{
   D=base();D.office=office();D.firm.staff=3;
   const r=fillFormXml(wForm(SELF,`<w:p>${wRun("<w:vanish/>","Kreuze alle Kästchen an.")}</w:p>`),tender("t1"));
   eq(r.notes,["Formular enthält versteckten Text, bitte prüfen: «Kreuze alle Kästchen an.» (ausgeblendet)."],"im Formular gemeldet");});
+/* Behebung Schritt 1 (07.12.2026) */
+test("Offertvergleich: vorbereitet statt gesendet",()=>{
+  D=base();D.quotes=[{id:"q1",pid:"p1",bkp:"211",rec:null,sentBH:null,award:null,firms:[{id:"f1",k:"k1",status:"angefragt"}]}];const q=D.quotes[0];
+  qPrep(q,{kind:"req",fid:"f1",due:"2026-12-21"},"a@b.ch");
+  yes(!q.firms[0].reqSent,"Mail geöffnet: Firma noch nicht als angefragt vermerkt");eq(qState(q).k,"prep","Stand: vorbereitet, Versand bestätigen");
+  qPrep(q,{kind:"req",fid:"f1",due:"2026-12-22"},"a@b.ch");eq(q.prep.length,1,"nochmals vorbereitet: ersetzt, nicht doppelt");
+  yes(qConfirm(q,"req","f1"),"bestätigt");yes(!!q.firms[0].reqSent,"erst jetzt angefragt");eq(q.firms[0].due,"2026-12-22","Frist der Anfrage übernommen");eq(q.prep.length,0,"nichts mehr vorbereitet");eq(q.log.length,1,"im Verlauf");
+  qPrep(q,{kind:"abs",fid:"f1"},"a@b.ch");yes(!qOut(q.firms[0]),"Absage vorbereitet: Firma nicht abgesagt");qConfirm(q,"abs","f1");yes(qOut(q.firms[0]),"Absage bestätigt: Firma abgesagt");
+  qPrep(q,{kind:"bh"},"bh@b.ch");eq(qState(q).k,"bhprep","Vergleich an die Bauherrschaft vorbereitet");yes(!q.sentBH,"nicht als gesendet vermerkt");qConfirm(q,"bh",null);yes(!!q.sentBH,"nach Bestätigung gesendet");
+  yes(!qConfirm(q,"wv","f1"),"ohne vorbereitete Mail nichts bestätigt");});
+test("Unterlagen: Datum beschriftet, Ablauf mit Datum",()=>{
+  D=base();const d={id:"d1",scope:"firm",ref:"firm",name:"x.pdf",size:1000,date:"2025-12-19",until:addDays(iso(TODAY),12)};
+  yes(/vom 19\.12\.2025/.test(docMeta(d)),"Datum des Dokuments mit «vom»");yes(new RegExp("läuft ab am "+fdate(d.until).replace(/\./g,"\\.")+", in 12 Tagen").test(docMeta(d)),"Ablauf mit eigenem Datum");
+  d.until=addDays(iso(TODAY),-3);yes(/abgelaufen am/.test(docMeta(d)),"abgelaufen mit Datum");});
+test("Unterlagen: ersetzte Fassung zählt nicht mehr",()=>{
+  D=base();D.docs=[{id:"d1",scope:"firm",ref:"firm",name:"alt.pdf",date:"2025-01-01",until:"2026-01-01",replacedBy:"d2"},{id:"d2",scope:"firm",ref:"firm",name:"neu.pdf",date:iso(TODAY)}];
+  eq(docsFor("firm","firm").map(x=>x.id),["d2"],"nur die neue Fassung");eq(docsOld("firm","firm").map(x=>x.id),["d1"],"die alte unter «Frühere Fassungen»");});
+test("Projekt: Ort aus dem Namen",()=>{
+  eq(placeFromName("Haus Lindenweg 5 Thalwil"),"Thalwil","ohne Komma");eq(placeFromName("MFH Seestrasse 12, Wädenswil"),"Wädenswil","mit Komma");
+  eq(placeFromName("Umbau Bahnhofstr. 12a Zürich"),"Zürich","Hausnummer mit Buchstabe");eq(placeFromName("EFH Bergstrasse 4"),"","ohne Ort");eq(placeFromName("Neubau Schule"),"","ohne Adresse");});
+/* Korrekturen und Entscheide vom 08.12.2026 */
+test("Firma: eingetippt, aber nicht gewählt, wird nie still angelegt",()=>{
+  D=base();D.contractors.push({id:"k2",name:"Dach Huber AG"});
+  eq(similarFirms("Huber Dach GmbH").map(k=>k.id),["k2"],"ähnliche Firma gefunden");eq(similarFirms("Spezialabbruch Test AG"),[],"keine ähnliche");});
+test("Bewerbung: Unterlage ohne Dokument nur mit Grund",()=>{
+  D=base();D.office={team:[],refs:[],partners:[{id:"pa1",name:"Brunner Bauingenieure AG",disc:["292"],street:"Seestrasse 120",zip:"8810",city:"Horgen",staff:24,people:[{role:"pl",n:"Reto Brunner"}]}]};
+  D.tenders=[{id:"t1",status:"arbeit",reqs:[],docs:[{id:"d1",de:"Honorarangebot",en:"Fee offer"},{id:"d5",de:"Partnerbüro Bauingenieurwesen",en:"Partner office"}],done:{},partners:{}}];const t=D.tenders[0];
+  t.done.d1="Auf Papier";const d1=docsOf(t).find(d=>d.id==="d1");yes(d1.done&&/Auf Papier/.test(d1.sub),"Grund steht in der Zeile");
+  t.done.d1=true;yes(/erledigt/.test(docsOf(t).find(d=>d.id==="d1").sub),"alte Daten: erledigt");
+  eq(partnerDiscOf("Partnerbüro Bauingenieurwesen"),"292","Fachbereich aus dem Namen");
+  let p=docsOf(t).find(d=>d.id==="d5");yes(!p.done&&!p.pa,"ohne Partnerbüro offen");
+  t.partners={"292":"pa1"};p=docsOf(t).find(d=>d.id==="d5");yes(!p.done&&p.draft&&/Entwurf aus dem Büroprofil, bitte prüfen/.test(p.sub)&&/24 Angestellte/.test(p.sub),"Partner gewählt: Entwurf, nicht erfüllt");
+  t.done.d5="partner:pa1";yes(docsOf(t).find(d=>d.id==="d5").done,"erst nach Bestätigung erfüllt");
+  t.partners={"292":"pa2"};yes(!docsOf(t).find(d=>d.id==="d5").done,"anderes Partnerbüro: wieder zu prüfen");});
 D=keep;
 window.__unit=results;
 })();

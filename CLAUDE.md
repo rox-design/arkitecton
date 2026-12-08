@@ -31,7 +31,7 @@ Live: https://rox-design.github.io/arkitecton/ · Inhaber: Rox (rox-design).
 - Grössere Gestaltungsänderungen zuerst als Entwurf hinter `?entwurf=<name>` (Konstante `DRAFT` in `js/01-core.js`), Rox prüft, erst dann fest übernehmen.
 
 ## Technik
-- Statische Web-App ohne Build, GitHub Pages. Startseite `index.html` ist die Landingpage (Testversion öffnet die App, Anmelden die Maske in `login/`; alte App-Links mit #Bereich oder ?entwurf= leitet sie nach `app/` weiter). Die App liegt in `app/index.html` und lädt die Skripte aus dem Stamm (`../`), zur Laufzeit geladene Dateien über `ROOT`. Skripte in `app/index.html` in dieser Reihenfolge: `bkp.js`, `js/01-core.js` … `js/12-quotes.js`, `app.js`. Alle teilen einen globalen Namensraum.
+- Statische Web-App ohne Build, GitHub Pages. Startseite `index.html` ist die Landingpage (Testversion öffnet die App; der Knopf «Anmelden» ist seit 08.12.2026 entfernt, bis Konten mit dem Server funktionieren, die Maske liegt weiter in `login/`; alte App-Links mit #Bereich oder ?entwurf= leitet sie nach `app/` weiter). Die App liegt in `app/index.html` und lädt die Skripte aus dem Stamm (`../`), zur Laufzeit geladene Dateien über `ROOT`. Skripte in `app/index.html` in dieser Reihenfolge: `bkp.js`, `js/01-core.js` … `js/12-quotes.js`, `app.js`. Alle teilen einen globalen Namensraum.
 - Daten: ein Objekt `D` in localStorage (`KEY`), Dateien in IndexedDB (`FDB`). Speichern nur über `saveData()` (Revisionsprüfung gegen andere Tabs).
 - Neue Felder oder Beispieldaten: Migration in `runMigrations()` mit eigenem Flag `D.mig.<name>`, Beispieldaten nur wenn `D.example`.
 - Neue Objekte: `newId("<präfix>")` (zufällig, UUID). Bestehende Kennungen nie umschreiben.
@@ -51,7 +51,7 @@ Live: https://rox-design.github.io/arkitecton/ · Inhaber: Rox (rox-design).
 6. Commit mit klarer Beschreibung, dann `git push` auf `main`. Rox immer den Link der Landingpage geben (https://rox-design.github.io/arkitecton/), bei Änderungen an der App zusätzlich den App-Link mit `?v=<Version>`.
 
 ## Anmeldung
-- Seit 27.11.2026: «Anmelden» auf der Landingpage öffnet die Anmeldemaske `login/index.html` (Passwort oder Link per E-Mail). Noch ohne Server: die Maske prüft die Eingaben, meldet ehrlich, dass Konten mit dem Server kommen, und führt zur Testversion. Mit dem Server: echte Anmeldung (Variante c).
+- Seit 27.11.2026: Anmeldemaske `login/index.html` (Passwort oder Link per E-Mail). Seit 08.12.2026 (Entscheid Rox) kein Knopf «Anmelden» auf der Landingpage, weil Konten erst mit dem Server funktionieren; zurück, sobald die Anmeldung echt ist. Noch ohne Server: die Maske prüft die Eingaben, meldet ehrlich, dass Konten mit dem Server kommen, und führt zur Testversion. Mit dem Server: echte Anmeldung (Variante c).
 
 ## Abo
 - Seit 01.12.2026 (Entwurf `abo/`): keine Wegwerf-Adressen. Prüfung gegen `wegwerf.txt` im Browser und mit dem Server nochmals, dazu MX-Prüfung und ein Gratismonat pro Karte (Fingerabdruck des Zahlungsanbieters). Gmail und andere freie Anbieter bleiben erlaubt.

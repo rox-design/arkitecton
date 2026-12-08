@@ -194,6 +194,9 @@ function evalReq(r,t){
 const partnerById=id=>((D.office||{}).partners||[]).find(p=>p.id===id)||null;
 /* «only with partner» stays the category while the bid needs a partner, even once the partner is chosen */
 function fitOf(t){const ev=t.reqs.map(r=>evalReq(r,t));if(!D.office.refs.length||!D.office.team.length)return {ev,fit:"nodata"};return {ev,fit:ev.some(e=>e.s==="crit")?"no":ev.some(e=>e.s==="warn"||e.via)?"partner":"ok"};}
+/* «Partnerbüro Bauingenieurwesen» → BKP 292 */
+function partnerDiscOf(n){if(!/partner/i.test(n))return "";const l=n.toLowerCase();return Object.keys(DISC).find(k=>l.includes(tx(DISC[k]).toLowerCase().split(/[ (\/]/)[0]))||"";}
+const partnerLine=pa=>[pa.name,[pa.street,[pa.zip,pa.city].filter(Boolean).join(" ")].filter(Boolean).join(", "),pa.staff?pa.staff+L(" Angestellte"," staff"):"",...(pa.people||[]).map(x=>L(...PROLE[x.role]||["",""])+": "+x.n)].filter(Boolean).join(" · ");
 function docsOf(t){
   const ev=fitOf(t).ev;
   const fileOf=d=>d.file&&DOCS().find(x=>x.scope==="tender"&&x.ref===t.id&&x.name===d.file);
@@ -206,8 +209,11 @@ function docsOf(t){
       /* notes of the rule (hidden text, contradictions): shown in full as a warning, not cut off with the rest */
       warn:out&&(t.formOut||{}).notes&&t.formOut.notes.length?t.formOut.notes.join(" "):""};}
     if(d.auto==="team"){const cr=crewOf(t),miss=cr.filter(c=>!c.m);return {id:d.id,auto:true,done:cr.length>0&&!miss.length,t:L("Schlüsselpersonen","Key people"),sub:miss.length?L("Noch offen: ","Still open: ")+miss.map(crewRole).join(", "):cr.map(c=>crewRole(c)+": "+crewName(c)).join(", ")};}
-    if(d.auto==="self")return {id:d.id,auto:false,done:!!t.done[d.id],t:L("Selbstdeklaration","Self-declaration"),sub:t.done[d.id]?L("Unterschrieben","Signed"):L("Vorausgefüllt, unterschreiben","Pre-filled, sign it")};
+    if(d.auto==="self")return {id:d.id,auto:false,done:!!t.done[d.id],t:L("Selbstdeklaration","Self-declaration"),sub:t.done[d.id]?L("Ohne Dokument: ","Without a document: ")+doneWhy(t.done[d.id]):L("Vorausgefüllt, unterschreiben","Pre-filled, sign it")};
+    /* document of a partner office (B27): a draft from the office profile, done only once the office confirms it */
+    const pd=partnerDiscOf(tx(d));if(pd){const pa=partnerById((t.partners||{})[pd]),ok=pa&&t.done[d.id]==="partner:"+pa.id;
+      return {id:d.id,auto:false,partner:pd,pa,done:!!ok,draft:!!pa&&!ok,t:tx(d),sub:!pa?L("Noch kein Partnerbüro gewählt","No partner office chosen yet"):ok?L("Angaben bestätigt: ","Details confirmed: ")+pa.name:L("Entwurf aus dem Büroprofil, bitte prüfen: ","Draft from the office profile, please check: ")+partnerLine(pa)};}
     const lf=linkedDoc(t,d.id);if(lf){const v=docValid(lf);return {id:d.id,auto:false,linked:lf,done:!v||v.c!=="crit",lc:v?v.c:"ok",t:tx(d),sub:L("Aus Büro-Unterlagen: ","From firm documents: ")+lf.name+(v?" · "+v.t:"")};}
-    return {id:d.id,auto:false,done:!!t.done[d.id],t:tx(d),sub:"",sugg:!t.done[d.id]?firmMatch(tx(d)):null};
+    return {id:d.id,auto:false,done:!!t.done[d.id],t:tx(d),sub:t.done[d.id]?L("Ohne Dokument: ","Without a document: ")+doneWhy(t.done[d.id]):"",sugg:!t.done[d.id]?firmMatch(tx(d)):null};
   }
 }

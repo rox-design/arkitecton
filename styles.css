@@ -1631,7 +1631,7 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-width:820px){#pop.qf.on{display:block!important}#pop.qf .popi{min-height:44px;font-size:1rem}}
 /* percent picker: field for another value (Rabatt, Skonto) */
 .pkx{display:flex;align-items:center;gap:8px;margin-top:8px}.pkx[hidden]{display:none}
-.pks.pct{display:flex;flex-wrap:wrap}.pks.pct .pk{flex:1 1 44px}.pks.pct .pk[data-v="x"]{flex:0 0 auto;white-space:nowrap;padding-left:14px;padding-right:14px}
+.pks.pct{display:flex;flex-wrap:wrap}.pks.pct .pk{flex:1 1 44px}.pks.pct .pk[data-v="x"],.pks.pct .pk[data-v="f"]{flex:0 0 auto;white-space:nowrap;padding-left:14px;padding-right:14px}
 .f .pkx input{width:6.5em!important;flex:0 0 auto;min-height:44px}.pkx span{color:var(--muted)}
 
 /* tap targets: at least 40 px everywhere, also with a mouse or a touch laptop (01.12.2026) */
@@ -1666,3 +1666,11 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .pks.pkchip .pk.on::before{content:"✓";font-weight:600}
 /* the hidden attribute always hides, also on buttons styled with display:flex (Rückfrage, Mahnung: confirm only after preparing) */
 [hidden]{display:none!important}
+/* Offertvergleich (09.12.2026): fields that only apply to a received offer; total «netto nach Skonto» and, small, without it */
+.fgrp{display:contents}
+.calc .tot{border-top:1px solid var(--ink);padding-top:10px;font-weight:500}
+.calc .sub{color:var(--muted);font-size:.8125rem}
+.notice.qrank{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:4px 0 12px;align-items:center;flex-wrap:wrap}
+.notice.qrank>span:nth-child(2){flex:1 1 220px}
+/* with the two deviations the amount block is wider: below 520 px it goes under the name, left aligned, so the name keeps its width */
+@media (max-width:520px){.qhead span:first-child{display:none}.qpick{flex-wrap:wrap;row-gap:6px}.qm{flex:1 1 100%}.qv{flex:1 1 100%;align-items:flex-start;text-align:left}}

@@ -14,11 +14,19 @@ const QFIRM=(q,fid)=>(q&&q.firms||[]).find(f=>f.id===fid)||null;
 /* discount and cash discount apply to the work only; expenses (travel, lodging) come on top without discount, billed as effectively spent */
 /* contracts created before 08.12.2026 with the cash discount deducted from the price: listed for Rox before any migration */
 function wvSkontoAffected(){return D.contracts.filter(w=>w.quote).map(w=>{const q=QT(w.quote),f=q&&(q.firms||[]).find(x=>x.k===w.k);if(!f||!(+f.skonto))return null;const c=qCalc(f);return Math.abs(w.sum-c.totSk)<0.01?{w,q,f,now:w.sum,new:c.totWV}:null;}).filter(Boolean);}
-/* cash discount is uncertain and never in the main amount (Entscheid Rox 08.12.2026): tot is the price after discount, without cash discount,
-   used for the ranking, the comparison with the cost estimate and the contract; totSk is the price if paid in time, shown below it */
-function qCalc(o){const a=+o.amount||0,sp=+o.spesen||0,vr=o.mwst==null||o.mwst===""?8.1:+o.mwst,rab=r05(a*(+o.rabatt||0)/100),sko=r05((a-rab)*(+o.skonto||0)/100),net=r2(a-rab+sp),mw=r05(net*vr/100),netSk=r2(net-sko),mwSk=r05(netSk*vr/100),tot=r2(net+mw);
-  return {a,sp,rab,sko,net,mw,tot,netSk,mwSk,totSk:r2(netSk+mwSk),netWV:net,mwWV:mw,totWV:tot};}
-const skLine=x=>x&&x.sko?L("mit Skonto ","with cash discount ")+nf2.format(x.totSk):"";
+/* the order of the deductions as in the offices' award proposals (checked to the Rappen against real ones, Entscheid Rox 09.12.2026):
+   discount (% or Fr.) on the offer, cash discount on what is left, general deduction in Fr., VAT on the net, each rounded to 5 Rappen.
+   totSk «netto nach Skonto» ranks the offers and is compared with the cheapest offer and the cost estimate, as in practice.
+   The contract and the invoice checks stay without cash discount until the test office answers question 11: tot / totWV. */
+function qCalc(o){const a=+o.amount||0,sp=+o.spesen||0,vr=o.mwst==null||o.mwst===""?8.1:+o.mwst,rab=+o.rabattFr>0?r05(+o.rabattFr):r05(a*(+o.rabatt||0)/100),sko=r05((a-rab)*(+o.skonto||0)/100),abz=r05(Math.abs(+o.abzug||0)),
+    net=r2(a-rab-abz+sp),mw=r05(net*vr/100),tot=r2(net+mw),netSk=r2(a-rab-sko-abz+sp),mwSk=r05(netSk*vr/100),totSk=r2(netSk+mwSk);
+  return {a,sp,rab,sko,abz,net,mw,tot,netSk,mwSk,totSk,netWV:net,mwWV:mw,totWV:tot};}
+/* the amount without cash discount, shown small below «netto nach Skonto» */
+const skLine=x=>x&&x.sko?L("ohne Skonto ","without cash discount ")+nf2.format(x.tot):"";
+const rabTxt=f=>+f.rabattFr>0?L("Rabatt Fr. ","Discount CHF ")+nf2.format(+f.rabattFr):L(`Rabatt ${pf(f.rabatt)} %`,`Discount ${pf(f.rabatt)} %`);
+/* remark on the offer, as in the award proposals; old offers without one count as complete */
+const QBEM={k:["komplett","complete"],nk:["nicht komplett","not complete"],nb:["nicht bereinigt","not adjusted"]};
+const qBem=f=>f&&QBEM[f.bem]?L(...QBEM[f.bem]):"";
 const qGot=f=>f.status==="erhalten"&&f.amount>0;
 const qQMIN=()=>{const s=(D&&D.settings)||{};return typeof s.quoteMin==="number"?s.quoteMin:1000;};
 /* offers are asked for construction work (BKP 1 to 4); permits, fees and insurance (5) are not tendered this way */
@@ -26,10 +34,18 @@ const qWorkBkp=b=>/^[1-4]/.test(String(b));
 function qBudget(q){const p=D.projects.find(x=>x.id===q.pid);return p&&(p.budget||[]).find(x=>x.bkp===q.bkp)||null;}
 function qAvail(q){const b=qBudget(q);if(!b)return 0;return b.kvr!=null&&b.kvr!==""?+b.kvr:(+b.kv||0);}
 const qName=q=>{const b=qBudget(q);return "BKP "+q.bkp+" "+(b?tx(b):"");};
-function qRanked(q){const got=q.firms.filter(qGot).map(f=>Object.assign({f},qCalc(f))).sort((a,b)=>a.tot-b.tot),rest=q.firms.filter(f=>!qGot(f)).map(f=>({f}));return got.concat(rest);}
+/* ranking as in the award proposals: netto nach Skonto ascending, offers «nicht komplett» at the end; then the firms without an offer:
+   still outstanding, «nicht eingereicht», «abgemeldet» */
+function qRanked(q){const got=q.firms.filter(qGot).map(f=>Object.assign({f},qCalc(f))).sort((a,b)=>((a.f.bem==="nk")-(b.f.bem==="nk"))||a.totSk-b.totSk),
+    ord=f=>f.status==="nein"?1:f.status==="absage"?2:0,rest=q.firms.filter(f=>!qGot(f)).map(f=>({f})).sort((a,b)=>ord(a.f)-ord(b.f));return got.concat(rest);}
+/* the reference for «Abweichung»: the cheapest offer, complete or not (as in the award proposals) */
+const qCheapest=q=>q.firms.filter(qGot).map(qCalc).reduce((m,c)=>m==null||c.totSk<m?c.totSk:m,null);
+/* comparisons from before 09.12.2026 were ranked without cash discount: if the order changed, say so once (nothing changes silently) */
+function qRankOld(q){return q.firms.filter(qGot).map(f=>({f,t:qCalc(Object.assign({},f,{skonto:0,abzug:0})).tot})).sort((a,b)=>a.t-b.t).map(x=>x.f.id);}
+function qRankChanged(q){if(!q.rk0||q.rk0ok)return false;const now=qRanked(q).filter(x=>x.tot!=null).map(x=>x.f.id).filter(id=>q.rk0.includes(id)),old=q.rk0.filter(id=>now.includes(id));return now.join()!==old.join();}
 /* where the comparison stands; one sentence and the one next step */
 const qSent=f=>f.sent||f.informed||null;
-const qOut=f=>f.out==="absage"||f.status==="absage";
+const qOut=f=>f.out==="absage"||f.status==="absage"||f.status==="nein";
 function qState(q){
   const n=q.firms.length,got=q.firms.filter(qGot).length,open=q.firms.filter(f=>f.status==="angefragt"&&!qOut(f)).length;
   const pr=(q.prep||[]).length;
@@ -61,19 +77,21 @@ function qLogHTML(q){const li=(q.log||[]).slice().reverse();if(!li.length&&!q.de
   const t=e=>({req:L("Anfrage an ","Inquiry to ")+nm(e.fid)+L(" gesendet"," sent"),abs:L("Absage an ","Rejection to ")+nm(e.fid)+L(" gesendet"," sent"),wv:L("Werkvertrag an ","Contract to ")+nm(e.fid)+L(" gesendet"," sent"),bh:L("Vergleich an die Bauherrschaft gesendet","Comparison sent to the client"),
     dec:L("Entscheid der Bauherrschaft erfasst: Zuschlag an ","Client's decision recorded: award to ")+nm(e.fid)+L(", Entscheid vom ",", decision of ")+fdate(e.dd)+(e.note?" ("+esc(e.note)+")":""),
     decchg:L("Entscheid geändert: Zuschlag an ","Decision changed: award to ")+nm(e.fid)+L(", Entscheid vom ",", decision of ")+fdate(e.dd)+(e.note?" ("+esc(e.note)+")":""),
-    wvnew:L("Werkvertrag erstellt für ","Contract created for ")+nm(e.fid)})[e.k]||esc(e.k);
+    wvnew:L("Werkvertrag erstellt für ","Contract created for ")+nm(e.fid),rank:L("Rangfolge neu berechnet (mit Skonto), zur Kenntnis genommen","Ranking recalculated (with cash discount), acknowledged")})[e.k]||esc(e.k);
   return `<details class="qlog"><summary>${L("Verlauf","History")}</summary><div class="in"><dl class="kv">${li.map(e=>`<dt>${fdate(e.d)}</dt><dd>${t(e)}</dd>`).join("")}</dl></div></details>`;}
 function quoteHTML(){
-  const q=QT(S.quote);if(!q)return "";const av=qAvail(q),rk=qRanked(q),best=rk.find(x=>x.tot!=null),st=qState(q),open=!q.award&&!q.dec,decF=q.award||(q.dec&&q.dec.fid);
+  const q=QT(S.quote);if(!q)return "";const av=qAvail(q),rk=qRanked(q),best=rk.find(x=>x.tot!=null),low=qCheapest(q),st=qState(q),open=!q.award&&!q.dec,decF=q.award||(q.dec&&q.dec.fid);
   /* one card per firm: name and facts left, the one number that decides (total incl. VAT) right; details live in the offer itself */
   const rows=rk.map((x,i)=>{const f=x.f,k=K(f.k)||{},has=x.tot!=null,off=qOut(f),isRec=q.rec===f.id,isAw=decF===f.id,pick=has&&open&&!off,sent=qSent(f);
     const pp=["req","abs","wv"].map(k=>qPrepOf(q,k,f.id)).find(Boolean);
-    const st=pp?L(...QPREPT[pp.kind])+L(" vorbereitet am "," prepared on ")+fdate(pp.d)+L(", Versand noch nicht bestätigt",", sending not confirmed yet"):isAw&&q.wsent?L("Werkvertrag gesendet am ","contract sent on ")+fdate(q.wsent):sent&&!isAw?L("Absage gesendet am ","rejection sent on ")+fdate(sent):f.status==="absage"?L("hat abgesagt","declined"):has?L("Offerte vom ","offer of ")+(f.date?fdate(f.date):""):f.reqSent?L("angefragt am ","asked on ")+fdate(f.reqSent)+(f.due?L(" · Offerte bis "," · offer by ")+fdate(f.due):""):L("Anfrage noch nicht gesendet","Inquiry not sent yet");
+    const st=pp?L(...QPREPT[pp.kind])+L(" vorbereitet am "," prepared on ")+fdate(pp.d)+L(", Versand noch nicht bestätigt",", sending not confirmed yet"):isAw&&q.wsent?L("Werkvertrag gesendet am ","contract sent on ")+fdate(q.wsent):sent&&!isAw?L("Absage gesendet am ","rejection sent on ")+fdate(sent):f.status==="absage"?L("abgemeldet","withdrew"):f.status==="nein"?L("nicht eingereicht","not submitted"):has?[L("Offerte vom ","offer of ")+(f.date?fdate(f.date):""),f.contact?f.contact:"",qBem(f)].filter(Boolean).join(" · "):f.reqSent?L("angefragt am ","asked on ")+fdate(f.reqSent)+(f.due?L(" · Offerte bis "," · offer by ")+fdate(f.due):""):L("Anfrage noch nicht gesendet","Inquiry not sent yet");
     const meta=st;
-    const dv=has&&av?(x.tot/av-1)*100:null,cmp=dv==null?"":(dv>0?L(`${nf1(dv)} % über KV`,`${nf1(dv)} % over estimate`):L(`${nf1(-dv)} % unter KV`,`${nf1(-dv)} % under estimate`));
+    /* two deviations: to the cheapest offer (as in the award proposals) and to the cost estimate (as in the offices' Excel) */
+    const dv=has&&av?(x.totSk/av-1)*100:null,cmp=dv==null?"":(dv>0?L(`${nf1(dv)} % über KV`,`${nf1(dv)} % over estimate`):L(`${nf1(-dv)} % unter KV`,`${nf1(-dv)} % under estimate`));
+    const dl=has&&low?x.totSk-low:null,cmpL=dl==null?"":dl<0.005?L("günstigste Offerte","cheapest offer"):L(`+ ${nf1(dl/low*100)} % (${nf2.format(dl)}) zur günstigsten`,`+ ${nf1(dl/low*100)} % (${nf2.format(dl)}) to the cheapest`);
     const tag=isAw?`<span class="qtag aw">${L("Zuschlag","Awarded")}</span>`:isRec?`<span class="qtag">${L("Empfehlung","Recommended")}</span>`:"";
     const main=`<span class="qrk" aria-hidden="true">${has&&!off?i+1:""}</span><span class="qm"><span class="qnm">${esc(qFirmName(f))}${tag}</span><small>${esc(meta)}</small></span>`
-      +(has?`<span class="qv"><b class="${x.tot>av?"l-crit":""}">${nf2.format(x.tot)}</b>${x.sko?`<small>${esc(skLine(x))}</small>`:""}<small class="${dv>0?"l-crit":""}">${esc(cmp)}</small></span>`:off||!f.reqSent?"":`<span class="qv"><small class="qpend${f.reqSent&&f.due&&f.due<iso(TODAY)?" l-crit":""}">${f.reqSent?(f.due&&f.due<iso(TODAY)?L("überfällig","overdue"):L("ausstehend","outstanding")):L("nicht gesendet","not sent")}</small></span>`);
+      +(has?`<span class="qv"><b class="${x.totSk>av?"l-crit":""}">${nf2.format(x.totSk)}</b>${x.sko?`<small>${esc(skLine(x))}</small>`:""}<small>${esc(cmpL)}</small><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small></span>`:off||!f.reqSent?"":`<span class="qv"><small class="qpend${f.reqSent&&f.due&&f.due<iso(TODAY)?" l-crit":""}">${f.reqSent?(f.due&&f.due<iso(TODAY)?L("überfällig","overdue"):L("ausstehend","outstanding")):L("nicht gesendet","not sent")}</small></span>`);
     const body=pick?`<button type="button" class="qpick" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}" aria-label="${esc(qFirmName(f)+L(" als Empfehlung markieren"," mark as recommended"))}">${main}</button>`:`<div class="qpick">${main}</div>`;
     const b=(act,t,pri)=>`<button type="button" class="btn sm${pri?" primary":""}" data-act="${act}" data-id="${q.id}" data-c="${f.id}">${t}</button>`;
     const upl=()=>`<label class="btn sm">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`;
@@ -97,13 +115,15 @@ function quoteHTML(){
     req:null,wait:null,prep:null,
     done:q.w?[`q-contract`,L("Werkvertrag öffnen","Open contract")]:null}[st.k]||(open&&q.firms.some(qGot)?[`q-send`,L("Vergleich an die Bauherrschaft senden","Send comparison to the client")]:null);
   const pdf=st.k==="bhprep"?`<button type="button" class="btn" data-act="q-send" data-id="${q.id}">${L("Mail nochmals öffnen","Open email again")}</button>`:st.k==="send"?`<button type="button" class="btn" data-act="q-decide" data-id="${q.id}">${L("Entscheid der Bauherrschaft erfassen","Record the client's decision")}</button>`:st.k==="decide"?`<button type="button" class="btn" data-act="q-pdf" data-id="${q.id}">${L("Vergleich als PDF","Comparison as PDF")}</button>`:st.k==="wvopen"?`<button type="button" class="btn" data-act="q-decide" data-id="${q.id}">${L("Entscheid ändern","Change decision")}</button>`:q.w&&q.award?`<button type="button" class="btn" data-act="q-wvpdf" data-id="${q.id}">${L("Werkvertrag als PDF","Contract as PDF")}</button>`:"";
-  const b=qBudget(q)||{},bud=b.kvr!=null&&b.kvr!==""?L("KV revidiert","revised estimate"):L("Kostenvoranschlag","cost estimate"),diff=best?r2(av-best.tot):null;
+  const b=qBudget(q)||{},bud=b.kvr!=null&&b.kvr!==""?L("KV revidiert","revised estimate"):L("Kostenvoranschlag","cost estimate"),diff=best?r2(av-best.totSk):null;
+  const old=qRankChanged(q)?q.rk0.map(id=>QFIRM(q,id)).filter(f=>f&&qGot(f)):null;
   return `<div class="scrim" data-act="close"></div><div class="sheet wide qsheet" role="dialog" aria-modal="true" aria-labelledby="qT">
     <div class="ohead"><div><h2 id="qT">${L("Offertvergleich","Offer comparison")}</h2><div class="sub">${esc(qName(q))}${q.dec?" · "+L("Entscheid der Bauherrschaft vom ","Client's decision of ")+fdate(q.dec.d):""}</div></div><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
     <div class="obody">
       <div class="qstate">${dot(st.c==="ok"?"ok":st.c==="n"?"n":"warn")}<span>${esc(st.t)}</span></div>
-      <div class="qkpi"><div><span>${esc(bud)}</span><b>${chf(av,false)}</b></div>${best?`<div><span>${L("Günstigste","Cheapest")}</span><b>${chf(best.tot,false)}</b><small class="${diff>=0?"l-ok":"l-crit"}">${diff>=0?L(`${nf0.format(diff)} unter Budget`,`${nf0.format(diff)} under budget`):L(`${nf0.format(-diff)} über Budget`,`${nf0.format(-diff)} over budget`)}</small></div>`:""}</div>
-      ${q.firms.length?`<div class="qhead"><span>${L("Firma","Firm")}</span><span>${L("Total inkl. MWST","Total incl. VAT")}</span></div><ol class="qlist">${rows}</ol>`
+      <div class="qkpi"><div><span>${esc(bud)}</span><b>${chf(av,false)}</b></div>${best?`<div><span>${best.totSk>low+0.005?L("Rang 1","Rank 1"):L("Günstigste","Cheapest")}</span><b>${chf(best.totSk,false)}</b><small class="${diff>=0?"l-ok":"l-crit"}">${diff>=0?L(`${nf0.format(diff)} unter Budget`,`${nf0.format(diff)} under budget`):L(`${nf0.format(-diff)} über Budget`,`${nf0.format(-diff)} over budget`)}</small></div>`:""}</div>
+      ${old?`<div class="notice qrank" role="status"><span class="ic warn" aria-hidden="true">!</span><span><b>${L("Rangfolge neu berechnet (mit Skonto)","Ranking recalculated (with cash discount)")}</b><br>${L("Neu zählt der Betrag netto nach Skonto, wie im Vergabeantrag üblich. Bisher, ohne Skonto: ","Now the amount net after cash discount counts, as usual in award proposals. Before, without cash discount: ")}${(t=>t+(/\.$/.test(t)?"":"."))(old.map((f,i)=>(i+1)+". "+esc(qFirmName(f))).join(", "))}</span><button type="button" class="btn sm" data-act="q-rankok" data-id="${q.id}">${L("Verstanden","Understood")}</button></div>`:""}
+      ${q.firms.length?`<div class="qhead"><span>${L("Firma","Firm")}</span><span>${L("Netto nach Skonto, inkl. MWST","Net after cash discount, incl. VAT")}</span></div><ol class="qlist">${rows}</ol>`
       :`<div class="empty"><span>${L("Noch keine Firma angefragt. Üblich sind 3 bis 5 Offerten.","No firm asked yet. 3 to 5 offers are usual.")}</span></div>`}
       ${open&&q.firms.length&&q.firms.filter(f=>f.status!=="absage").length<3?`<p class="qfew">${L(`Erst ${q.firms.filter(f=>f.status!=="absage").length===1?"1 Firma":q.firms.filter(f=>f.status!=="absage").length+" Firmen"} angefragt. Üblich sind 3 bis 5 Offerten.`,`Only ${q.firms.filter(f=>f.status!=="absage").length} firms asked. 3 to 5 offers are usual.`)}</p>`:""}
       ${q.firms.length&&open?`<button type="button" class="ghost qadd" data-act="q-ask" data-id="${q.id}">${L("＋ Firma anfragen","＋ Ask a firm")}</button>`:""}
@@ -192,8 +212,11 @@ const tradeHead=c=>c?(bkpCat(c)||"")+" · BKP "+c:L("Ohne Fachgebiet","No trade 
 /* ---------- forms of the comparison, the combined contract form and the simpler entries ---------- */
 const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}${o.pct?" pct":""}${o.chip?" pkchip":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
 /* percent picker: the usual values to tap, «Anderer» opens a field for any other value (10 %, 2.5 %) */
-const pctPick=(id,label,vals,cur)=>{const c=+cur||0,known=vals.some(v=>v===c);return pks(id,vals.map(v=>[String(v),v+" %"]).concat([["x",L("Anderer","Other")]]),known?String(c):"x",{sm:true,pct:true})
-  +`<div class="pkx" data-when="${id}=x"${known?" hidden":""}><input id="${id}x" inputmode="decimal" autocomplete="off" aria-label="${esc(label)} %" value="${known?"":esc(pf(c))}" placeholder="${L("z. B. 10","e.g. 10")}"><span aria-hidden="true">%</span></div>`;};
+/* o.fr: the discount may also be given in Franken (as in many award proposals): chip «Fr.» opens a field for the amount */
+const pctPick=(id,label,vals,cur,o={})=>{const c=+cur||0,fr=o.fr!==undefined&&+o.fr>0,known=!fr&&vals.some(v=>v===c),sel=fr?"f":known?String(c):"x";
+  return pks(id,vals.map(v=>[String(v),v+" %"]).concat([["x",L("Anderer","Other")]]).concat(o.fr!==undefined?[["f","Fr."]]:[]),sel,{sm:true,pct:true})
+  +`<div class="pkx" data-when="${id}=x"${sel==="x"?"":" hidden"}><input id="${id}x" inputmode="decimal" autocomplete="off" aria-label="${esc(label)} %" value="${sel==="x"?esc(pf(c)):""}" placeholder="${L("z. B. 10","e.g. 10")}"><span aria-hidden="true">%</span></div>`
+  +(o.fr!==undefined?`<div class="pkx" data-when="${id}=f"${fr?"":" hidden"}><input id="${id}f" inputmode="decimal" autocomplete="off" aria-label="${esc(label)} Fr." value="${fr?esc(nf2.format(+o.fr)):""}" placeholder="${L("z. B. 1'500.00","e.g. 1,500.00")}"><span aria-hidden="true">Fr.</span></div>`:"");};
 const pf=v=>new Intl.NumberFormat("de-CH",{maximumFractionDigits:2}).format(+v||0);
 const pctVal=id=>{const v=val(id);const n=v==="x"?num(val(id+"x")):+v;return n>0&&n<100?n:0;};
 const pkLab=(t,auto)=>`<span class="l">${t}${auto?` <span class="auto">${auto}</span>`:""}</span>`;
@@ -230,22 +253,29 @@ function erfFormDef(F){
       body:fctx(esc(qName(q)))+`<div class="f wide"><label for="fQK_q">${L("Firmen","Firms")}${n<3?` <span class="auto">${n?L(`noch ${3-n} bis ${5-n}, üblich sind 3 bis 5 Offerten`,`${3-n} to ${5-n} more, 3 to 5 offers are usual`):L("üblich sind 3 bis 5 Offerten","3 to 5 offers are usual")}</span>`:""}</label>${cbx("fQK",firmItems(q.bkp,q.firms.map(f=>f.k)),[],{multi:true,allowNew:true,tradeOnly:true,ph:L("Firma suchen oder neue eingeben","Search a firm or type a new one"),topLabel:L("Firmen für diese Arbeit","Firms for this work")})}</div>`};}
   if(F.f==="q-offer"){const q=QT(F.id),f=QFIRM(q,F.w);if(!f)return null;const k=K(f.k)||{},dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{},src=dr.found||{};
     const v=(key,def)=>dr[key]!=null?dr[key]:f[key]!=null?f[key]:def,tag=key=>src[key]?` <span class="auto">${L("erkannt","recognised")}</span>`:dr.read&&key==="amount"?` <span class="auto warn">${L("bitte prüfen","please check")}</span>`:"";
-    const rab=v("rabatt",0),sko=v("skonto",0);
-    return {title:L("Offerte · ","Offer · ")+qFirmName(f),save:L("Offerte speichern","Save offer"),
-      body:fctx(esc(qName(q))+" · "+L("Budget ","budget ")+chf(qAvail(q),false))+(dr.read?`<div class="notice wide"><span class="ic ${dr.ok?"ok":"warn"}" aria-hidden="true">${dr.ok?"✓":"!"}</span><span>${esc(dr.read)}</span></div>`:"")
-        +(f.doc||dr.doc?"":`<div class="f wide"><label class="btn">${L("Offerte hochladen: PDF, Excel oder Foto","Upload offer: PDF, Excel or photo")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label></div>`)
+    const rab=v("rabatt",0),sko=v("skonto",0),rfr=v("rabattFr",null),eg=f.status==="absage"||f.status==="nein"?f.status:"erhalten",ab=+v("abzug",0);
+    /* what came back from the firm: an offer, none by the deadline, or the firm withdrew (as in the award proposals) */
+    const egPick=`<div class="f wide">${pkLab(L("Eingang","Received"))}${pks("fQE",[["erhalten",L("Offerte erhalten","Offer received")],["nein",L("Nicht eingereicht","Not submitted")],["absage",L("Abgemeldet","Withdrew")]],eg,{sm:true})}</div>`;
+    const offer=(f.doc||dr.doc?"":`<div class="f wide"><label class="btn">${L("Offerte hochladen: PDF, Excel oder Foto","Upload offer: PDF, Excel or photo")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label></div>`)
         +`<div class="f wide"><label for="fQA">${L("Offertbetrag CHF, ohne MWST","Offer amount CHF, excl. VAT")}${tag("amount")}</label><input id="fQA" inputmode="decimal" autocomplete="off" value="${v("amount","")===""?"":nf2.format(v("amount",""))}" data-q="1"></div>`
-        +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pctPick("fQR",L("Rabatt","Discount"),[0,2,3,5,7],rab)}</div>`
+        +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pctPick("fQR",L("Rabatt","Discount"),[0,2,3,5,7],rab,{fr:rfr})}</div>`
         +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pctPick("fQS",L("Skonto","Cash discount"),[0,2,3],sko)}</div>`
         +fld("fQSD",L("Skonto bei Zahlung innert Tagen","Cash discount if paid within days")+tag("skoDays"),v("skoDays","")||"",{mode:"numeric",hint:L("Steht im Werkvertrag als Zahlungsbedingung, nicht abgezogen.","Goes into the contract as a payment term, not deducted.")})
+        +fld("fQAb",L("Allgemeiner Abzug (Fr.)","General deduction (CHF)"),ab?nf2.format(ab):"",{mode:"decimal",ph:"0.00",hint:L("Nach dem Skonto abgezogen, vor der MWST.","Deducted after the cash discount, before VAT.")})
         +fld("fQSp",L("Spesen CHF: Fahrt, Übernachtung","Expenses CHF: travel, lodging")+tag("spesen"),v("spesen","")===""||!+v("spesen",0)?"":nf2.format(v("spesen",0)),{mode:"decimal",wide:true,ph:"0.00",hint:L("Ohne Rabatt, im Werkvertrag nach effektivem Aufwand.","No discount; in the contract as effectively spent.")})
         +`<div class="f wide"><div class="calc" id="qCalc"></div></div>`
+        +`<div class="f wide">${pkLab(L("Bemerkung","Remark"))}${pks("fQB",[["k",L("komplett","complete")],["nk",L("nicht komplett","not complete")],["nb",L("nicht bereinigt","not adjusted")]],v("bem","k"),{sm:true})}</div>`
+        +fld("fQD",L("Datum der Offerte","Date of the offer"),v("date",iso(TODAY)),{type:"date"})
+        +fld("fQC",L("Kontaktperson","Contact person"),v("contact",k.contact||""),{ph:L("z. B. Herr Huber","e.g. Mr Huber")})
         +fld("fQStaff",L("Anzahl Mitarbeitende (ca.)","Number of staff (approx.)")+(src.staff?` <span class="auto">${L("erkannt","recognised")}</span>`:k.staff?` <span class="auto">${L("wie letztes Mal","as last time")}</span>`:""),v("staff",k.staff||""),{mode:"numeric"})
-        +more(L("Weitere Angaben: MWST, Datum, Bemerkung, Absage","More: VAT, date, note, declined"),fld("fQM",L("MWST %","VAT %"),v("mwst",8.1),{mode:"decimal"})+fld("fQD",L("Offerteingang","Offer received"),v("date",iso(TODAY)),{type:"date"})+fld("fQN",L("Bemerkung","Note"),v("note",""),{wide:true,ph:L("z. B. mit uns schon gearbeitet","e.g. worked with us before")})+`<label class="chk wide"><input type="checkbox" id="fQX"${f.status==="absage"?" checked":""}> ${L("Firma hat abgesagt","Firm declined")}</label>`)};}
+        +more(L("Weitere Angaben: MWST, Notiz","More: VAT, note"),fld("fQM",L("MWST %","VAT %"),v("mwst",8.1),{mode:"decimal"})+fld("fQN",L("Notiz","Note"),v("note",""),{wide:true,ph:L("z. B. Pos. 361.111 bauseits","e.g. item 361.111 by the client")}));
+    return {title:L("Offerte · ","Offer · ")+qFirmName(f),save:L("Speichern","Save"),
+      body:fctx(esc(qName(q))+" · "+L("Budget ","budget ")+chf(qAvail(q),false))+(dr.read?`<div class="notice wide"><span class="ic ${dr.ok?"ok":"warn"}" aria-hidden="true">${dr.ok?"✓":"!"}</span><span>${esc(dr.read)}</span></div>`:"")
+        +egPick+`<div class="fgrp wide" data-when="fQE=erhalten"${eg==="erhalten"?"":" hidden"}>${offer}</div>`};}
   /* step 1: the client's decision, firm and date; the office's recommendation is marked, not preselected */
   if(F.f==="q-decide"){const q=QT(F.id);if(!q)return null;const fs=qRanked(q).filter(x=>x.tot!=null&&!qOut(x.f)),cur=q.dec||{};
     return {title:L("Entscheid der Bauherrschaft","Client's decision"),save:L("Entscheid speichern","Save decision"),
-      body:fctx(esc(qName(q)))+`<div class="f wide">${pkLab(L("Zuschlag an","Award to"))}${pks("fQDF",fs.map(x=>[x.f.id,esc(qFirmName(x.f)),"CHF "+nf2.format(x.tot)+(x.sko?" · "+skLine(x):"")+(q.rec===x.f.id?" · "+L("Empfehlung des Büros","office's recommendation"):"")]),cur.fid||"",{sm:false})}</div>`
+      body:fctx(esc(qName(q)))+`<div class="f wide">${pkLab(L("Zuschlag an","Award to"))}${pks("fQDF",fs.map(x=>[x.f.id,esc(qFirmName(x.f)),"CHF "+nf2.format(x.totSk)+L(" netto nach Skonto"," net after cash discount")+(x.sko?" · "+skLine(x):"")+(q.rec===x.f.id?" · "+L("Empfehlung des Büros","office's recommendation"):"")]),cur.fid||"",{sm:false})}</div>`
         +fld("fQDD",L("Datum des Entscheids","Date of the decision"),cur.d||iso(TODAY),{type:"date"})
         +fld("fQDN",L("Notiz","Note"),cur.note||"",{wide:true,ph:L("z. B. am Telefon, in der Bausitzung","e.g. by phone, at the site meeting")})
         +`<p class="hint wide">${L("Danach erstellen Sie den Werkvertrag. Absagen an die übrigen Firmen gehen erst nach dem Entscheid.","Then you create the contract. Rejections to the other firms go out only after the decision.")}</p>`};}
@@ -253,13 +283,17 @@ function erfFormDef(F){
   if(F.f==="q-award"){const q=QT(F.id);if(!q||!q.dec)return null;const f=QFIRM(q,q.dec.fid);if(!f)return null;const c=qCalc(f);
     return {title:L("Werkvertrag erstellen","Create contract"),save:L("Werkvertrag erstellen","Create contract"),
       body:fctx(esc(qFirmName(f))+" · "+esc(qName(q)))
-        +`<div class="f wide"><dl class="kv"><dt>${L("Entscheid der Bauherrschaft","Client's decision")}</dt><dd>${fdate(q.dec.d)}${q.dec.note?" · "+esc(q.dec.note):""}</dd><dt>${L("Werkpreis inkl. MWST","Contract price incl. VAT")}</dt><dd>CHF ${nf2.format(c.totWV)}</dd>${c.rab?`<dt>${L("Rabatt","Discount")}</dt><dd>${pf(f.rabatt)} % ${L("abgezogen","deducted")}</dd>`:""}${c.sko?`<dt>${L("Skonto","Cash discount")}</dt><dd>${pf(f.skonto)} % ${f.skoDays?L("bei Zahlung innert "+f.skoDays+" Tagen","if paid within "+f.skoDays+" days"):L("laut Offerte","per offer")}, ${L("nicht abgezogen","not deducted")}</dd>`:""}${c.sp?`<dt>${L("Spesen","Expenses")}</dt><dd>${L("nach effektivem Aufwand","as effectively spent")}</dd>`:""}</dl></div>`
+        +`<div class="f wide"><dl class="kv"><dt>${L("Entscheid der Bauherrschaft","Client's decision")}</dt><dd>${fdate(q.dec.d)}${q.dec.note?" · "+esc(q.dec.note):""}</dd><dt>${L("Werkpreis inkl. MWST","Contract price incl. VAT")}</dt><dd>CHF ${nf2.format(c.totWV)}</dd>${c.rab?`<dt>${L("Rabatt","Discount")}</dt><dd>${+f.rabattFr>0?"Fr. "+nf2.format(c.rab):pf(f.rabatt)+" %"} ${L("abgezogen","deducted")}</dd>`:""}${c.abz?`<dt>${L("Allgemeiner Abzug","General deduction")}</dt><dd>Fr. ${nf2.format(c.abz)} ${L("abgezogen","deducted")}</dd>`:""}${c.sko?`<dt>${L("Skonto","Cash discount")}</dt><dd>${pf(f.skonto)} % ${f.skoDays?L("bei Zahlung innert "+f.skoDays+" Tagen","if paid within "+f.skoDays+" days"):L("laut Offerte","per offer")}, ${L("nicht abgezogen","not deducted")}</dd>`:""}${c.sp?`<dt>${L("Spesen","Expenses")}</dt><dd>${L("nach effektivem Aufwand","as effectively spent")}</dd>`:""}</dl></div>`
         +fld("fRet",L("Rückbehalt in %","Retention in %"),SET().ret,{mode:"decimal",hint:L("Aus den Einstellungen.","From the settings.")})
         +`<p class="hint wide">${L("arkitecton erstellt den Werkvertrag nach SIA-Norm 118 mit der Offerte im Anhang und bereitet die Mail an die Firma vor.","arkitecton creates the contract based on SIA 118 with the offer attached and prepares the email to the firm.")}</p>`};}
   if(F.f==="person"&&!F.id){return null;}
   return null;}
-function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const o={amount:num(val("fQA"))||0,spesen:num(val("fQSp"))||0,rabatt:pctVal("fQR"),skonto:pctVal("fQS"),mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
-  el.innerHTML=`<span>${L("Rabatt","Discount")} ${pf(o.rabatt)} %</span><span class="r">− ${nf2.format(c.rab)}</span><span>${L("Skonto","Cash discount")} ${pf(o.skonto)} %</span><span class="r">− ${nf2.format(c.sko)}</span>${c.sp?`<span>${L("Spesen, ohne Rabatt","Expenses, no discount")}</span><span class="r">+ ${nf2.format(c.sp)}</span>`:""}<span>MWST ${nf1(o.mwst||0)} %</span><span class="r">${nf2.format(c.mw)}</span><span class="tot">${L("Total inkl. MWST","Total incl. VAT")}</span><span class="r tot">CHF ${nf2.format(c.tot)}</span>`;}
+function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;const fr=val("fQR")==="f";const o={amount:num(val("fQA"))||0,spesen:num(val("fQSp"))||0,rabatt:fr?0:pctVal("fQR"),rabattFr:fr?num(val("fQRf"))||0:0,skonto:pctVal("fQS"),abzug:num(val("fQAb"))||0,mwst:val("fQM")===""?8.1:num(val("fQM"))};const c=qCalc(o);
+  const ln=(t,v,cl)=>`<span${cl?` class="${cl}"`:""}>${t}</span><span class="r${cl?" "+cl:""}">${v}</span>`;
+  el.innerHTML=ln(L("Offerte","Offer"),nf2.format(c.a))+ln(fr?L("Rabatt Fr.","Discount CHF"):L("Rabatt ","Discount ")+pf(o.rabatt)+" %","− "+nf2.format(c.rab))+ln(L("Skonto ","Cash discount ")+pf(o.skonto)+" %","− "+nf2.format(c.sko))
+    +(c.abz?ln(L("Allgemeiner Abzug","General deduction"),"− "+nf2.format(c.abz)):"")+(c.sp?ln(L("Spesen, ohne Rabatt","Expenses, no discount"),"+ "+nf2.format(c.sp)):"")
+    +ln("MWST "+nf1(o.mwst||0)+" %",nf2.format(c.mwSk))+ln(L("Netto nach Skonto, inkl. MWST","Net after cash discount, incl. VAT"),"CHF "+nf2.format(c.totSk),"tot")
+    +(c.sko?ln(L("ohne Skonto (Werkvertrag)","without cash discount (contract)"),nf2.format(c.tot),"sub"):"");}
 function erfSubmit(F,fail,backTo){
   if(F.f==="e-wkv"){
     let bkp=val("fBkpO")||val("fBkp");if(!bkp)return fail(L("Arbeitsgattung antippen (oder unter «Weitere Angaben» eine andere BKP-Position wählen).","Tap the trade (or choose another BKP item under «More»)."));
@@ -278,13 +312,18 @@ function erfSubmit(F,fail,backTo){
     ids.forEach(k=>{if(!q.firms.some(f=>f.k===k))q.firms.push({id:newId("qf"),k,status:"angefragt",asked:iso(TODAY)});});
     S.form=null;S.quote=q.id;saveData();render();const f1=q.firms.find(f=>f.status==="angefragt"&&!f.reqSent);if(f1)mailOpen(mailReq(q,f1));else renderOverlay();
     return toast(ids.length>1?L(`${ids.length} Firmen hinzugefügt: Anfragen senden`,`${ids.length} firms added: send the inquiries`):L("Firma hinzugefügt: Anfrage senden","Firm added: send the inquiry"));}
-  if(F.f==="q-offer"){const f=QFIRM(q,F.w);if(!f)return;const declined=(document.getElementById("fQX")||{}).checked,a=num(val("fQA"));
-    if(!declined&&!(a>0))return fail(L("Offertbetrag eingeben oder «Firma hat abgesagt» wählen.","Enter the offer amount or choose «Firm declined».")+"","fQA");
+  if(F.f==="q-offer"){const f=QFIRM(q,F.w);if(!f)return;const eg=val("fQE")||"erhalten",none=eg!=="erhalten",a=num(val("fQA"));
+    if(!none&&!(a>0))return fail(L("Offertbetrag eingeben oder «Nicht eingereicht» oder «Abgemeldet» antippen.","Enter the offer amount or tap «Not submitted» or «Withdrew».")+"","fQA");
+    const fr=val("fQR")==="f",rfr=fr?num(val("fQRf")):null;if(!none&&fr&&!(rfr>0))return fail(L("Rabatt in Franken eingeben.","Enter the discount in Franken."),"fQRf");
     snap();const dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{};
-    Object.assign(f,{status:declined?"absage":"erhalten",amount:a>0?r2(a):f.amount,spesen:r2(num(val("fQSp"))||0),rabatt:pctVal("fQR"),skonto:pctVal("fQS"),skoDays:parseInt(val("fQSD"),10)||null,mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),note:val("fQN")});
+    if(none)Object.assign(f,{status:eg});
+    else Object.assign(f,{status:"erhalten",amount:r2(a),spesen:r2(num(val("fQSp"))||0),rabatt:fr?0:pctVal("fQR"),rabattFr:fr?r2(rfr):null,skonto:pctVal("fQS"),skoDays:parseInt(val("fQSD"),10)||null,abzug:r2(Math.abs(num(val("fQAb"))||0)),
+      mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),contact:(val("fQC")||"").trim(),bem:val("fQB")||"k",note:val("fQN")});
     if(dr.doc)f.doc=dr.doc;const st=num(val("fQStaff")),k=K(f.k);if(k&&st>0){k.staff=Math.round(st);f.staff=k.staff;}
-    if(declined&&q.rec===f.id)q.rec=null;
-    S.qDraft=null;S.form=null;S.quote=q.id;saveData();render();renderOverlay();return toast(declined?L("Absage vermerkt","Declined noted"):L("Offerte gespeichert","Offer saved"));}
+    /* the contact person is remembered at the firm for the next offer */
+    if(k&&f.contact&&!k.contact)k.contact=f.contact;
+    if(none&&q.rec===f.id)q.rec=null;
+    S.qDraft=null;S.form=null;S.quote=q.id;saveData();render();renderOverlay();return toast(eg==="absage"?L("Abgemeldet vermerkt","Withdrawal noted"):eg==="nein"?L("Nicht eingereicht vermerkt","Not submitted noted"):L("Offerte gespeichert","Offer saved"));}
   if(F.f==="q-decide"){const fid=val("fQDF"),d=val("fQDD"),note=(val("fQDN")||"").trim();if(!fid)return fail(L("Firma antippen.","Tap a firm."));if(!d)return fail(L("Datum des Entscheids fehlt.","Date of the decision missing."),"fQDD");
     if(q.award)return fail(L("Der Werkvertrag besteht schon.","The contract already exists."));
     snap();const ch=q.dec&&(q.dec.fid!==fid||q.dec.d!==d);q.dec={fid,d,note};(q.log=q.log||[]).push({d:iso(TODAY),k:ch?"decchg":"dec",fid,dd:d,note});saveData();
@@ -351,19 +390,22 @@ async function quotePDF(q){
   let y=18;font(10,true);T(F.name||"",20,y);font(9);[F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone,F.email].filter(Boolean).forEach((l,n)=>T(l,20,y+5+n*4.5));
   font(9);[p.client,p.cstreet,[p.czip,p.ccity].filter(Boolean).join(" ")].filter(Boolean).forEach((l,n)=>T(l,200,y+n*4.8));
   y=50;font(15,true);T(L("Offertvergleich ","Offer comparison ")+qName(q),20,y);font(9);gray(1);T(L("Projekt: ","Project: ")+[p.name,p.place].filter(Boolean).join(", ")+L(" · Stand "," · as of ")+fdate(iso(TODAY))+L(" · verfügbar CHF "," · available CHF ")+nf2.format(av),20,y+6);gray(0);
-  y=68;const C=[20,32,128,158,185,212,236,277],H=[L("Rang","Rank"),L("Firma","Firm"),L("Offerte","Offer"),L("Rabatt","Discount"),L("Skonto (möglich)","Cash disc. (possible)"),"MWST",L("Total inkl. MWST","Total incl. VAT"),L("Differenz zum Budget","vs. budget")];
-  font(8,true);H.forEach((h,i)=>T(h,C[i],y,i>=2?{align:"right"}:{}));y+=2;doc.setLineWidth(.2);doc.line(20,y,277,y);y+=6;
-  rk.forEach((x,i)=>{const f=x.f,k=K(f.k)||{},rec=q.rec===f.id;font(9,rec);
-    if(rec){doc.setFillColor(235,245,238);doc.rect(19,y-4.6,259,7,"F");}
-    T(x.tot!=null?String(i+1):"·",C[0],y);T(fit(qFirmName(f)+(f.status==="absage"?L(" (abgesagt)"," (declined)"):""),90),C[1],y);
-    if(x.tot!=null){T(nf2.format(x.a),C[2],y,{align:"right"});T((+f.rabatt||0)+" % · "+nf2.format(x.rab),C[3],y,{align:"right"});T((+f.skonto||0)+" % · "+nf2.format(x.sko),C[4],y,{align:"right"});T(nf2.format(x.mw),C[5],y,{align:"right"});font(9,true);T(nf2.format(x.tot),C[6],y,{align:"right"});font(9,rec);const d=r2(av-x.tot);if(d<0)doc.setTextColor(180,40,30);T((d>=0?"+ ":"- ")+nf2.format(Math.abs(d)),C[7],y,{align:"right"});gray(0);
-      if(x.sko){font(7.5);gray(1);T(skLine(x),C[6],y+3.6,{align:"right"});gray(0);font(9,rec);y+=2.5;}}
-    else{gray(1);T(f.status==="absage"||qOut(f)?"":L("ausstehend","outstanding"),C[2],y,{align:"right"});gray(0);}
-    y+=7.5;if(x.sp){font(7.5);gray(1);T(L(`davon Spesen CHF ${nf2.format(x.sp)}, ohne Rabatt`,`incl. expenses CHF ${nf2.format(x.sp)}, no discount`),C[1],y-3);gray(0);y+=2;}if(f.note){font(7.5);gray(1);T(fit(f.note,120),C[1],y-3);gray(0);y+=2;}});
-  doc.line(20,y-3,277,y-3);y+=4;font(7.5);gray(1);T(L("Rabatt auf die Offerte abgezogen. Skonto nur bei Zahlung innert Frist, darum nicht im Total und nicht in der Rangfolge. MWST auf den Nettobetrag; auf 5 Rappen gerundet. Beträge in CHF.","Discount deducted from the offer. Cash discount only if paid in time, so not in the total nor the ranking. VAT on the net; rounded to 5 Rappen. Amounts in CHF."),20,y);gray(0);y+=10;
+  /* columns as in the offices' award proposals: netto nach Skonto ranks; deviation to the cheapest offer and to the cost estimate */
+  y=68;const low=qCheapest(q),C=[20,30,120,143,163,186,206,234,256,277],H=[L("Rang","Rank"),L("Firma","Firm"),L("Offerte","Offer"),L("Rabatt","Discount"),L("Skonto","Cash disc."),L("Allg. Abzug","Gen. deduct."),"MWST",L("Netto n. Skonto","Net after disc."),L("zur günstigsten","to cheapest"),L("zum KV","to estimate")];
+  font(7.5,true);H.forEach((h,i)=>T(h,C[i],y,i>=2?{align:"right"}:{}));y+=2;doc.setLineWidth(.2);doc.line(20,y,277,y);y+=6;
+  rk.forEach((x,i)=>{const f=x.f,rec=q.rec===f.id;font(8.5,rec);
+    if(rec){doc.setFillColor(235,245,238);doc.rect(19,y-4.6,259,11,"F");}
+    T(x.tot!=null?String(i+1):"·",C[0],y);T(fit(qFirmName(f),86),C[1],y);
+    if(x.tot!=null){T(nf2.format(x.a),C[2],y,{align:"right"});T(+f.rabattFr>0?nf2.format(x.rab):pf(f.rabatt)+" %",C[3],y,{align:"right"});T(pf(f.skonto)+" %",C[4],y,{align:"right"});T(x.abz?"- "+nf2.format(x.abz):"",C[5],y,{align:"right"});T(nf2.format(x.mwSk),C[6],y,{align:"right"});
+      font(8.5,true);T(nf2.format(x.totSk),C[7],y,{align:"right"});font(8.5,rec);const dl=r2(x.totSk-low);T(dl<0.005?"0.00":"+ "+nf2.format(dl),C[8],y,{align:"right"});
+      const dv=av?(x.totSk/av-1)*100:null;if(dv!=null){if(dv>0)doc.setTextColor(180,40,30);T((dv>0?"+ ":"- ")+nf1(Math.abs(dv))+" %",C[9],y,{align:"right"});gray(0);}}
+    else{gray(1);T(f.status==="absage"?L("abgemeldet","withdrew"):f.status==="nein"?L("nicht eingereicht","not submitted"):qOut(f)?"":L("ausstehend","outstanding"),C[2],y,{align:"right"});gray(0);}
+    const meta=x.tot!=null?[f.date?L("Offerte vom ","offer of ")+fdate(f.date):"",f.contact||"",qBem(f),x.sko?skLine(x):"",x.sp?L(`davon Spesen ${nf2.format(x.sp)}, ohne Rabatt`,`incl. expenses ${nf2.format(x.sp)}, no discount`):"",f.note||""].filter(Boolean).join(" · "):"";
+    y+=4;if(meta){font(7);gray(1);T(fit(meta,200),C[1],y);gray(0);y+=3;}y+=3.5;});
+  doc.line(20,y-3,277,y-3);y+=4;font(7.5);gray(1);T(L("Reihenfolge wie im Vergabeantrag: Rabatt, Skonto, allgemeiner Abzug, dann MWST, je auf 5 Rappen. Rangfolge nach dem Betrag netto nach Skonto, «nicht komplett» am Schluss. Der Werkvertrag gilt ohne Skonto. Beträge in CHF.","Order as in award proposals: discount, cash discount, general deduction, then VAT, each to 5 Rappen. Ranked by the amount net after cash discount, «not complete» at the end. The contract is without cash discount. Amounts in CHF."),20,y);gray(0);y+=10;
   const r=q.rec&&got.find(x=>x.f.id===q.rec);
-  if(r){doc.setDrawColor(47,125,79);doc.setLineWidth(.4);doc.roundedRect(20,y-5,257,16,2,2);font(10,true);T(L("Empfehlung zur Vergabe: ","Recommended award: ")+qFirmName(r.f)+", CHF "+nf2.format(r.tot)+L(" inkl. MWST"," incl. VAT"),25,y+1);font(9);
-    const why=[r===best?L("günstigste Offerte","cheapest offer"):L("nicht die günstigste Offerte, siehe Bemerkung","not the cheapest offer, see note"),av?L("Reserve zum Budget CHF ","reserve to budget CHF ")+nf2.format(r2(av-r.tot)):""].filter(Boolean).join(" · ");T(why,25,y+7);doc.setDrawColor(0);y+=24;}
+  if(r){doc.setDrawColor(47,125,79);doc.setLineWidth(.4);doc.roundedRect(20,y-5,257,16,2,2);font(10,true);T(L("Empfehlung zur Vergabe: ","Recommended award: ")+qFirmName(r.f)+", CHF "+nf2.format(r.totSk)+L(" inkl. MWST, netto nach Skonto"," incl. VAT, net after cash discount"),25,y+1);font(9);
+    const why=[r===best?L("günstigste Offerte","cheapest offer"):L("nicht die günstigste Offerte, siehe Bemerkung","not the cheapest offer, see note"),av?L("Reserve zum Budget CHF ","reserve to budget CHF ")+nf2.format(r2(av-r.totSk)):""].filter(Boolean).join(" · ");T(why,25,y+7);doc.setDrawColor(0);y+=24;}
   font(9);T(L("Freundliche Grüsse","Kind regards"),20,y);font(9,true);T(F.name||"",20,y+5);
   const g=signer(0);doc.setLineWidth(.2);doc.line(20,y+22,110,y+22);font(8.5,true);T(g.name||L("Architekt","Architect"),20,y+26.5);
   doc.line(170,y+22,277,y+22);font(8.5,true);T(L("Bauherrschaft: Zuspruch an","Client: award to"),170,y+26.5);font(8);gray(1);T(L("Firma, Datum, Unterschrift","Firm, date, signature"),170,y+30.5);gray(0);
@@ -434,8 +476,8 @@ const sig=()=>{const F=D.firm||{},g=signer(0);return [g.name,F.name].filter(Bool
 function mailBH(q){const p=qP(q),r=q.rec&&qRanked(q).find(x=>x.f.id===q.rec);
   return {kind:"bh",qid:q.id,title:L("Vergleich an die Bauherrschaft","Comparison to the client"),ctx:qName(q)+" · "+p.name,to:p.cemail||"",
     subject:L("Offertvergleich ","Offer comparison ")+qName(q)+" · "+p.name,
-    body:L(`Guten Tag\n\nIm Anhang erhalten Sie den Offertvergleich für ${qName(q)} im Projekt ${p.name}.\n\n${r?`Wir empfehlen die Vergabe an ${qFirmName(r.f)} für CHF ${nf2.format(r.tot)} inkl. MWST.\n\n`:""}Bitte teilen Sie uns mit, an welche Firma der Zuspruch gehen soll.\n\nFreundliche Grüsse\n${sig()}`,
-      `Hello\n\nAttached is the offer comparison for ${qName(q)} in the project ${p.name}.\n\n${r?`We recommend awarding it to ${qFirmName(r.f)} for CHF ${nf2.format(r.tot)} incl. VAT.\n\n`:""}Please let us know which firm should be awarded.\n\nKind regards\n${sig()}`),
+    body:L(`Guten Tag\n\nIm Anhang erhalten Sie den Offertvergleich für ${qName(q)} im Projekt ${p.name}.\n\n${r?`Wir empfehlen die Vergabe an ${qFirmName(r.f)} für CHF ${nf2.format(r.totSk)} inkl. MWST, netto nach Skonto.\n\n`:""}Bitte teilen Sie uns mit, an welche Firma der Zuspruch gehen soll.\n\nFreundliche Grüsse\n${sig()}`,
+      `Hello\n\nAttached is the offer comparison for ${qName(q)} in the project ${p.name}.\n\n${r?`We recommend awarding it to ${qFirmName(r.f)} for CHF ${nf2.format(r.totSk)} incl. VAT, net after cash discount.\n\n`:""}Please let us know which firm should be awarded.\n\nKind regards\n${sig()}`),
     att:{name:L("Offertvergleich","Offer comparison")+" BKP "+q.bkp+".pdf",make:()=>quotePDF(q)}};}
 function mailWV(q){const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),back=fdate(addDays(iso(TODAY),10));
   return {kind:"wv",qid:q.id,fid:f.id,title:L("Zusage und Werkvertrag an ","Award and contract to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
@@ -506,7 +548,8 @@ async function contractPDF(q,o={}){
   sec("4",L("Werkpreis","Contract price"));
   const row=(a,b,bold)=>{need(6);font(9.5,bold);T(a,20,y);T(b,190,y,{align:"right"});y+=5;};
   row(L("Offertbetrag ohne MWST","Offer amount excl. VAT"),"CHF "+nf2.format(c.a));
-  if(c.rab)row(L(`Rabatt ${+f.rabatt||0} %`,`Discount ${+f.rabatt||0} %`),"- "+nf2.format(c.rab));
+  if(c.rab)row(rabTxt(f),"- "+nf2.format(c.rab));
+  if(c.abz)row(L("Allgemeiner Abzug","General deduction"),"- "+nf2.format(c.abz));
   if(c.sp)row(L("Spesen: Fahrt und Übernachtung, ohne Rabatt","Expenses: travel and lodging, no discount"),"+ "+nf2.format(c.sp));
   row(L("MWST ","VAT ")+nf1(f.mwst==null||f.mwst===""?8.1:+f.mwst)+" %",nf2.format(c.mwWV));
   doc.setLineWidth(.3);doc.line(20,y-3.4,190,y-3.4);y+=1;row(L("Werkpreis inkl. MWST","Contract price incl. VAT"),"CHF "+nf2.format(c.totWV),true);
@@ -593,4 +636,18 @@ function seedQuotesDec(){const d=n=>addDays(iso(TODAY),-n);
     {id:newId("qf"),k:f3.id,status:"erhalten",asked:d(28),reqSent:d(28),date:d(11),amount:44100,rabatt:5,skonto:3,skoDays:10,mwst:8.1}];
   const q={id:newId("q"),pid:"p1",bkp:"285",rec:F[0].id,sentBH:d(6),award:null,firms:F,log:F.map(f=>({d:d(28),k:"req",fid:f.id})).concat([{d:d(6),k:"bh"},{d:d(1),k:"dec",fid:F[0].id,dd:d(1),note:L("am Telefon","by phone")}]),dec:{fid:F[0].id,d:d(1),note:L("am Telefon","by phone")}};
   QUOTES().push(q);}
+/* example data for the new comparison fields (fictitious firms and people) */
+function seedQuotesVA(){const d=n=>addDays(iso(TODAY),-n),by=(q,re)=>q&&q.firms.find(f=>re.test(qFirmName(f)));
+  const set=(q,re,o)=>{const f=by(q,re);if(f)Object.keys(o).forEach(x=>{if(f[x]==null||x==="status"||x==="bem")f[x]=o[x];});return f;};
+  const a=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="112");
+  if(a&&!a.award){set(a,/Abbruch Huber/,{contact:"Peter Huber",bem:"k",abzug:160});
+    const kl=set(a,/Demontage Keller/,{contact:"Sandra Keller",bem:"nb"});if(kl&&!(+kl.rabattFr>0)){kl.rabatt=0;kl.rabattFr=400;}
+    set(a,/Brunner Rückbau/,{contact:"Urs Brunner",bem:"nk",note:L("Entsorgung Sonderabfall nicht offeriert","Disposal of hazardous waste not offered")});
+    const st=by(a,/Rückbau Steiner/);if(st&&!qGot(st))st.status="nein";
+    let z=D.contractors.find(k=>k.name==="Rückbau Zehnder AG");if(!z){z={id:newId("k"),name:"Rückbau Zehnder AG",street:"",zip:"",city:"",iban:"",email:k_mail("rueckbau-zehnder"),phone:"",staff:9};D.contractors.push(z);}
+    if(!a.firms.some(f=>f.k===z.id))a.firms.push({id:newId("qf"),k:z.id,status:"absage",asked:d(20),reqSent:d(20)});}
+  const g=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");
+  if(g){set(g,/Zollinger/,{contact:"Anna Zollinger",bem:"k"});set(g,/Baumann/,{contact:"Reto Baumann",bem:"nb"});set(g,/Natur und Garten Meier/,{contact:"Lukas Meier",bem:"k"});}
+  const m=QUOTES().find(x=>x.pid==="p1"&&x.bkp==="285");
+  if(m){set(m,/Malerei Bühler/,{contact:"Thomas Bühler",bem:"k"});set(m,/Farbwerk Steiner/,{contact:"Nina Steiner",bem:"k"});set(m,/Maler Frei/,{contact:"Marco Frei",bem:"nb"});}}
 const k_mail=s=>"offerten@"+s+".example";

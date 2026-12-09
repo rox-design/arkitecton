@@ -62,7 +62,7 @@ document.addEventListener("click",e=>{
       /* the firm list follows the chosen trade (B54) */
       if(el.dataset.for==="fBkp"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=bkp3(el.dataset.v);CBX.fKid.o.open={};const q=document.getElementById("fKid_q"),l=document.getElementById("fKid_l");if(q&&l&&!l.hidden)cbRender(q);}
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
-      if(/^fQ[RS]$/.test(el.dataset.for)){if(el.dataset.v==="x"){const x=document.getElementById(el.dataset.for+"x");if(x)x.focus();}qCalcUpdate();}return;}
+      if(/^fQ[RS]$/.test(el.dataset.for)){if(el.dataset.v==="x"||el.dataset.v==="f"){const x=document.getElementById(el.dataset.for+el.dataset.v);if(x)x.focus();}qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;
@@ -70,6 +70,7 @@ document.addEventListener("click",e=>{
     case "q-more":{if(S.pop&&S.pop.key===id+"|"+el.dataset.c){closePop();return;}S.pconfirm=null;S.pop={kind:"qfirm",key:id+"|"+el.dataset.c,rect:el.getBoundingClientRect(),kb:e.detail===0};renderPop();return;}
     case "q-rm":{const [qid,fid]=id.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)break;snap();q.firms=q.firms.filter(x=>x.id!==fid);if(q.rec===fid)q.rec=null;saveData();S.quote=qid;renderOverlay();render();toast(qFirmName(f)+L(" aus dem Vergleich entfernt"," removed from the comparison"),0,0,1);break;}
     case "q-offer":S.quote=id;S.qDraft=null;openForm("q-offer",id,el.dataset.c);break;
+    case "q-rankok":{const q=QT(id);if(!q)break;q.rk0ok=iso(TODAY);(q.log=q.log||[]).push({d:iso(TODAY),k:"rank"});saveData();render();renderOverlay();break;}
     case "q-rec":{const q=QT(id);if(!q)break;q.rec=q.rec===el.dataset.c?null:el.dataset.c;saveData();render();renderOverlay();break;}
     case "q-pdf":{const q=QT(id);if(q)quotePDF(q);break;}
     case "q-send":{const q=QT(id);if(!q)break;mailOpen(mailBH(q));break;}
@@ -272,7 +273,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
   if(t.id==="fBkpO"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=t.value?bkp3(t.value):(val("fBkp")?bkp3(val("fBkp")):"");CBX.fKid.o.open={};}
   if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const v=placeFromName(t.value);pl.value=v;if(au)au.hidden=!v;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
-  if(/^fQ(A|M|Sp|Rx|Sx)$/.test(t.id))qCalcUpdate();});
+  if(/^fQ(A|M|Sp|Rx|Sx|Rf|Ab)$/.test(t.id))qCalcUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");if(e.target.id==="mTo"){const b=document.getElementById("mToErr");if(b)b.textContent="";}const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
 /* ---------- swipe between the main areas on a phone (same order as the tab bar) ----------

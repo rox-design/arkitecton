@@ -8,7 +8,7 @@ async def main():
     ctx,pg,errs=await start(b,width=1440)
     # without the draft: nothing of the comparison shows up
     await pg.goto(URL+'?raum=e2e#uebersicht');await pg.wait_for_timeout(1500)
-    ok('Beispieldaten haben drei Offertvergleiche (Vergleich offen, Entscheid ausstehend, Zuschlag mit Werkvertrag offen)',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()")=='421:3:bhprep,112:4:decide,285:3:wvopen',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()"))
+    ok('Beispieldaten haben drei Offertvergleiche (Vergleich offen, Entscheid ausstehend, Zuschlag mit Werkvertrag offen)',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()")=='421:3:bhprep,112:5:decide,285:3:wvopen',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()"))
     # calculation as in the office's Excel: discount, then cash discount on the rest, VAT 8.1 %, each to 5 Rappen
     c=await pg.evaluate("qCalc({amount:33850,rabatt:2,skonto:2})")
     ok('Rabatt, Skonto, MWST auf 5 Rappen; Total ohne Skonto, mit Skonto separat',c['rab']==677 and c['sko']==663.45 and c['mw']==2687 and c['tot']==35860 and c['totSk']==35142.8,c)
@@ -38,7 +38,7 @@ async def main():
     ok('Entscheid gespeichert: «Zuschlag an …, Werkvertrag offen», noch kein Werkvertrag',await pg.evaluate(f"(()=>{{const x=QT('{q}');return x.dec&&x.dec.d==='2026-12-05'&&!x.w&&qState(x).k==='wvopen'&&/Zuschlag an .*Werkvertrag offen/.test(qState(x).t)}})()"))
     ok('Datum des Entscheids im Vergleich und im Verlauf','Entscheid der Bauherrschaft vom 05.12.2026' in await pg.inner_text('#overlay') and await pg.evaluate(f"(QT('{q}').log||[]).some(e=>e.k==='dec'&&e.dd==='2026-12-05')"))
     ok('Nach dem Entscheid: Absage senden bei den übrigen Firmen',await pg.locator('#overlay .qacts [data-act=q-no]').count()==2)
-    ok('Im Vergleich: Hauptbetrag ohne Skonto, darunter «mit Skonto», keine Mitarbeiter',(await pg.evaluate(f"(()=>{{const x=qRanked(QT('{q}')).find(x=>x.sko);return !x||document.querySelector('#overlay').textContent.includes(nf2.format(x.tot))&&document.querySelector('#overlay').textContent.includes('mit Skonto '+nf2.format(x.totSk))}})()")) and 'Mitarbeiter' not in await pg.inner_text('#overlay'))
+    ok('Im Vergleich: Hauptbetrag netto nach Skonto, darunter «ohne Skonto», keine Mitarbeiter',(await pg.evaluate(f"(()=>{{const x=qRanked(QT('{q}')).find(x=>x.sko);return !x||document.querySelector('#overlay').textContent.includes(nf2.format(x.totSk))&&document.querySelector('#overlay').textContent.includes('ohne Skonto '+nf2.format(x.tot))}})()")) and 'Mitarbeiter' not in await pg.inner_text('#overlay'))
     await pg.click('#overlay .qfoot [data-act=q-wvnew]');await pg.wait_for_timeout(300)
     ok('Werkvertrag erstellen: vorausgefüllt aus der Offerte, Skonto nicht abgezogen','nicht abgezogen' in await pg.inner_text('#overlay') or await pg.evaluate(f"!+QFIRM(QT('{q}'),QT('{q}').dec.fid).skonto"))
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(500)
@@ -63,7 +63,7 @@ async def main():
     # ask firms through the search field: suggestions first, then typing, then a new firm
     await pg.evaluate("closeAll()");q2=await pg.evaluate("QUOTES().find(q=>q.bkp==='112').id")
     ok('Abbruch-Beispiel: Entscheid der Bauherrschaft ausstehend',await pg.evaluate(f"qState(QT('{q2}')).k==='decide'"))
-    ok('Abbruch-Beispiel: 4 Firmen, 3 Offerten da',await pg.evaluate(f"(()=>{{const q=QT('{q2}');return q.firms.length===4&&q.firms.filter(qGot).length===3}})()"))
+    ok('Abbruch-Beispiel: 5 Firmen, 3 Offerten da, 1 nicht eingereicht, 1 abgemeldet',await pg.evaluate(f"(()=>{{const q=QT('{q2}');return q.firms.length===5&&q.firms.filter(qGot).length===3&&q.firms.filter(f=>f.status==='nein').length===1&&q.firms.filter(f=>f.status==='absage').length===1}})()"))
     await pg.evaluate(f"S.quote='{q2}';openForm('q-ask','{q2}')");await pg.wait_for_timeout(300)
     ok('Firmen anfragen: keine lange Liste, sondern ein Suchfeld',await pg.locator('#overlay .pk').count()==0 and await pg.locator('#fQK_q').count()==1)
     ok('Gemeinde und Versicherung stehen nicht in der Firmenliste',await pg.evaluate("!firmItems('112').some(x=>/Gemeinde|Versicherung/.test(x.l))"))
@@ -80,12 +80,12 @@ async def main():
     await pg.evaluate(f"S.quote='{q2}';renderOverlay()");await pg.wait_for_timeout(200)
     await pg.locator('#overlay [data-act=q-sent][data-v=req]').first.click();await pg.wait_for_timeout(300)
     ok('Anfrage nach Bestätigung gesendet vermerkt, Adresse bei der Firma gemerkt',await pg.evaluate(f"(()=>{{const q=QT('{q2}'),f=q.firms.find(f=>f.reqSent===iso(TODAY));return !!f&&!!f.due&&D.contractors.some(k=>k.email==='info@spezialabbruch.ch'||K(f.k).email)}})()"))
-    ok('Beide angefragt, die neue Firma angelegt',await pg.evaluate(f"QT('{q2}').firms.length===6&&D.contractors.some(k=>k.name==='Spezialabbruch Test AG')"))
+    ok('Beide angefragt, die neue Firma angelegt',await pg.evaluate(f"QT('{q2}').firms.length===7&&D.contractors.some(k=>k.name==='Spezialabbruch Test AG')"))
     # remove a firm through its «···», undo brings it back
     await pg.evaluate("closeAll()");q3=await pg.evaluate("QUOTES().find(q=>q.bkp==='112').id")
     await pg.evaluate(f"S.quote='{q3}';renderOverlay()");await pg.wait_for_timeout(200)
     n0=await pg.evaluate(f"QT('{q3}').firms.length")
-    await pg.locator('#overlay .qmore').last.click();await pg.wait_for_timeout(200)
+    await pg.locator('#overlay .qc',has_text='Spezialabbruch Test AG').locator('.qmore').click();await pg.wait_for_timeout(200)
     await pg.locator('#pop [data-act=q-rm]').click();await pg.wait_for_timeout(300)
     ok('Firma über «···» aus dem Vergleich entfernt',await pg.evaluate(f"QT('{q3}').firms.length")==n0-1)
     ok('Entscheid erfassen bleibt sichtbar, auch wenn Anfragen offen sind',await pg.locator('#overlay .qfoot [data-act=q-decide]').count()==1)

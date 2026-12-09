@@ -273,7 +273,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
   if(t.id==="fBkpO"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=t.value?bkp3(t.value):(val("fBkp")?bkp3(val("fBkp")):"");CBX.fKid.o.open={};}
   if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const v=placeFromName(t.value);pl.value=v;if(au)au.hidden=!v;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
-  if(/^fQ(A|M|Sp|Rx|Sx|Rf|Ab)$/.test(t.id))qCalcUpdate();});
+  if(/^fQ(A|M|Sp|Rx|Sx|Rf|Ab|SD)$/.test(t.id))qCalcUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");if(e.target.id==="mTo"){const b=document.getElementById("mToErr");if(b)b.textContent="";}const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
 /* ---------- swipe between the main areas on a phone (same order as the tab bar) ----------

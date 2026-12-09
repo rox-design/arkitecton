@@ -260,8 +260,9 @@ function erfFormDef(F){
         +`<div class="f wide"><label for="fQA">${L("Offertbetrag CHF, ohne MWST","Offer amount CHF, excl. VAT")}${tag("amount")}</label><input id="fQA" inputmode="decimal" autocomplete="off" value="${v("amount","")===""?"":nf2.format(v("amount",""))}" data-q="1"></div>`
         +`<div class="f">${pkLab(L("Rabatt","Discount")+tag("rabatt"))}${pctPick("fQR",L("Rabatt","Discount"),[0,2,3,5,7],rab,{fr:rfr})}</div>`
         +`<div class="f">${pkLab(L("Skonto","Cash discount")+tag("skonto"))}${pctPick("fQS",L("Skonto","Cash discount"),[0,2,3],sko)}</div>`
-        +fld("fQSD",L("Skonto bei Zahlung innert Tagen","Cash discount if paid within days")+tag("skoDays"),v("skoDays","")||"",{mode:"numeric",hint:L("Steht im Werkvertrag als Zahlungsbedingung, nicht abgezogen.","Goes into the contract as a payment term, not deducted.")})
+        +fld("fQSD",L("Skonto bei Zahlung innert Tagen","Cash discount if paid within days")+tag("skoDays"),v("skoDays","")||"",{mode:"numeric",hint:L("Im Vergleich abgezogen. Im Werkvertrag als Zahlungsbedingung, nicht abgezogen.","Deducted in the comparison. In the contract as a payment term, not deducted.")})
         +fld("fQAb",L("Allgemeiner Abzug (Fr.)","General deduction (CHF)"),ab?nf2.format(ab):"",{mode:"decimal",ph:"0.00",hint:L("Nach dem Skonto abgezogen, vor der MWST.","Deducted after the cash discount, before VAT.")})
+        +`<p class="hint wide qskohint" id="qSkoHint" role="status" hidden><span class="ic warn" aria-hidden="true">!</span> ${L("Tage für das Skonto fehlen, sie stehen im Werkvertrag.","Days for the cash discount are missing, they go into the contract.")}</p>`
         +fld("fQSp",L("Spesen CHF: Fahrt, Übernachtung","Expenses CHF: travel, lodging")+tag("spesen"),v("spesen","")===""||!+v("spesen",0)?"":nf2.format(v("spesen",0)),{mode:"decimal",wide:true,ph:"0.00",hint:L("Ohne Rabatt, im Werkvertrag nach effektivem Aufwand.","No discount; in the contract as effectively spent.")})
         +`<div class="f wide"><div class="calc" id="qCalc"></div></div>`
         +`<div class="f wide">${pkLab(L("Bemerkung","Remark"))}${pks("fQB",[["k",L("komplett","complete")],["nk",L("nicht komplett","not complete")],["nb",L("nicht bereinigt","not adjusted")]],v("bem","k"),{sm:true})}</div>`
@@ -293,7 +294,9 @@ function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;c
   el.innerHTML=ln(L("Offerte","Offer"),nf2.format(c.a))+ln(fr?L("Rabatt Fr.","Discount CHF"):L("Rabatt ","Discount ")+pf(o.rabatt)+" %","− "+nf2.format(c.rab))+ln(L("Skonto ","Cash discount ")+pf(o.skonto)+" %","− "+nf2.format(c.sko))
     +(c.abz?ln(L("Allgemeiner Abzug","General deduction"),"− "+nf2.format(c.abz)):"")+(c.sp?ln(L("Spesen, ohne Rabatt","Expenses, no discount"),"+ "+nf2.format(c.sp)):"")
     +ln("MWST "+nf1(o.mwst||0)+" %",nf2.format(c.mwSk))+ln(L("Netto nach Skonto, inkl. MWST","Net after cash discount, incl. VAT"),"CHF "+nf2.format(c.totSk),"tot")
-    +(c.sko?ln(L("ohne Skonto (Werkvertrag)","without cash discount (contract)"),nf2.format(c.tot),"sub"):"");}
+    +(c.sko?ln(L("ohne Skonto (Werkvertrag)","without cash discount (contract)"),nf2.format(c.tot),"sub"):"");
+  /* only a hint: saving stays possible without the days (Rox 09.12.2026) */
+  const h=document.getElementById("qSkoHint");if(h)h.hidden=!(o.skonto>0&&!String(val("fQSD")||"").trim());}
 function erfSubmit(F,fail,backTo){
   if(F.f==="e-wkv"){
     let bkp=val("fBkpO")||val("fBkp");if(!bkp)return fail(L("Arbeitsgattung antippen (oder unter «Weitere Angaben» eine andere BKP-Position wählen).","Tap the trade (or choose another BKP item under «More»)."));

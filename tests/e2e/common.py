@@ -13,3 +13,7 @@ async def start(b,mobile=False,width=None,room='e2e',**kw):
     await pg.goto(u);await pg.evaluate('localStorage.clear()');await pg.goto(u)
     await pg.click('[data-act="start-example"]');await pg.wait_for_timeout(2500)
     return ctx,pg,errs
+# Screenshots for Rox show what Swiss users see (Rox 09.12.2026): browser in de-CH, dates as 05.12.2026.
+# The date field follows the language of the system, not only the page locale, hence LANG.
+LAUNCH_DE_CH=dict(args=['--lang=de-CH'],env={**os.environ,'LANG':'de_CH.UTF-8','LANGUAGE':'de_CH'})
+async def launch(p):return await p.chromium.launch(**LAUNCH_DE_CH)

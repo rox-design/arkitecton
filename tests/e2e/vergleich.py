@@ -3,10 +3,10 @@ Rabatt in % oder Fr.; Abweichung zur günstigsten und zum KV; Datum, Kontaktpers
 Hinweis bei geänderter Rangfolge; Werkvertrag ohne Skonto. Nur fiktive Zahlen."""
 import asyncio
 from playwright.async_api import async_playwright
-from common import ok,done,start
+from common import ok,done,start,launch
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch()
+    b=await launch(p)
     for mobile,w,tag in ((False,1440,'Desktop'),(True,320,'320 px')):
       ctx,pg,errs=await start(b,mobile=mobile,width=w,room='vgl'+str(w))
       q285=await pg.evaluate("QUOTES().find(q=>q.bkp==='285').id");q112=await pg.evaluate("QUOTES().find(q=>q.bkp==='112').id")
@@ -26,7 +26,14 @@ async def main():
       ok(tag+': «nicht eingereicht» und «abgemeldet»','nicht eingereicht' in t and 'abgemeldet' in t)
       order=await pg.evaluate(f"qRanked(QT('{q112}')).map(x=>x.f.status==='erhalten'?(x.f.bem||'k'):x.f.status).join()")
       ok(tag+': Reihenfolge: Offerten, «nicht komplett» am Schluss, dann ohne Offerte',order=='k,nb,nk,nein,absage',order)
+      ok(tag+': Rangnummer sichtbar',await pg.locator('#overlay .qc .qrk').first.is_visible() and (await pg.locator('#overlay .qc .qrk').first.inner_text()).strip()=='1')
       ok(tag+': kein seitliches Scrollen',await pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+      # PDF of the comparison from the unchanged example data
+      if not mobile:
+        async with pg.expect_download(timeout=20000) as d: await pg.evaluate(f"quotePDF(QT('{q112}'))")
+        dl=await d.value
+        ok(tag+': Vergleich als PDF ohne Fehler',dl.suggested_filename.startswith('Offertvergleich_BKP-112'),dl.suggested_filename)
+        pass
       # the offer form: discount in Fr., general deduction, remark, contact
       fid=await pg.evaluate(f"QT('{q112}').firms.find(f=>/Huber/.test(qFirmName(f))).id")
       await pg.evaluate(f"openForm('q-offer','{q112}','{fid}')");await pg.wait_for_timeout(300)
@@ -35,10 +42,12 @@ async def main():
       calc=await pg.inner_text('#qCalc')
       # 20000 - 1000 = 19000; Skonto 2 % = 380; Abzug 500 -> 18120; MWST 8.1 % = 1467.70 -> 19587.70; ohne Skonto 18500 + 1498.50 = 19998.50
       ok(tag+': Rechnung im Formular: Rabatt Fr., Skonto, Abzug, MWST',"19'587.70" in calc and "19'998.50" in calc and 'Allgemeiner Abzug' in calc,calc.replace('\n',' | '))
-      await pg.click('#overlay [data-for=fQB][data-v=nb]');await pg.fill('#fQC','Test Kontakt')
+      ok(tag+': Skonto ohne Tage: Hinweis, Speichern bleibt möglich',await pg.locator('#qSkoHint').is_visible() and 'Tage für das Skonto fehlen' in await pg.inner_text('#qSkoHint'))
+      ok(tag+': Hinweis unter den Tagen: im Vergleich abgezogen, im Werkvertrag nicht','Im Vergleich abgezogen. Im Werkvertrag als Zahlungsbedingung, nicht abgezogen.' in await pg.inner_text('#overlay'))
+      await pg.click('#overlay [data-for=fQB][data-v=nb]');await pg.fill('#fQC','Martin Huber')
       await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(300)
       f=await pg.evaluate(f"(()=>{{const f=QFIRM(QT('{q112}'),'{fid}');return [f.rabattFr,f.rabatt,f.abzug,f.bem,f.contact,qCalc(f).totSk,qCalc(f).totWV]}})()")
-      ok(tag+': Offerte gespeichert mit Rabatt Fr., Abzug, Bemerkung, Kontakt',f==[1000,0,500,'nb','Test Kontakt',19587.7,19998.5],f)
+      ok(tag+': Offerte gespeichert mit Rabatt Fr., Abzug, Bemerkung, Kontakt',f==[1000,0,500,'nb','Martin Huber',19587.7,19998.5],f)
       # not submitted
       fid2=await pg.evaluate(f"QT('{q112}').firms.find(f=>/Brunner/.test(qFirmName(f))).id")
       await pg.evaluate(f"openForm('q-offer','{q112}','{fid2}')");await pg.wait_for_timeout(300)
@@ -52,12 +61,6 @@ async def main():
       await pg.evaluate(f"closeAll();S.quote='{q285}';openForm('q-award','{q285}')");await pg.wait_for_timeout(300)
       ok(tag+': Werkvertrag-Formular zeigt Werkpreis ohne Skonto',await pg.evaluate(f"document.querySelector('#overlay').textContent.includes(nf2.format(qCalc(QFIRM(QT('{q285}'),QT('{q285}').dec.fid)).totWV))"))
       await pg.evaluate("closeAll()")
-      # PDF of the comparison is built without error
-      if not mobile:
-        async with pg.expect_download(timeout=20000) as d: await pg.evaluate(f"quotePDF(QT('{q112}'))")
-        dl=await d.value
-        ok(tag+': Vergleich als PDF ohne Fehler',dl.suggested_filename.startswith('Offertvergleich_BKP-112'),dl.suggested_filename)
-        await dl.save_as('/tmp/vergleich112.pdf')
       ok(tag+': keine Skriptfehler',not errs,errs)
     await b.close()
   done()

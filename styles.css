@@ -1534,7 +1534,6 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (max-width:340px){.qkpi{grid-template-columns:1fr}}
 @media (max-width:480px){
   .qhead{padding:0 56px 8px 14px}.qhead span:first-child{visibility:hidden}
-  .qrk{display:none}
   .qacts{padding:2px 10px 10px 14px}
   .qacts .btn{flex:1}
 }
@@ -1673,4 +1672,9 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .notice.qrank{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:4px 0 12px;align-items:center;flex-wrap:wrap}
 .notice.qrank>span:nth-child(2){flex:1 1 220px}
 /* with the two deviations the amount block is wider: below 520 px it goes under the name, left aligned, so the name keeps its width */
-@media (max-width:520px){.qhead span:first-child{display:none}.qpick{flex-wrap:wrap;row-gap:6px}.qm{flex:1 1 100%}.qv{flex:1 1 100%;align-items:flex-start;text-align:left}}
+/* the rank stays visible on the phone (Rox 09.12.2026): number left, name and amount beside it */
+@media (max-width:520px){.qhead span:first-child{display:none}.qhead{padding-left:50px}.qpick{flex-wrap:wrap;row-gap:6px}.qm{flex:1 1 calc(100% - 36px)}.qv{flex:1 1 100%;align-items:flex-start;text-align:left;padding-left:36px}.qrk{align-self:flex-start;margin-top:1px}}
+.qskohint{display:flex;gap:8px;align-items:center;color:var(--ink)}.qskohint[hidden]{display:none}
+.qskohint{grid-column:1/-1}.qskohint .ic{flex:none}
+/* «Eingang»: three answers side by side when they fit, never broken inside a word */
+.pks[data-for="fQE"]{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.pks[data-for="fQE"] .pk{hyphens:none;word-break:keep-all}

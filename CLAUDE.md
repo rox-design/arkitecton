@@ -48,7 +48,7 @@ Live: https://rox-design.github.io/arkitecton/ · Inhaber: Rox (rox-design).
 2. Version in `app/index.html` erhöhen (alle `?v=` gleich): `sed -i 's/ALT/NEU/g' app/index.html`, Format `JJJJMMTT` plus Buchstabe.
 3. `tests/check_all.sh` (Unit-Tests und Layout, Tippziele mindestens 40 px). Bei grösseren Änderungen zusätzlich `tests/run_e2e.sh` (Abläufe, Seitenmuster, Navigation, mehrere Tabs, eingeschleuster Code, Barrierefreiheit, 320 px).
 4. Vor dem Melden jede betroffene Seite gegen die abgemachten Muster prüfen und Rox das Ergebnis zeigen, nicht nur die Tests.
-5. Selbst im Browser ansehen (Desktop und Handy, auch 320 px), bevor es Rox gemeldet wird.
+5. Selbst im Browser ansehen (Desktop und Handy, auch 320 px), bevor es Rox gemeldet wird. Screenshots für Rox immer mit Browser auf `de-CH` (`launch()` in `tests/e2e/common.py`), damit Daten und Zahlen so erscheinen wie bei den Nutzern.
 6. Commit mit klarer Beschreibung, dann `git push` auf `main`. Rox immer den Link der Landingpage geben (https://rox-design.github.io/arkitecton/), bei Änderungen an der App zusätzlich den App-Link mit `?v=<Version>`.
 
 ## Anmeldung

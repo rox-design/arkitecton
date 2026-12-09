@@ -402,7 +402,7 @@ function sheetHTML(){
   /* a Handwerker tile opens exactly the contracts or contractors it counts; a row opens the contractor */
   if(/^kw:/.test(S.sheet)){const f=S.sheet.slice(3),{all,kMiss,FL}=kData();
     let rows;
-    if(f==="missing")rows=kMiss.map(k=>row({act:"open-k",id:k.id,c:"warn",title:esc(k.name),meta:L("Fehlt: ","Missing: ")+esc(missingOf(k).join(", ")),amt:"",label:"",lc:"warn"})).join("");
+    if(f==="missing")rows=kMiss.map(k=>row({act:"open-k",id:k.id,c:"warn",title:esc(k.name),meta:L("Fehlt: ","Missing: ")+esc(missingInfo(k).join(", ")),amt:"",label:"",lc:"warn"})).join("");
     else{const li=f==="all"?all:all.filter(FL[f]);
       rows=li.map(x=>{const sum=x.w.sum||0,pc=sum?Math.round(x.billed/sum*100):0,over=sum&&x.billed>sum;
         return row({act:"open-k",id:x.k.id,c:over?"crit":x.billed?"ok":"n",title:esc(x.k.name),meta:"BKP "+x.w.bkp+" "+esc(bName(x.w.bkp)),

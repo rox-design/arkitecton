@@ -108,7 +108,8 @@ function viewFirm(){
   const trow=x=>`<button type="button" class="ainv-r" data-act="p-open" data-id="${x.id}" data-p="${x.pid}" data-k="${x.kind}"><span><b>${esc(x.who)}</b><small>${esc(x.no)} · ${fdate(x.date)}</small></span><span>${esc(x.pname)}</span><span>${x.kind==="inv"?L("Handwerker","Contractor"):L("Honorar","Fee")}</span><span class="r">${chf(x.amt)}</span><span><i class="pillst l-${x.c}"><i class="dot"></i>${x.lab}</i></span><span class="r mute">${x.remSent?x.remSent+L(". gesendet",". sent"):""}${x.remSent&&(x.remDue||x.early)?"<br>":""}${x.remDue?`<span class="l-crit">${x.remDue+L(". fällig",". due")}</span>`:x.early?`<span class="l-warn">${x.early+L(". ab ",". from ")+fdate(x.earlyFrom)}</span>`:""}</span></button>`;
   /* the next step keeps only what the tiles and the table do not show: missing details, tenders, firm documents */
   const pts=[];
-  D.projects.filter(p=>!p.closed).forEach(p=>withP(p.id,()=>{missingTasks().forEach(x=>pts.push({c:"warn",title:L("Angaben ergänzen","Complete details"),meta:esc(x.k.name)+" · "+x.m.join(", "),label:"",act:"open-k",ex:`data-id="${x.k.id}"`}));}));
+  /* missing details belong to the firm, not the project: one entry per firm even if it works in several projects (B52) */
+  const seenK=new Set();D.projects.filter(p=>!p.closed).forEach(p=>withP(p.id,()=>{missingTasks().filter(x=>!seenK.has(x.k.id)&&seenK.add(x.k.id)).forEach(x=>pts.push({c:"warn",title:L("Angaben ergänzen","Complete details"),meta:esc(x.k.name)+" · "+x.m.join(", "),label:"",act:"open-k",ex:`data-id="${x.k.id}"`}));}));
   tenderTasks().forEach(x=>pts.push({c:x.c,title:esc(x.title),meta:esc(x.meta||tx(x.t.title)),label:x.label,act:"open-t",ex:`data-id="${x.t.id}"`}));
   docsFor("firm","firm").map(d=>[d,docValid(d)]).filter(([,v])=>v&&v.c!=="ok").forEach(([d,v])=>pts.push({c:v.c,title:L("Unterlage erneuern","Renew document"),meta:esc(d.name),label:v.t,act:"nav",ex:'data-v="profil"'}));
   return `<div class="page hov">
@@ -171,9 +172,9 @@ function kData(){
   const loose=D.contractors.filter(k=>k.pid===D.pid&&!D.contracts.some(w=>w.k===k.id));
   const st=w=>{const li=D.invoices.filter(i=>i.w===w.id&&live(i)&&counted(i));const billed=r2(li.reduce((a,i)=>a+net(i),0)),ret=r2(li.reduce((a,i)=>a+retention(i),0));return {billed,ret};};
   const all=ws.map(w=>({w,k:K(w.k),...st(w)}));
-  const kMiss=[...new Set([...all.map(x=>x.k),...loose])].filter(k=>missingOf(k).length);
+  const kMiss=[...new Set([...all.map(x=>x.k),...loose])].filter(k=>missingInfo(k).length);
   const T={sum:r2(all.reduce((a,x)=>a+(x.w.sum||0),0)),billed:r2(all.reduce((a,x)=>a+x.billed,0)),ret:r2(all.reduce((a,x)=>a+x.ret,0))};
-  const FL={billed:x=>x.billed>0,ret:x=>x.ret>0,missing:x=>missingOf(x.k).length>0};
+  const FL={billed:x=>x.billed>0,ret:x=>x.ret>0,missing:x=>missingInfo(x.k).length>0};
   return {all,loose,kMiss,T,FL};
 }
 function viewContractors(){
@@ -191,7 +192,7 @@ function viewContractors(){
   /* no list of contracts below the tiles: the tile «Werkverträge» opens them. Only contractors without a contract
      (not counted by any tile) and the empty state remain here */
   const looseSec=!all.length&&!loose.length?`<section><div class="rows"><div class="empty"><span>${L("Noch keine Handwerker in diesem Projekt. Mit + fügen Sie einen hinzu.","No contractors in this project yet. Use + to add one.")}</span></div></div>${addRow(L("Handwerker erfassen","Add contractor"),'data-act="sheet" data-k="k-add"')}</section>`
-    :loose.length?`<section><div class="sh"><h2>${L("Ohne Werkvertrag","Without contract")}</h2><span class="cnt">${loose.length}</span></div><div class="rows">${loose.map(k=>row({act:"open-k",id:k.id,c:"n",title:esc(k.name),meta:missingOf(k).length?L("Fehlt: ","Missing: ")+esc(missingOf(k).join(", ")):"",amt:"",label:L("Werkvertrag erfassen","Add contract"),lc:"n"})).join("")}</div></section>`:"";
+    :loose.length?`<section><div class="sh"><h2>${L("Ohne Werkvertrag","Without contract")}</h2><span class="cnt">${loose.length}</span></div><div class="rows">${loose.map(k=>row({act:"open-k",id:k.id,c:"n",title:esc(k.name),meta:missingInfo(k).length?L("Fehlt: ","Missing: ")+esc(missingInfo(k).join(", ")):"",amt:"",label:L("Werkvertrag erfassen","Add contract"),lc:"n"})).join("")}</div></section>`:"";
   return `<div class="page kpage">
     ${ph(p?esc(p.name):L("Büro","Office"),L("Handwerker","Contractors"),"",plus+more)}
     <div class="stats s4">${tile("",L("Werkverträge","Contracts"),chf(T.sum,false),nV===1?L("1 Vertrag","1 contract"):nV+" "+L("Verträge","contracts"),nV)}${tile("billed",L("Abgerechnet","Billed"),chf(T.billed,false),(T.sum?Math.round(T.billed/T.sum*100):0)+" %",all.filter(FL.billed).length)}${tile("ret",L("Rückbehalt","Retention"),chf(T.ret,false),(n=>n===1?L("1 Vertrag","1 contract"):n+" "+L("Verträge","contracts"))(all.filter(FL.ret).length),all.filter(FL.ret).length)}${missTile}</div>
@@ -224,7 +225,7 @@ function viewContractor(k){
   if(S.kOpen==null||S.kOpen.k!==k.id)S.kOpen={k:k.id,ids:{}};
   const isOpen=pid=>pid in S.kOpen.ids?S.kOpen.ids[pid]:pid===cur;
   const invOf=ws=>D.invoices.filter(i=>ws.some(w=>w.id===i.w)).sort((a,c)=>toDate(a.date)-toDate(c.date));
-  const lead=(k.city?esc(k.street)+", "+esc(k.zip)+" "+esc(k.city):`<span class="neg">${L("Adresse fehlt","Address missing")}</span>`)+(k.iban?"":` · <span class="neg">${L("IBAN fehlt","IBAN missing")}</span>`)+(k.staff?" · "+L("Anzahl Mitarbeitende (ca.) ","Number of staff (approx.) ")+esc(k.staff):"");
+  const lead=(k.city?esc(k.street)+", "+esc(k.zip)+" "+esc(k.city):`<span class="neg">${L("Adresse fehlt","Address missing")}</span>`)+(k.iban?"":" · "+L("IBAN: nicht erfasst","IBAN: not recorded"))+(k.staff?" · "+L("Anzahl Mitarbeitende (ca.) ","Number of staff (approx.) ")+esc(k.staff):"");
   const tools=ib("edit",L("Bearbeiten","Edit"),`data-act="form" data-f="contractor" data-id="${k.id}"`)+(CW(k.id)?excelBtn("k:"+k.id):"");
   const addHere=P()&&!pids.includes(cur)?`<div class="empty"><span>${L("Kein Werkvertrag in ","No contract in ")}${esc(P().name)}.</span><button type="button" class="btn primary" data-act="form" data-f="contract" data-id="${k.id}">${L("Werkvertrag erfassen","Add contract")}</button></div>`:"";
   const group=(pid,inner,count)=>{const p=PJ(pid);return `<details class="site" data-pid="${pid}"${isOpen(pid)?" open":""}><summary><span class="sn">${esc(p.name)}${p.place?`<span class="sp"> · ${esc(p.place)}</span>`:""}</span><span class="sc">${count}</span></summary><div class="in">${inner}</div></details>`;};
@@ -264,7 +265,7 @@ function viewContractor(k){
   }
   const inW=S.wid&&W(S.wid)&&W(S.wid).k===k.id;
   /* next step for this contractor: missing details, invoices to check or queried, contracts without an offer, documents running out */
-  function kPoints(){const mk=missingOf(k),kp=[];
+  function kPoints(){const mk=missingInfo(k),kp=[];
   if(mk.length)kp.push({act:"form",ex:`data-f="contractor" data-id="${k.id}"`,c:"warn",title:L("Angaben ergänzen","Complete details"),meta:L("Fehlt: ","Missing: ")+mk.join(", "),label:""});
   invOf(all).filter(i=>(i.status==="pruefen"||i.status==="rueckfrage")&&live(i)).forEach(i=>{const dd=daysTo(i.due),q=i.status==="rueckfrage",w=W(i.w);kp.push({act:"p-open",ex:`data-id="${i.id}" data-p="${w.pid}" data-k="inv"`,c:q?"crit":dueTone(dd),title:(q?L("Rückfrage klären","Resolve query"):L("Rechnung prüfen","Check invoice")),meta:typeLabel(i)+" · "+esc(PJ(w.pid).name),amt:chf(i.gross,false),label:dueText(dd)});});
   all.filter(w=>!PJ(w.pid).closed&&!compare(w)&&!w.offerPdf).forEach(w=>kp.push({act:"open-w",ex:`data-id="${w.id}"`,c:"n",title:L("Offerte ablegen","Add the offer"),meta:"BKP "+w.bkp+" "+esc(bName(w.bkp))+" · "+esc(PJ(w.pid).name),label:""}));

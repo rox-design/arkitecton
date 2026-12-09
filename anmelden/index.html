@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anmelden (bald verfügbar) · arkitecton</title>
+<link rel="icon" href="../icon-192.png">
+<style>
+/* Anmelden ist noch nicht möglich (Entscheid Rox 08.12.2026): ehrlich sagen, warum, und zur Testversion führen. «bald verfügbar» entfällt, sobald die Anmeldung echt ist. */
+@font-face{font-family:"Instrument Sans";font-style:normal;font-display:swap;font-weight:400 700;font-stretch:75% 100%;src:url(../fonts/instrument-sans-latin-standard-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Instrument Sans";font-style:normal;font-display:swap;font-weight:400 700;font-stretch:75% 100%;src:url(../fonts/instrument-sans-latin-ext-standard-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--bg:#fafaf8;--raise:#fff;--soft:#f3f3ef;--ink:#141414;--muted:#66665f;--faint:#8a8a83;--line:#e6e6e1;--line2:#d9d9d3;--mark:#e03a1e;--crit:#c0392b;--font:"Instrument Sans","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#111110;--raise:#191918;--soft:#1d1d1c;--ink:#ededea;--muted:#9b9b94;--faint:#77776f;--line:#2a2a28;--line2:#353532;--mark:#ff5a3c;--crit:#ff6b5a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
+header{padding:20px 24px}
+.logo{display:inline-flex;align-items:center;gap:10px;min-height:40px;text-decoration:none;font-weight:600;font-size:1.125rem}
+.logo svg{width:28px;height:28px}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+.box{width:100%;max-width:480px}
+h1{font-weight:400;font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.1;letter-spacing:-.025em;margin:0}
+.box p{color:var(--muted);margin:16px 0 0}
+.box ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.box li{display:flex;gap:10px;align-items:flex-start}
+.box li::before{content:"";flex:0 0 8px;height:8px;margin-top:9px;background:var(--mark);border-radius:2px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line2)}
+</style>
+</head>
+<body>
+<header><a class="logo" href="../"><svg viewBox="0 0 30 30" aria-hidden="true"><rect fill="currentColor" x="3" y="20" width="24" height="7"/><rect fill="currentColor" x="7" y="9" width="9" height="11"/><rect fill="currentColor" x="16" y="14" width="7" height="6"/><rect fill="#ff4a2b" x="16" y="3" width="6" height="6"/></svg>arkitecton</a></header>
+<main><div class="box">
+  <h1>Anmelden ist bald verfügbar</h1>
+  <p>Konten kommen, sobald arkitecton über einen Server läuft. Bis dahin gilt:</p>
+  <ul>
+    <li>Die Testversion läuft ohne Anmeldung.</li>
+    <li>Deine Daten bleiben in deinem Browser auf diesem Gerät. Nichts geht an einen Server.</li>
+    <li>Eine Sicherung deiner Daten kannst du im Büroprofil herunterladen.</li>
+  </ul>
+  <div class="acts"><a class="btn" href="../app/">Testversion öffnen</a><a class="btn ghost" href="../">Zur Startseite</a></div>
+</div></main>
+</body>
+</html>

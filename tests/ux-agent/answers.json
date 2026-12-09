@@ -120,8 +120,8 @@
     "eingaben": 4,
     "ende": "Partner gewählt, Team zugewiesen, Unterlagen abgehakt, Angebot als eingereicht gespeichert",
     "stand": "navigation 08.12.2026",
-    "bestaetigt": "",
-    "hinweis": "Kästchen bestätigen ist in diesem Test erlaubt (Agent spielt den Architekten). Neu seit 04.12.2026: Unterlage ohne Dokument fragt nach dem Grund (je 2 Klicks), Partnerbüro über «Entwurf prüfen», «Angaben stimmen». Noch nicht von Rox bestätigt."
+    "bestaetigt": "09.12.2026",
+    "hinweis": "Kästchen bestätigen ist in diesem Test erlaubt (Agent spielt den Architekten). Neu seit 04.12.2026: Unterlage ohne Dokument fragt nach dem Grund (je 2 Klicks), Partnerbüro über «Entwurf prüfen», «Angaben stimmen». Weg von Rox bestätigt am 09.12.2026 («Unterschrieben», «Auf Papier»)."
    },
    "erreichbar": true,
    "sackgassen": []

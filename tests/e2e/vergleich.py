@@ -37,11 +37,14 @@ async def main():
       # the offer form: discount in Fr., general deduction, remark, contact
       fid=await pg.evaluate(f"QT('{q112}').firms.find(f=>/Huber/.test(qFirmName(f))).id")
       await pg.evaluate(f"openForm('q-offer','{q112}','{fid}')");await pg.wait_for_timeout(300)
-      await pg.fill('#fQA',"20'000.00");await pg.click('#overlay [data-for=fQR][data-v=f]');await pg.fill('#fQRf','1000');await pg.click('#overlay [data-for=fQS][data-v="2"]')
+      await pg.fill('#fQA',"20'000.00");await pg.click('#overlay [data-for=fQRu][data-v=chf]');await pg.fill('#fQRv','1000');await pg.fill('#fQSv','2')
+      bx=await pg.evaluate("(()=>{const a=document.getElementById('fQRv').getBoundingClientRect(),b=document.querySelector('.pks[data-for=fQRu]').getBoundingClientRect();return [Math.abs(a.top+a.height/2-(b.top+b.height/2))<4,b.left>=a.right]})()")
+      ok(tag+': Rabatt: Feld und Umschalter auf derselben Zeile',bx==[True,True],bx)
+      ok(tag+': kein «Fr.» mehr im Rabatt','Fr.' not in await pg.locator('#fQRv').evaluate("e=>e.closest('.f').innerText"))
       await pg.fill('#fQAb','500');await pg.dispatch_event('#fQAb','input');await pg.wait_for_timeout(150)
       calc=await pg.inner_text('#qCalc')
       # 20000 - 1000 = 19000; Skonto 2 % = 380; Abzug 500 -> 18120; MWST 8.1 % = 1467.70 -> 19587.70; ohne Skonto 18500 + 1498.50 = 19998.50
-      ok(tag+': Rechnung im Formular: Rabatt Fr., Skonto, Abzug, MWST',"19'587.70" in calc and "19'998.50" in calc and 'Allgemeiner Abzug' in calc,calc.replace('\n',' | '))
+      ok(tag+': Rechnung im Formular: Rabatt CHF, Skonto, Abzug, MWST',"19'587.70" in calc and "19'998.50" in calc and 'Allgemeiner Abzug' in calc,calc.replace('\n',' | '))
       ok(tag+': Skonto ohne Tage: Hinweis, Speichern bleibt möglich',await pg.locator('#qSkoHint').is_visible() and 'Tage für das Skonto fehlen' in await pg.inner_text('#qSkoHint'))
       ok(tag+': Hinweis unter den Tagen: im Vergleich abgezogen, im Werkvertrag nicht','Im Vergleich abgezogen. Im Werkvertrag als Zahlungsbedingung, nicht abgezogen.' in await pg.inner_text('#overlay'))
       await pg.click('#overlay [data-for=fQB][data-v=nb]');await pg.fill('#fQC','Martin Huber')

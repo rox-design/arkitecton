@@ -1685,3 +1685,11 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .qva>div:first-child{display:flex;flex-direction:column;gap:2px;flex:1 1 220px}.qva span{color:var(--muted);font-size:.875rem}
 .qva-b{display:flex;gap:8px}.qva-b .btn{min-height:40px}
 .qdecdoc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.qdecdoc #qDecDoc{color:var(--ok,#2f7d4f);font-size:.875rem}
+/* Rabatt and Skonto typed (09.12.2026): field and unit toggle on one line, also at 320 px; the toggle shows the unit */
+.unitrow{display:flex;gap:8px;align-items:stretch}
+.unitrow input{flex:1 1 auto;min-width:0;width:auto}
+.unitrow .pks.pkchip{flex:none;flex-wrap:nowrap;align-items:stretch;gap:0;margin:0;padding:3px;border-radius:12px;background:var(--hover)}
+.unitrow .pks.pkchip .pk{min-height:40px;min-width:48px;padding:0 12px;justify-content:center;border-radius:9px;background:transparent;font-size:.875rem}
+.unitrow .pks.pkchip .pk{color:var(--muted);min-height:0}.unitrow .pks.pkchip .pk.on{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:500}
+.sfx{position:relative}.sfx input{padding-right:36px}
+.sfx span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}

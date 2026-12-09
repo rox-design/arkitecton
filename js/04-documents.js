@@ -341,6 +341,8 @@ function runMigrations(){
   if(!D.mig.qva1){D.mig.qva1=1;if(D.example)seedQuotesVA();}
   /* comparisons so far were ranked without cash discount: keep that order once, so a changed ranking is shown, not changed silently */
   if(!D.mig.qrank1){D.mig.qrank1=1;QUOTES().forEach(q=>{if(!q.rk0&&q.firms.filter(qGot).length>=2)q.rk0=qRankOld(q);});}
+  /* Vergabeantrag (Entscheid Rox 09.12.2026): one comparison ready for a proposal, and the origin of the example decision */
+  if(!D.mig.qva2){D.mig.qva2=1;if(D.example)seedQuotesVA2();}
   if(!D.mig.prep1){D.mig.prep1=1;const q=D.example&&QUOTES().find(x=>x.pid==="p1"&&x.bkp==="421");if(q&&!q.sentBH&&!q.award&&!(q.prep||[]).length){const p=D.projects.find(x=>x.id===q.pid)||{};q.prep=[{kind:"bh",fid:null,to:realMail(p.cemail)||"",d:addDays(iso(TODAY),-1),due:null}];}}
   if(!D.mig.feeno){D.mig.feeno=1;const by={};FEES().slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(f=>{const y=String(f.date).slice(0,4);by[y]=(by[y]||0)+1;f.no=y+"-"+String(by[y]).padStart(3,"0");const r=makeRef(f.no);if(f.refType===r.type)f.ref=r.ref;});}
 }

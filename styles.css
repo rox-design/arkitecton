@@ -1677,4 +1677,11 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .qskohint{display:flex;gap:8px;align-items:center;color:var(--ink)}.qskohint[hidden]{display:none}
 .qskohint{grid-column:1/-1}.qskohint .ic{flex:none}
 /* «Eingang»: three answers side by side when they fit, never broken inside a word */
-.pks[data-for="fQE"]{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}.pks[data-for="fQE"] .pk{hyphens:none;word-break:keep-all}
+/* answers that are words, not numbers: as many side by side as fit, never broken inside a word */
+.pks[data-for="fQE"],.pks[data-for="fQDS"],.pks[data-for="fVAW"]{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.pks[data-for="fQE"] .pk,.pks[data-for="fQDS"] .pk,.pks[data-for="fVAW"] .pk{hyphens:none;word-break:keep-all;overflow-wrap:normal}
+@media (max-width:400px){.pks[data-for="fQE"],.pks[data-for="fQDS"],.pks[data-for="fVAW"]{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
+/* Vergabeantrag (09.12.2026): the proposal under the state line, and the optional record of the decision */
+.qva{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.qva>div:first-child{display:flex;flex-direction:column;gap:2px;flex:1 1 220px}.qva span{color:var(--muted);font-size:.875rem}
+.qva-b{display:flex;gap:8px}.qva-b .btn{min-height:40px}
+.qdecdoc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.qdecdoc #qDecDoc{color:var(--ok,#2f7d4f);font-size:.875rem}

@@ -456,7 +456,7 @@ function fitCharts(){document.querySelectorAll(".income .chart svg").forEach(s=>
 window.addEventListener("resize",()=>requestAnimationFrame(fitCharts));
 function renderOverlay(){queueMicrotask(fitCharts);
   /* team: opened from a role (e.g. «überbucht»), the person of that role gets the focus */
-  queueMicrotask(()=>{if(S.form&&S.form.f==="crew"&&S.form.w!=null&&!S.form.focused){const e=document.getElementById("cm"+S.form.w);if(e){S.form.focused=1;e.focus();e.scrollIntoView({block:"center"});}}});queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
+  queueMicrotask(()=>{if(S.form&&S.form.f==="crew"&&S.form.w!=null&&!S.form.focused){const e=document.getElementById("cm"+S.form.w);if(e){S.form.focused=1;e.focus();e.scrollIntoView({block:"center"});}}});queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();if(S.form&&S.form.f==="q-va")vaRegieUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
   const o=document.getElementById("overlay");let h="";
   if(S.dscan) h=dscanHTML(); else if(S.mail) h=mailHTML(); else if(S.form) h=formHTML(); else if(S.quote) h=quoteHTML(); else if(S.bulk) h=bulkHTML(); else if(S.modal) h=captureHTML(); else if(S.sheet) h=sheetHTML(); else if(S.kvx) h=kvHTML(); else if(S.drawer&&INV(S.drawer)) h=drawerHTML(INV(S.drawer)); else if(S.fdrawer&&FE(S.fdrawer)) h=feeDrawerHTML(FE(S.fdrawer));
   o.innerHTML=h;o.classList.toggle("on",!!h);{const t=document.getElementById("toast");if(t){t.classList.toggle("top",!!h);if(h&&t.dataset.hint)t.classList.remove("on");}}
@@ -577,6 +577,10 @@ async function handleImport(kind,file,id){
     if(!r.rows.length)return toast(L("Keine BKP-Positionen mit Betrag gefunden. Erwartet: BKP-Nummer, Bezeichnung, Betrag.","No BKP items with amounts found. Expected: BKP number, name, amount."));
     D.pid=p.id;S.kvDraft={pid:p.id,name:file.name,total:r.total,groups:r.groups,names:r.names||{},rows:r.rows.map(x=>({...x,on:true})),checks:r.checks||[]};openForm("kvimport",p.id);return;}
   if(kind==="qoffer"){const [qid,fid]=String(id).split("|");return readOffer(file,qid,fid);}
+  /* the signed proposal or another record of the client's decision: optional, attached to the decision when it is saved */
+  if(kind==="qdecdoc"){const q=QT(id);if(!q)return;if(!isPdf(file)&&!/^image\//.test(file.type))return toast(L("Bitte ein PDF oder ein Foto wählen.","Please choose a PDF or a photo."));
+    const did=newId("f");await FDB.put(did,file);DOCS().push({id:did,scope:"doc",ref:q.pid,pid:q.pid,kind:"va",name:file.name,type:file.type||"application/octet-stream",size:file.size,date:iso(TODAY)});saveData();
+    S.qDecDoc={qid:q.id,did,name:file.name};const e=document.getElementById("qDecDoc");if(e)e.textContent="✓ "+file.name;return toast(L("Beleg angehängt","Record attached"));}
   if(kind==="offerpdf"){const w=W(id);if(!w)return;
     if(!isPdf(file))return toast(L("Bitte die Offerte als PDF wählen.","Please choose the offer as PDF."));
     toast(L("Offerte wird gelesen …","Reading offer …"));

@@ -32,7 +32,7 @@ async def main():
       if not mobile:
         async with pg.expect_download(timeout=20000) as d: await pg.evaluate(f"quotePDF(QT('{q112}'))")
         dl=await d.value
-        ok(tag+': Vergleich als PDF ohne Fehler',dl.suggested_filename.startswith('Offertvergleich_BKP-112'),dl.suggested_filename)
+        ok(tag+': Vergleich als PDF ohne Fehler',dl.suggested_filename.startswith('Vergabeantrag BKP 112'),dl.suggested_filename)
         pass
       # the offer form: discount in Fr., general deduction, remark, contact
       fid=await pg.evaluate(f"QT('{q112}').firms.find(f=>/Huber/.test(qFirmName(f))).id")

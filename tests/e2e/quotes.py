@@ -8,7 +8,7 @@ async def main():
     ctx,pg,errs=await start(b,width=1440)
     # without the draft: nothing of the comparison shows up
     await pg.goto(URL+'?raum=e2e#uebersicht');await pg.wait_for_timeout(1500)
-    ok('Beispieldaten haben drei Offertvergleiche (Vergleich offen, Entscheid ausstehend, Zuschlag mit Werkvertrag offen)',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()")=='421:3:bhprep,112:5:decide,285:3:wvopen',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()"))
+    ok('Beispieldaten haben drei Offertvergleiche (Vergleich offen, Entscheid ausstehend, Zuschlag mit Werkvertrag offen)',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()")=='421:3:bhprep,112:5:decide,285:3:wvopen,281:5:send',await pg.evaluate("QUOTES().map(q=>q.bkp+':'+q.firms.length+':'+qState(q).k).join()"))
     # calculation as in the office's Excel: discount, then cash discount on the rest, VAT 8.1 %, each to 5 Rappen
     c=await pg.evaluate("qCalc({amount:33850,rabatt:2,skonto:2})")
     ok('Rabatt, Skonto, MWST auf 5 Rappen; Total ohne Skonto, mit Skonto separat',c['rab']==677 and c['sko']==663.45 and c['mw']==2687 and c['tot']==35860 and c['totSk']==35142.8,c)
@@ -34,6 +34,9 @@ async def main():
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(300)
     ok('Ohne Firma kein Entscheid',await pg.evaluate(f"!QT('{q}').dec"))
     await pg.locator('#overlay .pk[data-for=fQDF]').first.click();await pg.fill('#fQDD','2026-12-05');await pg.fill('#fQDN','am Telefon')
+    await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(300)
+    ok('Ohne Herkunft kein Entscheid',await pg.evaluate(f"!QT('{q}').dec"))
+    await pg.click('#overlay .pk[data-for=fQDS][data-v=oral]')
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
     ok('Entscheid gespeichert: «Zuschlag an …, Werkvertrag offen», noch kein Werkvertrag',await pg.evaluate(f"(()=>{{const x=QT('{q}');return x.dec&&x.dec.d==='2026-12-05'&&!x.w&&qState(x).k==='wvopen'&&/Zuschlag an .*Werkvertrag offen/.test(qState(x).t)}})()"))
     ok('Datum des Entscheids im Vergleich und im Verlauf','Entscheid der Bauherrschaft vom 05.12.2026' in await pg.inner_text('#overlay') and await pg.evaluate(f"(QT('{q}').log||[]).some(e=>e.k==='dec'&&e.dd==='2026-12-05')"))

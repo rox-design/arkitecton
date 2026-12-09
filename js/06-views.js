@@ -108,7 +108,8 @@ function viewFirm(){
   const trow=x=>`<button type="button" class="ainv-r" data-act="p-open" data-id="${x.id}" data-p="${x.pid}" data-k="${x.kind}"><span><b>${esc(x.who)}</b><small>${esc(x.no)} · ${fdate(x.date)}</small></span><span>${esc(x.pname)}</span><span>${x.kind==="inv"?L("Handwerker","Contractor"):L("Honorar","Fee")}</span><span class="r">${chf(x.amt)}</span><span><i class="pillst l-${x.c}"><i class="dot"></i>${x.lab}</i></span><span class="r mute">${x.remSent?x.remSent+L(". gesendet",". sent"):""}${x.remSent&&(x.remDue||x.early)?"<br>":""}${x.remDue?`<span class="l-crit">${x.remDue+L(". fällig",". due")}</span>`:x.early?`<span class="l-warn">${x.early+L(". ab ",". from ")+fdate(x.earlyFrom)}</span>`:""}</span></button>`;
   /* the next step keeps only what the tiles and the table do not show: missing details, tenders, firm documents */
   const pts=[];
-  D.projects.filter(p=>!p.closed).forEach(p=>withP(p.id,()=>{missingTasks().forEach(x=>pts.push({c:"warn",title:L("Angaben ergänzen","Complete details"),meta:esc(x.k.name)+" · "+x.m.join(", "),label:"",act:"open-k",ex:`data-id="${x.k.id}"`}));}));
+  /* missing details belong to the firm, not the project: one entry per firm even if it works in several projects (B52) */
+  const seenK=new Set();D.projects.filter(p=>!p.closed).forEach(p=>withP(p.id,()=>{missingTasks().filter(x=>!seenK.has(x.k.id)&&seenK.add(x.k.id)).forEach(x=>pts.push({c:"warn",title:L("Angaben ergänzen","Complete details"),meta:esc(x.k.name)+" · "+x.m.join(", "),label:"",act:"open-k",ex:`data-id="${x.k.id}"`}));}));
   tenderTasks().forEach(x=>pts.push({c:x.c,title:esc(x.title),meta:esc(x.meta||tx(x.t.title)),label:x.label,act:"open-t",ex:`data-id="${x.t.id}"`}));
   docsFor("firm","firm").map(d=>[d,docValid(d)]).filter(([,v])=>v&&v.c!=="ok").forEach(([d,v])=>pts.push({c:v.c,title:L("Unterlage erneuern","Renew document"),meta:esc(d.name),label:v.t,act:"nav",ex:'data-v="profil"'}));
   return `<div class="page hov">

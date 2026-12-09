@@ -45,6 +45,14 @@ async def main():
     ok('Firma ohne IBAN: neutral «IBAN: nicht erfasst»','IBAN: nicht erfasst' in body and 'IBAN fehlt' not in body)
     ok('Firma ohne IBAN: kein Warnzeichen',await pg.locator('main .neg:has-text("IBAN")').count()==0)
     ok('Firma ohne IBAN: kein «Angaben ergänzen»','Angaben ergänzen' not in body)
+    # B52: fehlende Angaben pro Firma nur einmal auf Home, auch wenn sie in mehreren Projekten arbeitet
+    multi=await pg.evaluate("(()=>{const m={};activeProjects().forEach(p=>D.contracts.filter(w=>w.pid===p.id).forEach(w=>{(m[w.k]=m[w.k]||new Set()).add(p.id)}));return Object.entries(m).filter(([k,v])=>v.size>1&&K(k)&&missingInfo(K(k)).length).map(([k])=>K(k).name)})()")
+    ok('B52: Beispieldaten haben eine Firma mit fehlenden Angaben in mehreren Projekten',len(multi)>=1,multi)
+    await pg.evaluate("go('buero')");await pg.wait_for_timeout(400)
+    if await pg.locator('main [data-act="next-all"]').count():await pg.locator('main [data-act="next-all"]').first.click();await pg.wait_for_timeout(300)
+    rows=await pg.locator('main :text-is("Angaben ergänzen")').evaluate_all("els=>els.map(e=>(e.closest('button,li,.npt,a')||e.parentElement).innerText.replace(/\\s+/g,' '))")
+    names=[n for n in multi]
+    ok('B52: Home nennt jede Firma nur einmal unter «Angaben ergänzen»',all(sum(n in r for r in rows)==1 for n in names),rows)
     ok('Keine Skriptfehler (Desktop)',not errs,errs)
     # Handy und 320 px: untere Leiste unverändert, keine Projektliste
     for w in (390,320):

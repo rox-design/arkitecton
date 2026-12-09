@@ -290,9 +290,11 @@ function submitForm(){
   if(F.f==="person"){const O=D.office;if(!val("fMName"))return fail(L("Name fehlt.","Name missing."),"fMName");
     const extra=[...document.querySelectorAll("[data-xq]")].filter(e=>e.checked).map(e=>e.dataset.xq);
     const em=val("fMEmail").trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em))return fail(L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid."),"fMEmail");
-    let m=O.team.find(x=>x.id===F.id);const isNew=!m;if(m)Object.assign(m,{name:val("fMName"),qual:val("fMQual"),extra,email:em});else{m={id:newId("m"),name:val("fMName"),qual:val("fMQual"),extra,career:[],email:em};O.team.push(m);if(F.w!=="signers")S.mid=m.id;}
+    let m=O.team.find(x=>x.id===F.id);const isNew=!m,prevEm=m?(m.email||""):"";if(m)Object.assign(m,{name:val("fMName"),qual:val("fMQual"),extra,email:em});else{m={id:newId("m"),name:val("fMName"),qual:val("fMQual"),extra,career:[],email:em};O.team.push(m);if(F.w!=="signers")S.mid=m.id;}
     /* a new colleague with an address gets the invitation right away (with the server the account is created and the mail goes out from arkitecton) */
-    if((isNew||F.w==="invite")&&em&&F.w!=="signers"){saveData();closeAll();render();mailOpen(mailInvite(m));return;}
+    if((isNew||F.w==="invite")&&em&&F.w!=="signers"){saveData();closeAll();render();
+      /* the address typed just now in this form goes into the mail (exception to the empty-field rule); an unchanged stored one does not */
+      mailOpen(Object.assign(mailInvite(m),{typed:em!==prevEm?em:""}));return;}
     if(F.w==="signers"){const G=D.firm.signers=(D.firm.signers||[]).slice(0,2);while(G.length<2)G.push({m:"",role:""});const free=G.find(g=>!g.m);if(free)free.m=m.id;closeAll();render();openForm("signers");return toast(L("Gespeichert","Saved"));}
     backTo();render();return toast(L("Gespeichert","Saved"));}
   if(F.f==="career"){const m=D.office.team.find(x=>x.id===F.id);if(!m)return;const from=parseInt(val("fCFrom"),10),to=val("fCTo")?parseInt(val("fCTo"),10):null,Y=YNOW();

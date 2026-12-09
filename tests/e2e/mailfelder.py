@@ -47,6 +47,23 @@ async def main():
       if tag=='Desktop':RESULTS.append(('Zusage und Werkvertrag an die Firma','leer' if v=='' else f'NICHT leer: {v!r}'))
       await sheet('Kostenstand an die Bauherrschaft',"(()=>{D.pid='p1';mailOpen(mailCost(P()))})()")
       await sheet('Einladung an eine Person im Team',"(()=>{const m=(D.office.team||[]).find(m=>m.email)||Object.assign({},D.office.team[0],{email:'kollege@test-mail.ch'});mailOpen(mailInvite(m))})()")
+      # the one exception: an address typed a moment ago in the same flow (new colleague) is taken over
+      await pg.evaluate("closeAll();S.mail=null;render();openForm('person')");await pg.wait_for_timeout(300)
+      await pg.fill('#fMName','Lea Test');await pg.fill('#fMEmail','lea@test-buero.ch');await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
+      v=await pg.input_value('#mTo') if await pg.locator('#mTo').count() else None
+      ok(tag+': Ausnahme: Einladung mit der eben eingetippten Adresse',v=='lea@test-buero.ch',repr(v))
+      if tag=='Desktop':RESULTS.append(('Einladung an eine neue Person, Adresse eben eingetippt (Ausnahme)','übernommen' if v=='lea@test-buero.ch' else f'falsch: {v!r}'))
+      # invitation again for the same person later: the address is now stored data, so the field stays empty
+      await pg.evaluate("closeAll();S.mail=null;render();const m=D.office.team.find(m=>m.name==='Lea Test');openForm('person',m.id);S.form.w='invite';renderOverlay()");await pg.wait_for_timeout(300)
+      await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
+      v=await pg.input_value('#mTo') if await pg.locator('#mTo').count() else None
+      ok(tag+': Einladung später mit gespeicherter Adresse: Feld leer',v=='',repr(v))
+      # typed addresses are not stored silently
+      await pg.evaluate("closeAll();S.mail=null;D.projects.forEach(p=>p.cemail='');D.contractors.forEach(k=>k.email='');saveData();D.pid='p1';mailOpen(mailCost(P()))");await pg.wait_for_timeout(300)
+      await pg.fill('#mTo','neu@test-mail.ch');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
+      q=await pg.evaluate("(()=>{const q=QUOTES().find(q=>q.bkp==='112');S.quote=q.id;mailOpen(mailReq(q,q.firms[0]));return q.id})()");await pg.wait_for_timeout(300)
+      await pg.fill('#mTo','firma-neu@test-mail.ch');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
+      ok(tag+': eingetippte Adressen werden nicht bei Bauherrschaft oder Firma gespeichert',await pg.evaluate("!D.projects.some(p=>p.cemail)&&!D.contractors.some(k=>k.email)"))
       await pg.evaluate("closeAll();S.mail=null;render()")
       # Rückfrage zur Rechnung: Gmail and the mail program open without a recipient
       qid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i));if(!i)return null;D.pid=W(i.w).pid;go('rechnungen');S.drawer=i.id;S.queryOpen=1;render();renderOverlay();return i.id})()");await pg.wait_for_timeout(400)

@@ -477,7 +477,9 @@ async function quotePDF(q){
    mail program, whichever the office uses (remembered). With the server, the same sheet sends directly from the office address. */
 /* mail fields are always empty when they open (Rox 09.12.2026, fixed rule): no address from the project, the client, the firm
    or anywhere else; the office types the address itself */
-function mailOpen(m){m.to="";m.back=m.back||S.quote||null;S.mail=m;renderOverlay();}
+/* one exception: an address the user typed a moment ago in the same flow (m.typed, e.g. inviting a new colleague) is taken over,
+   so it need not be typed twice. Never an address from stored or example data. */
+function mailOpen(m){m.to=m.typed&&MAILRX.test(m.typed)?m.typed:"";delete m.typed;m.back=m.back||S.quote||null;S.mail=m;renderOverlay();}
 const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||"").split("\n").filter(x=>x.trim()&&!/^Guten Tag|^Hello/.test(x))[0]||"";
   return `<div class="scrim" data-act="mail-x"></div><div class="sheet msheet" role="dialog" aria-modal="true" aria-labelledby="mT">
@@ -491,7 +493,7 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
       <div class="msend">
         <button type="button" class="btn mgmail" data-act="mail-go" data-v="google">${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
         <div class="mor" aria-hidden="true">${L("oder","or")}</div>
-        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
+        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
         <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Mail vorbereiten","Prepare email")}</button>
       </div>
     </div></div>`;}
@@ -502,14 +504,13 @@ function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val
   if(v==="google")window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(bo)}`,"_blank","noopener");
   else{const a=document.createElement("a");a.href="mailto:"+e(to).replace(/%40/g,"@")+"?subject="+e(su)+"&body="+e(bo);document.body.appendChild(a);a.click();a.remove();}
   D.firm=D.firm||{};D.firm.mailMode=v;
-  /* an address typed here is kept with the firm, so the next email has it */
-  {const q0=m.qid&&QT(m.qid),f0=q0&&QFIRM(q0,m.fid),k0=f0&&K(f0.k);if(k0&&!realMail(k0.email))k0.email=to;
-   const p0=q0&&(m.kind==="bh"||m.kind==="va")&&D.projects.find(x=>x.id===q0.pid);if(p0&&!realMail(p0.cemail))p0.cemail=to;}
+  /* an address typed here is not kept anywhere (Rox 09.12.2026): addresses are stored only where someone enters them
+     on purpose, in the details of the firm or the client, and they never appear in a mail field */
   if(m.att&&!m.attDone)m.att.make();
   /* opening the mail program is not sending: the status changes only when the office confirms it (Grundsatz «vorbereitet statt gesendet») */
   const q=m.qid&&QT(m.qid);if(q)qPrep(q,m,to);
   /* the cost status for the client: same rule, prepared until the office confirms */
-  const cp=m.kind==="cost"&&D.projects.find(x=>x.id===m.pid);if(cp){cp.costPrep={to,d:iso(TODAY)};if(!realMail(cp.cemail))cp.cemail=to;}
+  const cp=m.kind==="cost"&&D.projects.find(x=>x.id===m.pid);if(cp){cp.costPrep={to,d:iso(TODAY)};}
   saveData();S.mail=null;S.quote=m.back;
   /* back to the cost status, where the office confirms the sending */
   if(cp&&S.view==="budget"){if(isDesk())S.tsel="bud:all";else S.sheet="bud:all";}

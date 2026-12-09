@@ -11,7 +11,10 @@ async def main():
     for mobile,w,tag in ((False,1440,'Desktop'),(True,320,'320 px')):
       ctx,pg,errs=await start(b,mobile=mobile,width=w,room='mf'+str(w))
       # the example data do hold addresses: the test is only meaningful if they exist and still do not show up
-      ok(tag+': Beispieldaten enthalten Adressen (Bauherrschaft, Firmen)',await pg.evaluate("D.projects.some(p=>p.cemail)&&D.contractors.some(k=>k.email)"))
+      ok(tag+': Beispieldaten: Firmen haben Adressen, die Beispieladresse der Bauherrschaft ist entfernt',await pg.evaluate("D.contractors.some(k=>k.email)&&!D.projects.some(p=>p.cemail==='familie.graf@beispiel.invalid')"))
+      # existing data from before: the example address set by the old migration is removed on the next start
+      await pg.evaluate("D.projects[0].cemail='familie.graf@beispiel.invalid';delete D.mig.cmail2;saveData()");await pg.reload();await pg.wait_for_timeout(1500)
+      ok(tag+': bestehende Daten: Beispieladresse der Bauherrschaft per Migration entfernt',await pg.evaluate("D.projects[0].cemail===''"))
       await pg.evaluate("window.open=(u)=>{window.__op=(window.__op||[]).concat([String(u)]);return null}")
       # real-looking addresses everywhere, so a prefill could not hide behind the filter for example addresses
       await pg.evaluate("D.projects.forEach(p=>p.cemail='bauherr@test-mail.ch');D.contractors.forEach(k=>k.email='firma@test-mail.ch');(D.office.team||[]).forEach(m=>m.email='kollege@test-mail.ch');(D.tenders||[]).forEach(t=>t.mail='vergabe@test-mail.ch');saveData()")
@@ -21,6 +24,7 @@ async def main():
         n=await pg.locator('#mTo').count();v=await pg.input_value('#mTo') if n else None
         good=n==1 and v==''
         ok(f'{tag}: {name}: Adressfeld leer',good,f'Feld {"fehlt" if not n else repr(v)}')
+        ok(f'{tag}: {name}: «Text kopieren» im Fenster',await pg.locator('#overlay [data-act=mail-copy]').count()==1)
         if tag=='Desktop':RESULTS.append((name,'leer' if good else f'NICHT leer: {v!r}'))
       q285="QUOTES().find(q=>q.bkp==='285')";q112="QUOTES().find(q=>q.bkp==='112')"
       await sheet('Offertanfrage an eine Firma',f"(()=>{{const q={q112};S.quote=q.id;mailOpen(mailReq(q,q.firms[0]))}})()")
@@ -65,6 +69,14 @@ async def main():
       await pg.fill('#mTo','firma-neu@test-mail.ch');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
       ok(tag+': eingetippte Adressen werden nicht bei Bauherrschaft oder Firma gespeichert',await pg.evaluate("!D.projects.some(p=>p.cemail)&&!D.contractors.some(k=>k.email)"))
       await pg.evaluate("closeAll();S.mail=null;render()")
+      # copy instead of opening the mail program: counts as prepared only if the copy worked (Rox 09.12.2026)
+      await ctx.grant_permissions(['clipboard-read','clipboard-write'])
+      await pg.evaluate("closeAll();S.mail=null;D.pid='p1';P().costPrep=null;P().costSent=null;void(navigator.clipboard.writeText=()=>Promise.reject(new Error('x')));mailOpen(mailCost(P()))");await pg.wait_for_timeout(300)
+      await pg.click('#overlay [data-act=mail-copy]');await pg.wait_for_timeout(300)
+      ok(tag+': Kopieren scheitert: nichts vorbereitet',await pg.evaluate("!P().costPrep&&!!S.mail"))
+      await pg.evaluate("void(navigator.clipboard.writeText=()=>Promise.resolve())");await pg.click('#overlay [data-act=mail-copy]');await pg.wait_for_timeout(300)
+      ok(tag+': Text kopiert: als vorbereitet vermerkt, noch nicht gesendet',await pg.evaluate("!!P().costPrep&&!P().costSent&&!S.mail"))
+      await pg.evaluate("closeAll();S.mail=null;render()")
       # Rückfrage zur Rechnung: Gmail and the mail program open without a recipient
       qid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i));if(!i)return null;D.pid=W(i.w).pid;go('rechnungen');S.drawer=i.id;S.queryOpen=1;render();renderOverlay();return i.id})()");await pg.wait_for_timeout(400)
       gm=await pg.locator('#overlay [data-act=gmail-query]').count()
@@ -79,6 +91,10 @@ async def main():
       await pg.evaluate("closeAll();S.drawer=null;render()")
       f=await pg.evaluate("(()=>{for(const p of D.projects){const f=(D.fees||[]).find(f=>f.pid===p.id&&remLevel(f));if(f){D.pid=p.id;openForm('remind',f.id);return f.id}}return null})()");await pg.wait_for_timeout(300)
       h=await pg.get_attribute('#overlay [data-act=rem-mail]','data-href') if f else ''
+      if f:
+        ok(tag+': Mahnung: «Text kopieren» vorhanden, Bestätigung erst danach',await pg.locator('#overlay [data-act=rem-copy]').count()==1 and await pg.locator('#frmSave').is_hidden())
+        await pg.click('#overlay [data-act=rem-copy]');await pg.wait_for_timeout(300)
+        ok(tag+': Mahnung: nach dem Kopieren erscheint «Ich habe die Mahnung gesendet»',await pg.locator('#frmSave').is_visible())
       t=await pg.inner_text('#overlay') if f else ''
       good=bool(f) and (h or '').startswith('mailto:?') and '@' not in t
       ok(tag+': Mahnung: Mailprogramm ohne Empfänger, keine Adresse im Fenster',good,(h or '')[:40])

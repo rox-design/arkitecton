@@ -271,10 +271,11 @@ function erfFormDef(F){
         /* discount and cash discount are typed (Entscheid Rox 09.12.2026): the usual values to tap did not cover practice (8 %).
            Discount in % or CHF, the toggle shows the unit; an empty field counts as 0 */
         +`<div class="f wide"><label for="fQRv">${L("Rabatt","Discount")}${tag("rabatt")}</label><div class="unitrow"><input id="fQRv" inputmode="decimal" autocomplete="off" value="${+rfr>0?esc(nf2.format(+rfr)):+rab?esc(pf(rab)):""}" placeholder="0">${pks("fQRu",[["pct","%"],["chf","CHF"]],+rfr>0?"chf":"pct",{sm:true,chip:true})}</div><p class="hint">${L("Vor dem Skonto abgezogen.","Deducted before the cash discount.")}</p></div>`
-        +`<div class="f"><label for="fQSv">${L("Skonto","Cash discount")}${tag("skonto")}</label><div class="sfx"><input id="fQSv" inputmode="decimal" autocomplete="off" value="${+sko?esc(pf(sko)):""}" placeholder="0"><span aria-hidden="true">%</span></div></div>`
-        +fld("fQAb",L("Allgemeiner Abzug CHF","General deduction CHF"),ab?nf2.format(ab):"",{mode:"decimal",ph:"0.00",hint:L("Nach dem Skonto abgezogen, vor der MWST.","Deducted after the cash discount, before VAT.")})
-        +fld("fQSD",L("Skonto bei Zahlung innert Tagen","Cash discount if paid within days")+tag("skoDays"),v("skoDays","")||"",{mode:"numeric",wide:true,hint:L("Im Vergleich abgezogen. Im Werkvertrag als Zahlungsbedingung, nicht abgezogen.","Deducted in the comparison. In the contract as a payment term, not deducted.")})
+        +`<div class="f skrow"><label for="fQSv">${L("Skonto","Cash discount")}${tag("skonto")}</label><div class="sfx"><input id="fQSv" inputmode="decimal" autocomplete="off" value="${+sko?esc(pf(sko)):""}" placeholder="0"><span aria-hidden="true">%</span></div></div>`
+        +fld("fQSD",L("Skonto bei Zahlung innert Tagen","Cash discount if paid within days")+tag("skoDays"),v("skoDays","")||"",{mode:"numeric",cls:"skrow"})
+        +`<p class="hint wide skhint">${L("Im Vergleich abgezogen. Im Werkvertrag als Zahlungsbedingung, nicht abgezogen.","Deducted in the comparison. In the contract as a payment term, not deducted.")}</p>`
         +`<p class="hint wide qskohint" id="qSkoHint" role="status" hidden><span class="ic warn" aria-hidden="true">!</span> ${L("Tage für das Skonto fehlen, sie stehen im Werkvertrag.","Days for the cash discount are missing, they go into the contract.")}</p>`
+        +fld("fQAb",L("Allgemeiner Abzug CHF","General deduction CHF"),ab?nf2.format(ab):"",{mode:"decimal",wide:true,ph:"0.00",hint:L("Nach dem Skonto abgezogen, vor der MWST.","Deducted after the cash discount, before VAT.")})
         +fld("fQSp",L("Spesen CHF: Fahrt, Übernachtung","Expenses CHF: travel, lodging")+tag("spesen"),v("spesen","")===""||!+v("spesen",0)?"":nf2.format(v("spesen",0)),{mode:"decimal",wide:true,ph:"0.00",hint:L("Ohne Rabatt, im Werkvertrag nach effektivem Aufwand.","No discount; in the contract as effectively spent.")})
         +`<div class="f wide"><div class="calc" id="qCalc"></div></div>`
         +`<div class="f wide">${pkLab(L("Bemerkung","Remark"))}${pks("fQB",[["k",L("komplett","complete")],["nk",L("nicht komplett","not complete")],["nb",L("nicht bereinigt","not adjusted")]],v("bem","k"),{sm:true})}</div>`
@@ -495,6 +496,7 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
         <div class="mor" aria-hidden="true">${L("oder","or")}</div>
         <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
         <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Mail vorbereiten","Prepare email")}</button>
+        <div class="malt"><button type="button" class="btn" data-act="mail-copy">${L("Text kopieren","Copy text")}</button>${navigator.share?`<button type="button" class="btn" data-act="mail-share">${L("Teilen","Share")}</button>`:""}</div>
       </div>
     </div></div>`;}
 const MAILRX=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -503,7 +505,10 @@ function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val
   {const inp=document.getElementById("mTo"),box=document.getElementById("mToErr");if(!MAILRX.test(to)||!realMail(to)){if(box)box.textContent=to?L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid."):L("Bitte geben Sie die E-Mail-Adresse ein.","Please enter the email address.");if(inp){inp.setAttribute("aria-invalid","true");inp.focus();}return;}}
   if(v==="google")window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(bo)}`,"_blank","noopener");
   else{const a=document.createElement("a");a.href="mailto:"+e(to).replace(/%40/g,"@")+"?subject="+e(su)+"&body="+e(bo);document.body.appendChild(a);a.click();a.remove();}
-  D.firm=D.firm||{};D.firm.mailMode=v;
+  D.firm=D.firm||{};D.firm.mailMode=v;mailPrepared(m,to,"mail");}
+/* the mail counts as prepared (never as sent) after opening it, copying the text or sharing it (Rox 09.12.2026: all mail windows);
+   the office confirms the sending afterwards */
+function mailPrepared(m,to,how){
   /* an address typed here is not kept anywhere (Rox 09.12.2026): addresses are stored only where someone enters them
      on purpose, in the details of the firm or the client, and they never appear in a mail field */
   if(m.att&&!m.attDone)m.att.make();
@@ -516,7 +521,15 @@ function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val
   if(cp&&S.view==="budget"){if(isDesk())S.tsel="bud:all";else S.sheet="bud:all";}
   render();renderOverlay();
   const after=m.kind==="va"?L(" Danach «Ich habe den Vergabeantrag gesendet» antippen."," Then tap «I sent the award proposal»."):q||cp?L(" Danach «Ich habe die Mail gesendet» antippen."," Then tap «I sent the email»."):"";
-  toast((m.note?L("Mail vorbereitet: Unterlagen anhängen und senden.","Email prepared: attach the documents and send."):m.att?L("Mail vorbereitet und PDF heruntergeladen: PDF anhängen und senden.","Email prepared and PDF downloaded: attach the PDF and send."):L("Mail vorbereitet: bitte senden.","Email prepared: please send."))+after);}
+  toast((how==="copy"?(m.att?L("Text kopiert und PDF heruntergeladen: in Ihrem Mailprogramm einfügen, PDF anhängen, Adresse eintippen und senden.","Text copied and PDF downloaded: paste it into your mail program, attach the PDF, type the address and send."):L("Text kopiert: in Ihrem Mailprogramm einfügen, Adresse eintippen und senden.","Text copied: paste it into your mail program, type the address and send."))
+    :how==="share"?(m.att?L("Text geteilt und PDF heruntergeladen: PDF anhängen und senden.","Text shared and PDF downloaded: attach the PDF and send."):L("Text geteilt: bitte senden.","Text shared: please send."))
+    :m.note?L("Mail vorbereitet: Unterlagen anhängen und senden.","Email prepared: attach the documents and send."):m.att?L("Mail vorbereitet und PDF heruntergeladen: PDF anhängen und senden.","Email prepared and PDF downloaded: attach the PDF and send."):L("Mail vorbereitet: bitte senden.","Email prepared: please send."))+after);}
+/* copy or share the text instead of opening a mail program; only a successful copy or share counts as prepared */
+function mailCopy(){const m=S.mail;if(!m)return;const t=val("mSub")+"\n\n"+val("mBody");
+  const ok=()=>mailPrepared(m,"","copy"),no=()=>toast(L("Kopieren nicht möglich. Text unter «Text bearbeiten» markieren und kopieren.","Copying not possible. Select and copy the text under «Edit text»."));
+  try{if(!navigator.clipboard)return no();navigator.clipboard.writeText(t).then(ok,no);}catch(e){no();}}
+function mailShare(){const m=S.mail;if(!m||!navigator.share)return;
+  navigator.share({title:val("mSub"),text:val("mSub")+"\n\n"+val("mBody")}).then(()=>mailPrepared(m,"","share"),()=>{});}
 /* a prepared email per kind and firm; replaced when it is prepared again */
 const qPrepOf=(q,kind,fid)=>(q.prep||[]).find(p=>p.kind===kind&&(p.fid||null)===(fid||null));
 function qPrep(q,m,to){q.prep=(q.prep||[]).filter(p=>!(p.kind===m.kind&&(p.fid||null)===(m.fid||null)));q.prep.push({kind:m.kind,fid:m.fid||null,to,d:iso(TODAY),due:m.due||null});}

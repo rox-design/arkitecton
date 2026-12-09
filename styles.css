@@ -1693,3 +1693,9 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .unitrow .pks.pkchip .pk{color:var(--muted);min-height:0}.unitrow .pks.pkchip .pk.on{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:500}
 .sfx{position:relative}.sfx input{padding-right:36px}
 .sfx span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+/* Skonto and its days on one line, inputs aligned at the bottom even if a label wraps; on narrow screens one after the other */
+.f.skrow{align-self:end}
+.skhint{grid-column:1/-1;margin-top:-6px;margin-bottom:0}.skhint+.qskohint{margin-top:-12px;margin-bottom:0}
+/* the unit toggle keeps its width, so the field does not jump when switching (Rox 09.12.2026) */
+.unitrow .pks.pkchip .pk{flex:0 0 76px;width:76px}
+.malt{display:flex;gap:10px}.malt .btn{flex:1;min-height:44px}

@@ -84,6 +84,8 @@ document.addEventListener("click",e=>{
     case "q-req":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailReq(q,f));break;}
     case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
     case "q-wvpdf":{const q=QT(id);if(q&&q.award)contractPDF(q);break;}
+    case "mail-copy":mailCopy();break;
+    case "mail-share":mailShare();break;
     case "mail-go":mailGo(el.dataset.v);break;
     case "mail-att":{const m=S.mail;if(m&&m.att){m.att.make();m.attDone=1;}break;}
     case "mail-x":{const b=S.mail&&S.mail.back;S.mail=null;if(b&&QT(b))S.quote=b;renderOverlay();break;}
@@ -141,6 +143,11 @@ document.addEventListener("click",e=>{
     case "pay-pdf":{const i=INV(id);if(!i)break;payPDF(i).then(()=>{if(!(i.log||[]).some(x=>x.t===L("Zahlungsempfehlung erstellt","Payment recommendation created"))){logInv(i,L("Zahlungsempfehlung erstellt","Payment recommendation created"));saveData();renderOverlay();}toast(L("Zahlungsempfehlung für die Bauherrschaft erstellt","Payment recommendation for the client created"));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create the PDF")));break;}
     case "fee-pdf":{const f=FE(id);feePDF(f,0).then(()=>{if(!(f.log||[]).some(x=>x.t===L("PDF erstellt","PDF created"))){logInv(f,L("PDF erstellt","PDF created"));render();}}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "fee-remind":{const f=FE(id);if(!f||!remLevel(f))break;openForm("remind",id);break;}
+    /* the reminder text copied or shared counts as prepared, like opening it as an email (Rox 09.12.2026) */
+    case "rem-copy":case "rem-share":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;const t=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no+"\n\n"+remText(f,n);
+      const ok=()=>{remPrep(f,n);toast(a==="rem-copy"?L("Text kopiert: einfügen, Adresse eintippen und senden. Dann bestätigen.","Text copied: paste, type the address and send. Then confirm."):L("Text geteilt: senden, dann bestätigen.","Text shared: send it, then confirm."));};
+      if(a==="rem-share"){if(navigator.share)navigator.share({title:remName(n),text:t}).then(ok,()=>{});break;}
+      try{navigator.clipboard.writeText(t).then(ok,()=>toast(L("Kopieren nicht möglich. Text markieren und kopieren.","Copying not possible. Select and copy the text.")));}catch(e){toast(L("Kopieren nicht möglich. Text markieren und kopieren.","Copying not possible. Select and copy the text."));}break;}
     case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;remPrep(f,n);location.href=el.dataset.href;break;}
     case "fee-demo":{addDemoFees();render();toast(L("3 Beispielrechnungen angelegt","3 example invoices added"));break;}

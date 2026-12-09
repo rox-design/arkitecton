@@ -331,7 +331,9 @@ function runMigrations(){
     D.fees.push({id:newId("h"),pid:p.id,no,date:d0,title:L("Honorar Akonto, Bewilligungsplanung","Fee progress payment, permit drawings"),lines:[{t:L("Akonto, Phase Bewilligung","Progress payment, permit"),q:1,u:L("pauschal","lump sum"),p:4200}],vat:!!(D.firm||{}).vat,vatRate:8.1,term:SET().feeTerm,refType:r.type,ref:r.ref,
       rem:[{n:1,d:sent,due:addDays(sent,REM_DAYS)}],paid:null,log:[{d:d0,t:L("Erstellt","Created")},{d:sent,t:L("1. Mahnung gesendet","1st reminder sent")}]});}}
   /* example data (Ziel 5): the client of the example project has an email address; «.invalid» is reserved and can never be delivered (RFC 2606) */
-  if(!D.mig.cmail1){D.mig.cmail1=1;const p=D.example&&D.projects.find(x=>x.id==="p1");if(p&&!realMail(p.cemail))p.cemail="familie.graf@beispiel.invalid";}
+  /* the example client address is no longer set (mail fields are never prefilled, Rox 09.12.2026), and removed where it was set before */
+  if(!D.mig.cmail1){D.mig.cmail1=1;}
+  if(!D.mig.cmail2){D.mig.cmail2=1;if(D.example)D.projects.forEach(p=>{if(p.cemail==="familie.graf@beispiel.invalid")p.cemail="";});}
   if(!D.mig.orig1){D.mig.orig1=1;if(D.example&&window.indexedDB)addOriginals().then(render).catch(e=>console.error(e));}
   /* Offertvergleich (Entscheid Rox 08.12.2026): an award given before counts as the client's decision with its date */
   if(!D.mig.qdec1){D.mig.qdec1=1;QUOTES().forEach(q=>{if(q.award&&!q.dec)q.dec={fid:q.award,d:q.awardDate||iso(TODAY),note:""};});

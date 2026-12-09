@@ -1,0 +1,79 @@
+"""Feste Regel (Rox 09.12.2026): Mailfelder nie mit einer Adresse vorausfüllen, auch nicht aus Projekt- oder Firmendaten.
+Öffnet jedes Mailfenster und schlägt fehl, wenn im Adressfeld beim Öffnen etwas steht. Wo arkitecton die Mail direkt im
+Mailprogramm oder in Gmail öffnet (Rückfrage, Mahnung, Ausschreibung), darf der Empfänger dort ebenfalls nicht vorausgefüllt sein."""
+import asyncio
+from playwright.async_api import async_playwright
+from common import ok,done,start,launch
+RESULTS=[]
+async def main():
+  async with async_playwright() as p:
+    b=await launch(p)
+    for mobile,w,tag in ((False,1440,'Desktop'),(True,320,'320 px')):
+      ctx,pg,errs=await start(b,mobile=mobile,width=w,room='mf'+str(w))
+      # the example data do hold addresses: the test is only meaningful if they exist and still do not show up
+      ok(tag+': Beispieldaten enthalten Adressen (Bauherrschaft, Firmen)',await pg.evaluate("D.projects.some(p=>p.cemail)&&D.contractors.some(k=>k.email)"))
+      await pg.evaluate("window.open=(u)=>{window.__op=(window.__op||[]).concat([String(u)]);return null}")
+      # real-looking addresses everywhere, so a prefill could not hide behind the filter for example addresses
+      await pg.evaluate("D.projects.forEach(p=>p.cemail='bauherr@test-mail.ch');D.contractors.forEach(k=>k.email='firma@test-mail.ch');(D.office.team||[]).forEach(m=>m.email='kollege@test-mail.ch');(D.tenders||[]).forEach(t=>t.mail='vergabe@test-mail.ch');saveData()")
+      async def sheet(name,js):
+        await pg.evaluate("closeAll();S.mail=null;render()");await pg.wait_for_timeout(150)
+        await pg.evaluate(js);await pg.wait_for_timeout(350)
+        n=await pg.locator('#mTo').count();v=await pg.input_value('#mTo') if n else None
+        good=n==1 and v==''
+        ok(f'{tag}: {name}: Adressfeld leer',good,f'Feld {"fehlt" if not n else repr(v)}')
+        if tag=='Desktop':RESULTS.append((name,'leer' if good else f'NICHT leer: {v!r}'))
+      q285="QUOTES().find(q=>q.bkp==='285')";q112="QUOTES().find(q=>q.bkp==='112')"
+      await sheet('Offertanfrage an eine Firma',f"(()=>{{const q={q112};S.quote=q.id;mailOpen(mailReq(q,q.firms[0]))}})()")
+      await sheet('Vergleich an die Bauherrschaft (alte Vergleiche)',f"(()=>{{const q={q112};S.quote=q.id;mailOpen(mailBH(q))}})()")
+      # Vergabeantrag through the real path
+      await pg.evaluate("closeAll();S.mail=null;D.pid='p1';S.quote=QUOTES().find(q=>q.bkp==='281').id;renderOverlay()");await pg.wait_for_timeout(300)
+      await pg.click('#overlay .qfoot [data-act=q-va]');await pg.wait_for_timeout(300)
+      await pg.locator('#overlay .pk[data-for=fVAF]').first.click();await pg.click('#overlay .pk[data-for=fVAW][data-v=best]')
+      await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
+      v=await pg.input_value('#mTo');ok(f'{tag}: Vergabeantrag an die Bauherrschaft: Adressfeld leer',v=='',repr(v))
+      if tag=='Desktop':
+        RESULTS.append(('Vergabeantrag an die Bauherrschaft','leer' if v=='' else f'NICHT leer: {v!r}'))
+        await pg.screenshot(path='/tmp/mailfeld-vergabeantrag.png')
+      ok(tag+': Platzhalter nur «E-Mail-Adresse»',await pg.get_attribute('#mTo','placeholder')=='E-Mail-Adresse')
+      # «Mail vorbereiten» with an empty field does nothing and marks nothing as sent
+      await pg.click('#overlay [data-act=mail-go][data-v=app]');await pg.wait_for_timeout(200)
+      ok(tag+': leeres Feld: Meldung, nichts vorbereitet',await pg.evaluate("!!S.mail&&!(QUOTES().find(q=>q.bkp==='281').prep||[]).length"))
+      await sheet('Absage an eine Firma',f"(()=>{{const q={q285},f=q.firms.find(f=>f.id!==q.dec.fid);S.quote=q.id;mailOpen(mailAbs(q,f))}})()")
+      # Werkvertrag through the real path
+      await pg.evaluate(f"closeAll();S.mail=null;S.quote={q285}.id;openForm('q-award',{q285}.id)");await pg.wait_for_timeout(300)
+      await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(600)
+      v=await pg.input_value('#mTo') if await pg.locator('#mTo').count() else None
+      ok(f'{tag}: Zusage und Werkvertrag an die Firma: Adressfeld leer',v=='',repr(v))
+      if tag=='Desktop':RESULTS.append(('Zusage und Werkvertrag an die Firma','leer' if v=='' else f'NICHT leer: {v!r}'))
+      await sheet('Kostenstand an die Bauherrschaft',"(()=>{D.pid='p1';mailOpen(mailCost(P()))})()")
+      await sheet('Einladung an eine Person im Team',"(()=>{const m=(D.office.team||[]).find(m=>m.email)||Object.assign({},D.office.team[0],{email:'kollege@test-mail.ch'});mailOpen(mailInvite(m))})()")
+      await pg.evaluate("closeAll();S.mail=null;render()")
+      # Rückfrage zur Rechnung: Gmail and the mail program open without a recipient
+      qid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i));if(!i)return null;D.pid=W(i.w).pid;go('rechnungen');S.drawer=i.id;S.queryOpen=1;render();renderOverlay();return i.id})()");await pg.wait_for_timeout(400)
+      gm=await pg.locator('#overlay [data-act=gmail-query]').count()
+      if gm:await pg.click('#overlay [data-act=gmail-query]');await pg.wait_for_timeout(200)
+      url=await pg.evaluate("(window.__op||[]).filter(u=>u.includes('mail.google.com')).pop()||''")
+      href=await pg.get_attribute('#overlay a[data-act=mail-query]','href') if await pg.locator('#overlay a[data-act=mail-query]').count() else 'mailto:?'
+      good=gm==1 and '&to=' not in url and 'to=' not in url.split('?')[1].split('&')[1:2][0] if url else False
+      good=gm==1 and url!='' and 'to=' not in url and href.startswith('mailto:?')
+      ok(tag+': Rückfrage zur Rechnung: Gmail und Mailprogramm ohne Empfänger',good,[url[:80],href[:40]])
+      if tag=='Desktop':RESULTS.append(('Rückfrage zur Rechnung (Gmail, Mailprogramm)','leer' if good else 'NICHT leer'))
+      # Mahnung zur Honorarrechnung
+      await pg.evaluate("closeAll();S.drawer=null;render()")
+      f=await pg.evaluate("(()=>{for(const p of D.projects){const f=(D.fees||[]).find(f=>f.pid===p.id&&remLevel(f));if(f){D.pid=p.id;openForm('remind',f.id);return f.id}}return null})()");await pg.wait_for_timeout(300)
+      h=await pg.get_attribute('#overlay [data-act=rem-mail]','data-href') if f else ''
+      t=await pg.inner_text('#overlay') if f else ''
+      good=bool(f) and (h or '').startswith('mailto:?') and '@' not in t
+      ok(tag+': Mahnung: Mailprogramm ohne Empfänger, keine Adresse im Fenster',good,(h or '')[:40])
+      if tag=='Desktop':RESULTS.append(('Mahnung zur Honorarrechnung','leer' if good else 'NICHT leer'))
+      await pg.evaluate("closeAll();render()")
+      # Ausschreibung: Einsicht ins Offertöffnungsprotokoll
+      pm=await pg.evaluate("(()=>{const t=(D.tenders||[]).find(t=>t.mail)||(D.tenders||[])[0];return t?protMail(Object.assign({},t,{mail:t.mail||'vergabe@test-mail.ch'})):''})()")
+      good=pm.startswith('mailto:?')
+      ok(tag+': Ausschreibung, Offertöffnungsprotokoll: Mailprogramm ohne Empfänger',good,pm[:40])
+      if tag=='Desktop':RESULTS.append(('Ausschreibung: Einsicht Offertöffnungsprotokoll','leer' if good else 'NICHT leer'))
+      ok(tag+': keine Skriptfehler',not errs,errs)
+    await b.close()
+  print('\n'.join(f'LISTE {n}: {r}' for n,r in RESULTS))
+  done()
+asyncio.run(main())

@@ -143,9 +143,6 @@ document.addEventListener("click",e=>{
     case "fee-remind":{const f=FE(id);if(!f||!remLevel(f))break;openForm("remind",id);break;}
     case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;remPrep(f,n);location.href=el.dataset.href;break;}
-    case "rem-setmail":{const f=FE(S.form&&S.form.id),p=f&&PJ(f.pid),v=(val("fRMail")||"").trim(),err=document.getElementById("fRMailErr");if(!p)break;
-      if(!MAILRX.test(v)||!realMail(v)){if(err)err.textContent=L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid.");break;}
-      snap();p.cemail=v;saveData();openForm("remind",f.id);toast(L("E-Mail der Bauherrschaft gespeichert","Client's email saved"),0,0,1);break;}
     case "fee-demo":{addDemoFees();render();toast(L("3 Beispielrechnungen angelegt","3 example invoices added"));break;}
     case "fee-del":{snap();D.fees=FEES().filter(x=>x.id!==id);closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;}
     case "logo-del":readFirmForm();delete D.firm.logo;renderOverlay();break;
@@ -237,7 +234,7 @@ document.addEventListener("click",e=>{
     case "query":S.queryOpen=true;renderOverlay();{const q=document.getElementById("qtext");if(q)q.scrollIntoView({block:"nearest"});}break;
     case "copy-query":{const i=INV(S.drawer),q=document.getElementById("qtext");copy(q?q.value:"",L("Kopiert","Copied")).then(ok=>{if(ok)prepQuery(i);});break;}
     case "share-query":{const i=INV(S.drawer),q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id);if(!navigator.share){toast(L("Teilen nicht möglich","Sharing not possible"));break;}navigator.share({title:L("Rechnung ","Invoice ")+(inv?inv.no:""),text:q?q.value:""}).then(()=>prepQuery(i)).catch(()=>{});break;}
-    case "gmail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(k.email)+"&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
+    case "gmail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
     case "mail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext");if(q)el.href=el.href.split("&body=")[0]+"&body="+encodeURIComponent(q.value);break;}
     case "mark-query":{const i=INV(id);if(!i||!i.qprep)break;i.status="rueckfrage";delete i.qprep;logInv(i,L("Rückfrage gesendet","Query sent"));S.queryOpen=false;render();toast(L("Rückfrage gesendet · wartet auf Antwort","Query sent · waiting for reply"));break;}
     case "answer":openForm("answer",id);break;

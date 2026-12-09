@@ -475,7 +475,9 @@ async function quotePDF(q){
   doc.save(vaFile(q));}
 /* every email goes through one sheet: recipient, subject and text are ready and can be changed; it opens in Gmail, Outlook or the
    mail program, whichever the office uses (remembered). With the server, the same sheet sends directly from the office address. */
-function mailOpen(m){m.to=realMail(m.to);m.back=m.back||S.quote||null;S.mail=m;renderOverlay();}
+/* mail fields are always empty when they open (Rox 09.12.2026, fixed rule): no address from the project, the client, the firm
+   or anywhere else; the office types the address itself */
+function mailOpen(m){m.to="";m.back=m.back||S.quote||null;S.mail=m;renderOverlay();}
 const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||"").split("\n").filter(x=>x.trim()&&!/^Guten Tag|^Hello/.test(x))[0]||"";
   return `<div class="scrim" data-act="mail-x"></div><div class="sheet msheet" role="dialog" aria-modal="true" aria-labelledby="mT">
@@ -489,7 +491,7 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
       <div class="msend">
         <button type="button" class="btn mgmail" data-act="mail-go" data-v="google">${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
         <div class="mor" aria-hidden="true">${L("oder","or")}</div>
-        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse eingeben","Enter email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
+        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
         <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Mail vorbereiten","Prepare email")}</button>
       </div>
     </div></div>`;}
@@ -521,7 +523,7 @@ function qPrep(q,m,to){q.prep=(q.prep||[]).filter(p=>!(p.kind===m.kind&&(p.fid||
 function qConfirm(q,kind,fid){const p=qPrepOf(q,kind,fid);if(!p)return false;
   (q.log=q.log||[]).push({d:iso(TODAY),k:p.kind,to:p.to,fid:p.fid});mailDone(q,p);q.prep=q.prep.filter(x=>x!==p);return true;}
 /* cost status for the client: one email with the PDF, the client's address is taken from the project */
-function mailCost(p){return {kind:"cost",pid:p.id,title:L("Kostenstand an die Bauherrschaft","Cost status to the client"),ctx:p.name,to:p.cemail||"",
+function mailCost(p){return {kind:"cost",pid:p.id,title:L("Kostenstand an die Bauherrschaft","Cost status to the client"),ctx:p.name,
   subject:L("Kostenstand ","Cost status ")+p.name+L(" per "," as of ")+fdate(iso(TODAY)),
   body:L(`Guten Tag\n\nIm Anhang erhalten Sie den aktuellen Kostenstand für ${p.name}, Stand ${fdate(iso(TODAY))}.\n\nFür Fragen stehen wir gerne zur Verfügung.\n\nFreundliche Grüsse\n${sig()}`,`Hello\n\nAttached is the current cost status for ${p.name}, as of ${fdate(iso(TODAY))}.\n\nKind regards\n${sig()}`),
   att:{name:L("Kostenstand ","Cost status ")+p.name+".pdf",make:()=>costPDF()}};}
@@ -538,26 +540,26 @@ function mailDone(q,m){const f=QFIRM(q,m.fid),d=iso(TODAY);
 const qP=q=>D.projects.find(x=>x.id===q.pid)||{};
 const sig=()=>{const F=D.firm||{},g=signer(0);return [g.name,F.name].filter(Boolean).join("\n");};
 function mailBH(q){const p=qP(q),r=q.rec&&qRanked(q).find(x=>x.f.id===q.rec);
-  return {kind:"bh",qid:q.id,title:L("Vergleich an die Bauherrschaft","Comparison to the client"),ctx:qName(q)+" · "+p.name,to:p.cemail||"",
+  return {kind:"bh",qid:q.id,title:L("Vergleich an die Bauherrschaft","Comparison to the client"),ctx:qName(q)+" · "+p.name,
     subject:L("Offertvergleich ","Offer comparison ")+qName(q)+" · "+p.name,
     body:L(`Guten Tag\n\nIm Anhang erhalten Sie den Offertvergleich für ${qName(q)} im Projekt ${p.name}.\n\n${r?`Wir empfehlen die Vergabe an ${qFirmName(r.f)} für CHF ${nf2.format(r.totSk)} inkl. MWST, netto nach Skonto.\n\n`:""}Bitte teilen Sie uns mit, an welche Firma der Zuspruch gehen soll.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nAttached is the offer comparison for ${qName(q)} in the project ${p.name}.\n\n${r?`We recommend awarding it to ${qFirmName(r.f)} for CHF ${nf2.format(r.totSk)} incl. VAT, net after cash discount.\n\n`:""}Please let us know which firm should be awarded.\n\nKind regards\n${sig()}`),
     att:{name:L("Offertvergleich","Offer comparison")+" BKP "+q.bkp+".pdf",make:()=>quotePDF(q)}};}
 function mailVA(q){const p=qP(q),r=q.va&&qRanked(q).find(x=>x.f.id===q.va.fid);
-  return {kind:"va",qid:q.id,title:L("Vergabeantrag an die Bauherrschaft","Award proposal to the client"),ctx:qName(q)+" · "+p.name,to:p.cemail||"",
+  return {kind:"va",qid:q.id,title:L("Vergabeantrag an die Bauherrschaft","Award proposal to the client"),ctx:qName(q)+" · "+p.name,
     subject:L("Vergabeantrag ","Award proposal ")+qName(q)+" · "+p.name,
     body:L(`Guten Tag\n\nIm Anhang erhalten Sie den Vergabeantrag für ${qName(q)} im Projekt ${p.name}.\n\n${r?`Wir beantragen die Vergabe an ${qFirmName(r.f)} für CHF ${nf2.format(r.totSk)} inkl. MWST, netto nach Skonto.\n\n`:""}Bitte senden Sie uns den Antrag unterschrieben zurück oder teilen Sie uns Ihren Entscheid mit.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nAttached is the award proposal for ${qName(q)} in the project ${p.name}.\n\n${r?`We propose awarding it to ${qFirmName(r.f)} for CHF ${nf2.format(r.totSk)} incl. VAT, net after cash discount.\n\n`:""}Please return the proposal signed or let us know your decision.\n\nKind regards\n${sig()}`),
     att:{name:vaFile(q),make:()=>quotePDF(q)}};}
 const vaFile=q=>(L("Vergabeantrag ","Award proposal ")+qName(q)).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".pdf";
 function mailWV(q){const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),back=fdate(addDays(iso(TODAY),10));
-  return {kind:"wv",qid:q.id,fid:f.id,title:L("Zusage und Werkvertrag an ","Award and contract to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
+  return {kind:"wv",qid:q.id,fid:f.id,title:L("Zusage und Werkvertrag an ","Award and contract to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),
     subject:L("Zusage und Werkvertrag ","Award and contract ")+qName(q)+" · "+p.name,
     body:L(`Guten Tag\n\nVielen Dank für Ihre Offerte${f.date?" vom "+fdate(f.date):""} für ${qName(q)} im Projekt ${p.name}.\n\nIm Auftrag der Bauherrschaft erteilen wir Ihnen den Zuspruch zum Werkpreis von CHF ${nf2.format(c.totWV)} inkl. MWST.\n\nIm Anhang finden Sie den Werkvertrag. Bitte senden Sie uns ein unterschriebenes Exemplar bis ${back} zurück.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nThank you for your offer for ${qName(q)} in the project ${p.name}.\n\nOn behalf of the client we award you the contract at CHF ${nf2.format(c.totWV)} incl. VAT.\n\nPlease find the contract attached and return a signed copy by ${back}.\n\nKind regards\n${sig()}`),
     att:{name:wvName(q,W(q.w),K(f.k)||{}),make:()=>contractPDF(q)}};}
 function mailReq(q,f){const p=qP(q),k=K(f.k)||{},due=addDays(iso(TODAY),14);
-  return {kind:"req",qid:q.id,fid:f.id,due,title:L("Offertanfrage an ","Request for offer to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
+  return {kind:"req",qid:q.id,fid:f.id,due,title:L("Offertanfrage an ","Request for offer to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),
     subject:L("Offertanfrage ","Request for offer ")+qName(q)+" · "+p.name,
     body:L(`Guten Tag
 
@@ -580,12 +582,12 @@ ${sig()}`),
     note:L("Pläne und Leistungsbeschrieb in der Mail anhängen.","Attach drawings and specification to the email.")};}
 /* invitation of a colleague to the office in arkitecton */
 function mailInvite(m){const me=(D.office.team||[])[0],first=String(m.name||"").split(" ")[0],url=new URL("../login/",location.href).href,firm=D.firm.name||"";
-  return {kind:"invite",title:L("Einladung an ","Invitation to ")+m.name,ctx:firm,to:m.email||"",
+  return {kind:"invite",title:L("Einladung an ","Invitation to ")+m.name,ctx:firm,
     subject:L(`Einladung zu arkitecton${firm?", "+firm:""}`,`Invitation to arkitecton${firm?", "+firm:""}`),
     body:L(`Hallo ${first}\n\n${me&&me!==m?me.name+" lädt dich":"Du bist"} zu arkitecton eingeladen${firm?", der Bauadministration von "+firm:""}. Dort findest du Projekte, Handwerker, Rechnungen und Budget an einem Ort.\n\nAnmelden mit dieser E-Mail-Adresse:\n${url}\n\nFreundliche Grüsse\n${me&&me!==m?me.name:firm}`,
       `Hello ${first}\n\n${me&&me!==m?me.name+" invites you":"You are invited"} to arkitecton${firm?", the construction administration of "+firm:""}. Projects, contractors, invoices and budget in one place.\n\nLog in with this email address:\n${url}\n\nKind regards\n${me&&me!==m?me.name:firm}`)};}
 function mailAbs(q,f){const p=qP(q),k=K(f.k)||{};
-  return {kind:"abs",qid:q.id,fid:f.id,title:L("Absage an ","Rejection to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),to:k.email||"",
+  return {kind:"abs",qid:q.id,fid:f.id,title:L("Absage an ","Rejection to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),
     subject:L("Ihre Offerte ","Your offer ")+qName(q)+" · "+p.name,
     body:L(`Guten Tag\n\nVielen Dank für Ihre Offerte für ${qName(q)} im Projekt ${p.name}.\n\nLeider können wir Ihre Offerte dieses Mal nicht berücksichtigen. Wir danken Ihnen für Ihren Aufwand und freuen uns auf eine nächste Gelegenheit.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nThank you for your offer for ${qName(q)} in the project ${p.name}.\n\nUnfortunately we cannot consider your offer this time. Thank you for your effort; we look forward to a next opportunity.\n\nKind regards\n${sig()}`)};}

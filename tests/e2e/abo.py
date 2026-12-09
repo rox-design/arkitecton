@@ -26,7 +26,7 @@ async def main():
     await pg.goto(B+'app/?raum='+acc['space']+'#einladen');await pg.wait_for_timeout(1500)
     ok('Kollegen einladen öffnet das Formular für eine Person',await pg.evaluate("S.form&&S.form.f==='person'"))
     await pg.fill('#fMName','Marco Brunner');await pg.fill('#fMEmail','marco@test-buero.ch');await pg.click('#overlay [type=submit],#overlay .ofoot .btn.primary');await pg.wait_for_timeout(400)
-    ok('Danach die Einladung als Mail an die Person',await pg.evaluate("S.mail&&S.mail.kind==='invite'") and await pg.input_value('#mTo')=='marco@test-buero.ch')
+    ok('Danach die Einladung als Mail, Adressfeld leer',await pg.evaluate("S.mail&&S.mail.kind==='invite'") and await pg.input_value('#mTo')=='')
     ok('Einladung nennt Büro und Absender',await pg.evaluate("/Test Büro AG/.test(S.mail.subject)&&/Lea Graf lädt dich/.test(S.mail.body)"))
     ok('Abo und App ohne Skriptfehler',not errs,errs)
     await ctx.close()

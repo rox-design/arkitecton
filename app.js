@@ -62,7 +62,7 @@ document.addEventListener("click",e=>{
       /* the firm list follows the chosen trade (B54) */
       if(el.dataset.for==="fBkp"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=bkp3(el.dataset.v);CBX.fKid.o.open={};const q=document.getElementById("fKid_q"),l=document.getElementById("fKid_l");if(q&&l&&!l.hidden)cbRender(q);}
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
-      if(el.dataset.for==="fVAF")vaRegieUpdate();if(el.dataset.for==="fQRu"){const x=document.getElementById("fQRv");if(x)x.focus();qCalcUpdate();}return;}
+      formNeedUpdate();if(el.dataset.for==="fVAF")vaRegieUpdate();if(el.dataset.for==="fQRu"){const x=document.getElementById("fQRv");if(x)x.focus();qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;
@@ -84,9 +84,11 @@ document.addEventListener("click",e=>{
     case "q-req":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailReq(q,f));break;}
     case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
     case "q-wvpdf":{const q=QT(id);if(q&&q.award)contractPDF(q);break;}
-    case "mail-copy":mailCopy();break;
-    case "mail-share":mailShare();break;
-    case "mail-go":mailGo(el.dataset.v);break;
+    case "mail-copy":if(!mailNeedVA(S.mail))mailCopy();break;
+    case "mail-share":if(!mailNeedVA(S.mail))mailShare();break;
+    case "mail-go":if(!mailNeedVA(S.mail))mailGo(el.dataset.v);break;
+    /* the way straight from the mail window to choosing the proposed firm */
+    case "mail-va":{const q=QT(id);if(!q||q.award||q.dec)break;S.mail=null;S.quote=id;openForm("q-va",id);break;}
     case "mail-att":{const m=S.mail;if(m&&m.att){m.att.make();m.attDone=1;}break;}
     case "mail-x":{const b=S.mail&&S.mail.back;S.mail=null;if(b&&QT(b))S.quote=b;renderOverlay();break;}
     case "wvsko-keep":{D.mig.wvsko=1;saveData();closeAll();render();toast(L("Werkverträge bleiben unverändert.","Contracts stay unchanged."));break;}
@@ -273,7 +275,7 @@ document.addEventListener("change",e=>{
 /* cost estimate preview: the total follows every change */
 const kvSum=()=>{const box=document.querySelector("[data-kv]");if(!box)return;let s=0;box.querySelectorAll(".kvr").forEach((r,i)=>{const on=document.getElementById("kvOn"+i),a=document.getElementById("kvA"+i);r.classList.toggle("off",!on.checked);if(on.checked){const v=num(a.value);if(isFinite(v))s+=v;}});
   const el=document.getElementById("kvSum");if(el)el.textContent=nf2.format(s);const c=document.getElementById("kvChk");if(c)c.classList.toggle("bad",Math.abs(s-(+c.dataset.total))>0.5);};
-document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();if(S.form&&S.formNeed)formNeedUpdate();});
 /* draft «erfassung»: the place follows the project name («…, Zug»); the offer result follows its fields */
 document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
   if(t.id==="fBkpO"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=t.value?bkp3(t.value):(val("fBkp")?bkp3(val("fBkp")):"");CBX.fKid.o.open={};}

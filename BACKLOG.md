@@ -38,6 +38,7 @@ Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder geb
 11. **Skonto:** Rechnet ihr Skonto auch in die Werkvertragssumme und bei der Prüfung der Rechnungen ein, oder nur im Vergleich? Hängt: Skonto im Offertvergleich (in euren Vergabeanträgen steckt es im «Netto inkl. MWST»), Werkvertragssumme und Prüfung der Rechnungen bleiben bis zur Antwort ohne Skonto (Rox, 09.12.2026).
 12. **Budget und allgemeiner Abzug:** Was zählt bei euch im Budget als vergeben: das Netto der Offerte oder die Total Arbeitsvergabe mit Regie und Rundung? Worauf bezieht sich der allgemeine Abzug, und gehört er in die Werkvertragssumme? Hängt: «Vergeben» im Budget (bleibt vorerst wie heute); allgemeiner Abzug im Werkvertrag (vorerst abgezogen, als verhandelter Preisnachlass, Rox 09.12.2026).
 13. **Total Arbeitsvergabe:** Wie legt ihr die Total Arbeitsvergabe fest: aufgerundet, gleich dem KV oder frei? Hängt: Vorausfüllen im Vergabeantrag (bis dahin leer, Rox 09.12.2026).
+14. **Mitteilung ohne Offerte:** Schickt ihr Firmen, die keine Offerte eingereicht haben, nach dem Entscheid eine Mitteilung? Hängt: Knopf «Absage senden» (bis dahin nur bei Firmen mit Offerte, nicht bei «abgemeldet» und «nicht eingereicht», Rox 09.12.2026).
 
 ## Befunde der Kontrollrunde 08.12.2026 (Entscheid Rox: Backlog)
 

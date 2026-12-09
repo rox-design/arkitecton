@@ -157,14 +157,17 @@ function formDef(){
   return null;
 }
 function readZk(){const F=S.form;if(!F||!F.lines)return;F.lines=F.lines.map((z,i)=>({...z,t:val("zt"+i),w:val("zw"+i),typ:(document.getElementById("zy"+i)||{}).value||z.typ}));}
+/* a main button stays locked until the required choices are made, and says what is missing (Entscheid Rox 09.12.2026) */
+function formNeedUpdate(){const d=S.form&&S.formNeed,b=document.getElementById("frmSave"),h=document.getElementById("frmNeed");if(!b||!h)return;
+  const miss=(d||[]).find(([id])=>{const e=document.getElementById(id);return !e||!String(e.value||"").trim();});b.disabled=!!miss;h.textContent=miss?miss[1]:"";}
 function formHTML(){
-  const d=formDef(); if(!d) return "";
+  const d=formDef(); if(!d) return "";S.formNeed=d.need||null;queueMicrotask(formNeedUpdate);
   const delKey="delform";
   return `<div class="scrim" data-act="close"></div><div class="sheet${S.form.f==="fee"||S.form.f==="kvimport"?" wide":""}" role="dialog" aria-modal="true" aria-labelledby="fT">
     <div class="ohead"><h2 id="fT" style="font-size:1.125rem;font-weight:500">${esc(d.title)}</h2><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
     <form id="frm" class="obody" novalidate><div class="fields">${d.body}</div><span class="err" id="formErr" role="alert"></span>
     ${d.del?(S.confirm===delKey?`<button type="button" class="ghost danger" data-act="form-del">${L("Wirklich löschen?","Really delete?")}</button>`:`<button type="button" class="ghost" data-act="ask" data-c="${delKey}">${L("Löschen","Delete")}</button>`):""}</form>
-    ${d.noSubmit?"":`<div class="ofoot"><button type="submit" form="frm" class="btn primary" id="frmSave"${d.saveHidden?" hidden":""}>${d.save||L("Speichern","Save")}</button></div>`}</div>`;
+    ${d.noSubmit?"":`<div class="ofoot">${d.need?`<span class="needhint" id="frmNeed" role="status"></span>`:""}<button type="submit" form="frm" class="btn primary" id="frmSave"${d.saveHidden?" hidden":""}>${d.save||L("Speichern","Save")}</button></div>`}</div>`;
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():"";};
 function submitForm(){

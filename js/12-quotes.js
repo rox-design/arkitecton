@@ -112,7 +112,7 @@ function quoteHTML(){
     else if(open&&!has&&!off&&!f.reqSent)acts=b("q-req",L("Anfrage senden","Send inquiry"),true)+upl();
     else if(open&&!has&&!off)acts=upl();
     else if(q.award&&isAw&&!q.wsent)acts=b("q-wv",L("Werkvertrag senden","Send contract"),true);
-    else if(!open&&!isAw&&!sent)acts=b("q-no",L("Absage senden","Send rejection"));
+    else if(!open&&!isAw&&!sent&&has)acts=b("q-no",L("Absage senden","Send rejection"));
     return `<li class="qc${isRec||isAw?" on":""}${off||(!open&&!isAw)?" off":""}"><div class="qtop">${body}<button type="button" class="ib qmore" data-act="q-more" data-id="${q.id}" data-c="${f.id}" aria-haspopup="menu" aria-label="${esc(L("Weitere Aktionen für ","More actions for ")+qFirmName(f))}">${ico("more")}</button></div>${acts?`<div class="qacts">${acts}</div>`:""}</li>`;}).join("");
   const nextAbs=q.firms.find(f=>f.id!==q.award&&!qSent(f)),recF=QFIRM(q,q.rec);
   /* the one main action, always at the bottom, saying what it does */
@@ -290,16 +290,16 @@ function erfFormDef(F){
   /* the award proposal (Entscheid Rox 09.12.2026): proposed firm (the recommendation is marked, not preselected), reasons to tap, total award optional */
   if(F.f==="q-va"){const q=QT(F.id);if(!q)return null;const fs=qRanked(q).filter(x=>x.tot!=null&&!qOut(x.f)),cur=q.va||{};
     const oth=(cur.why||[]).includes("x")||!!cur.other,why=(cur.why||[]).filter(k=>k!=="x").concat(oth?["x"]:[]);
-    return {title:L("Vergabeantrag erstellen","Create award proposal"),save:L("Vergabeantrag erstellen","Create award proposal"),
+    return {title:L("Vergabeantrag erstellen","Create award proposal"),save:L("Vergabeantrag erstellen","Create award proposal"),need:[["fVAF",L("Zuerst eine Firma für den Antrag wählen","First choose the proposed firm")],["fVAW",L("Zuerst eine Begründung wählen","First choose a reason")]],
       body:fctx(esc(qName(q))+" · "+L("Kostenvoranschlag ","cost estimate ")+chf(qAvail(q),false))
-        +`<div class="f wide">${pkLab(L("Antrag an","Proposed firm"))}${pks("fVAF",fs.map(x=>[x.f.id,esc(qFirmName(x.f)),"CHF "+nf2.format(x.totSk)+L(" netto nach Skonto"," net after cash discount")+(qBem(x.f)&&x.f.bem!=="k"?" · "+esc(qBem(x.f)):"")+(q.rec===x.f.id?" · "+L("Empfehlung des Büros","office's recommendation"):"")]),cur.fid||"",{sm:false})}</div>`
+        +`<div class="f wide">${pkLab(L("Antrag an","Proposed firm"))}${pks("fVAF",fs.map(x=>[x.f.id,esc(qFirmName(x.f))+(q.rec===x.f.id?` <span class="qtag">${L("Empfehlung","Recommended")}</span>`:""),"CHF "+nf2.format(x.totSk)+L(" netto nach Skonto"," net after cash discount")+(qBem(x.f)&&x.f.bem!=="k"?" · "+esc(qBem(x.f)):"")]),cur.fid||"",{sm:false})}</div>`
         +`<div class="f wide">${pkLab(L("Begründung, mehrere möglich","Reasons, several possible"))}${pks("fVAW",VA_WHY.map(w=>[w[0],L(...w[1])]).concat([["x",L("Anderer","Other")]]),why,{multi:true,sm:true})}</div>`
         +`<div class="f wide" data-when="fVAW=x"${oth?"":" hidden"}><label for="fVAO">${L("Andere Begründung","Other reason")}</label><input id="fVAO" value="${esc(cur.other||"")}" placeholder="${L("z. B. Termin eingehalten, Referenzobjekt besichtigt","e.g. meets the schedule, reference visited")}"></div>`
         +fld("fVAT",L("Total Arbeitsvergabe CHF, inkl. MWST","Total award CHF, incl. VAT"),cur.total?nf2.format(cur.total):"",{mode:"decimal",wide:true,ph:L("leer lassen, wenn noch offen","leave empty if still open"),hint:L("Regie und Rundung ergeben sich als Differenz zum Netto der beantragten Offerte.","Daywork and rounding follow as the difference to the net of the proposed offer.")})
         +`<p class="hint wide" id="vaRegie" role="status"></p>`
         +`<p class="hint wide">${L("Der Vergabeantrag zeigt alle Offerten netto nach Skonto, die Abweichung zur günstigsten und zum Kostenvoranschlag und drei Unterschriftsfelder: Bauherrschaft, Architekt, Baumanagement.","The proposal shows all offers net after cash discount, the deviation to the cheapest and to the cost estimate, and three signature fields: client, architect, construction management.")}</p>`};}
   if(F.f==="q-decide"){const q=QT(F.id);if(!q)return null;const fs=qRanked(q).filter(x=>x.tot!=null&&!qOut(x.f)),cur=q.dec||{};
-    return {title:L("Entscheid der Bauherrschaft","Client's decision"),save:L("Entscheid speichern","Save decision"),
+    return {title:L("Entscheid der Bauherrschaft","Client's decision"),save:L("Entscheid speichern","Save decision"),need:[["fQDF",L("Zuerst eine Firma wählen","First choose a firm")],["fQDS",L("Zuerst wählen, wie der Entscheid kam","First choose how the decision came")],["fQDD",L("Zuerst das Datum eingeben","First enter the date")]],
       body:fctx(esc(qName(q)))+`<div class="f wide">${pkLab(L("Zuschlag an","Award to"))}${pks("fQDF",fs.map(x=>[x.f.id,esc(qFirmName(x.f)),"CHF "+nf2.format(x.totSk)+L(" netto nach Skonto"," net after cash discount")+(x.sko?" · "+skLine(x):"")+(q.va&&q.va.fid===x.f.id?" · "+L("beantragt im Vergabeantrag","proposed in the award proposal"):q.rec===x.f.id?" · "+L("Empfehlung des Büros","office's recommendation"):"")]),cur.fid||"",{sm:false})}</div>`
         +`<div class="f wide">${pkLab(L("Wie kam der Entscheid?","How did the decision come?"))}${pks("fQDS",Object.keys(DEC_SRC).map(k=>[k,L(...DEC_SRC[k])]),cur.src||"",{sm:true})}</div>`
         +`<div class="f wide">${pkLab(L("Unterschriebener Antrag oder Beleg (freiwillig)","Signed proposal or record (optional)"))}<div class="qdecdoc"><span id="qDecDoc">${(S.qDecDoc&&S.qDecDoc.qid===q.id)||cur.doc?"✓ "+esc(((S.qDecDoc&&S.qDecDoc.qid===q.id)?S.qDecDoc.name:(DOCS().find(d=>d.id===cur.doc)||{}).name)||L("angehängt","attached")):""}</span><label class="btn sm">${L("Scan oder Foto anhängen","Attach scan or photo")}<input type="file" accept=".pdf,application/pdf,image/*" data-imp="qdecdoc" data-id="${q.id}"></label></div></div>`
@@ -437,7 +437,7 @@ async function quotePDF(q){
   const b=qBudget(q)||{},kvl=b.kvr!=null&&b.kvr!==""?L("KV revidiert","revised estimate"):L("Kostenvoranschlag","cost estimate");
   let y=16;font(9,true);T(F.name||"",20,y);font(8);gray(1);T([F.street,[F.zip,F.city].filter(Boolean).join(" "),F.phone].filter(Boolean).join(" · "),20,y+4.5);gray(0);
   font(8);gray(1);T(L("Datum ","Date ")+fdate(va.d||iso(TODAY)),277,y,{align:"right"});gray(0);
-  y=30;font(15,true);T(L("Vergabeantrag ","Award proposal ")+qName(q),20,y);
+  y=30;font(15,true);T(vaTitle(q),20,y);
   font(9);T(L("Projekt: ","Project: ")+[p.name,p.place].filter(Boolean).join(", "),20,y+6);T(L("Bauherrschaft: ","Client: ")+(p.client||""),20,y+10.5);
   font(9,true);T(kvl+" CHF "+nf2.format(av),277,y+6,{align:"right"});
   /* columns as in the offices' proposals */
@@ -458,7 +458,7 @@ async function quotePDF(q){
   doc.line(20,y-3,277,y-3);font(6.8);gray(1);{const nt=doc.splitTextToSize(L("Abzüge in dieser Reihenfolge: Rabatt, Skonto, allgemeiner Abzug, dann MWST, je auf 5 Rappen. Rangfolge nach Netto inkl. MWST nach Skonto, «nicht komplett» am Schluss. Abweichung zur günstigsten Offerte und zum Kostenvoranschlag. Der Werkvertrag gilt ohne Skonto. Beträge in CHF.","Deductions in this order: discount, cash discount, general deduction, then VAT, each to 5 Rappen. Ranked by net incl. VAT after cash discount, «not complete» at the end. Deviation to the cheapest offer and to the cost estimate. The contract is without cash discount. Amounts in CHF."),257);doc.text(nt,20,y+1);y+=nt.length*2.9;}gray(0);y+=6;
   /* the proposal */
   if(y>140)newPage();
-  const r=va.fid?got.find(x=>x.f.id===va.fid):(q.rec?got.find(x=>x.f.id===q.rec):null);
+  const r=vaOk(q)?got.find(x=>x.f.id===va.fid):null;
   doc.setDrawColor(20);doc.setLineWidth(.3);doc.line(20,y,277,y);y+=6;font(10,true);T(L("Antrag","Proposal"),20,y);
   if(r){const k=K(r.f.k)||{};y+=6;font(9,true);T(qFirmName(r.f),20,y);font(8.5);gray(1);[[k.street,[k.zip,k.city].filter(Boolean).join(" ")].filter(Boolean).join(", "),k.phone].filter(Boolean).forEach((l,n)=>T(l,20,y+4.5+n*4));gray(0);
     const row=(t,v,yy,bold)=>{font(9,!!bold);T(t,105,yy);T(v,175,yy,{align:"right"});};
@@ -480,6 +480,8 @@ async function quotePDF(q){
    or anywhere else; the office types the address itself */
 /* one exception: an address the user typed a moment ago in the same flow (m.typed, e.g. inviting a new colleague) is taken over,
    so it need not be typed twice. Never an address from stored or example data. */
+/* mails to the client with the proposal need a proposed firm; returns the comparison when one is missing */
+function mailNeedVA(m){if(!m||(m.kind!=="va"&&m.kind!=="bh"))return null;const q=QT(m.qid);return q&&!vaOk(q)?q:null;}
 function mailOpen(m){m.to=m.typed&&MAILRX.test(m.typed)?m.typed:"";delete m.typed;m.back=m.back||S.quote||null;S.mail=m;renderOverlay();}
 const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||"").split("\n").filter(x=>x.trim()&&!/^Guten Tag|^Hello/.test(x))[0]||"";
@@ -491,12 +493,13 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
         <div class="f"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div></details>
       ${m.note?`<p class="hint mnote">${esc(m.note)}</p>`:""}
       ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF herunter, wenn Sie die Mail vorbereiten. Sie hängen es in Ihrem Mailprogramm an. Später kann arkitecton die Mail selbst senden.","arkitecton downloads the PDF when you prepare the email. You attach it in your mail program. Later arkitecton can send the email itself.")}</p>`:""}
+      ${(()=>{const q=mailNeedVA(m);if(!q)return "";return `<div class="mneed" role="status"><span class="ic warn" aria-hidden="true">!</span><span>${L("Zuerst eine Firma beantragen. Ohne Antrag ist es nur ein Entwurf und geht nicht an die Bauherrschaft.","First propose a firm. Without it the proposal is only a draft and does not go to the client.")}</span>${!q.dec&&!q.award?`<button type="button" class="btn sm primary" data-act="mail-va" data-id="${q.id}">${L("Firma beantragen","Propose a firm")}</button>`:""}</div>`;})()}
       <div class="msend">
-        <button type="button" class="btn mgmail" data-act="mail-go" data-v="google">${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
+        <button type="button" class="btn mgmail" data-act="mail-go" data-v="google"${mailNeedVA(m)?" disabled":""}>${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
         <div class="mor" aria-hidden="true">${L("oder","or")}</div>
-        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off" value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
-        <button type="button" class="btn primary" data-act="mail-go" data-v="app">${L("Mail vorbereiten","Prepare email")}</button>
-        <div class="malt"><button type="button" class="btn" data-act="mail-copy">${L("Text kopieren","Copy text")}</button>${navigator.share?`<button type="button" class="btn" data-act="mail-share">${L("Teilen","Share")}</button>`:""}</div>
+        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off"${mailNeedVA(m)?" disabled":""} value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
+        <button type="button" class="btn primary" data-act="mail-go" data-v="app"${mailNeedVA(m)?" disabled":""}>${L("Mail vorbereiten","Prepare email")}</button>
+        <div class="malt"><button type="button" class="btn" data-act="mail-copy"${mailNeedVA(m)?" disabled":""}>${L("Text kopieren","Copy text")}</button>${navigator.share?`<button type="button" class="btn" data-act="mail-share"${mailNeedVA(m)?" disabled":""}>${L("Teilen","Share")}</button>`:""}</div>
       </div>
     </div></div>`;}
 const MAILRX=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
@@ -565,7 +568,10 @@ function mailVA(q){const p=qP(q),r=q.va&&qRanked(q).find(x=>x.f.id===q.va.fid);
     body:L(`Guten Tag\n\nIm Anhang erhalten Sie den Vergabeantrag für ${qName(q)} im Projekt ${p.name}.\n\n${r?`Wir beantragen die Vergabe an ${qFirmName(r.f)} für CHF ${nf2.format(r.totSk)} inkl. MWST, netto nach Skonto.\n\n`:""}Bitte senden Sie uns den Antrag unterschrieben zurück oder teilen Sie uns Ihren Entscheid mit.\n\nFreundliche Grüsse\n${sig()}`,
       `Hello\n\nAttached is the award proposal for ${qName(q)} in the project ${p.name}.\n\n${r?`We propose awarding it to ${qFirmName(r.f)} for CHF ${nf2.format(r.totSk)} incl. VAT, net after cash discount.\n\n`:""}Please return the proposal signed or let us know your decision.\n\nKind regards\n${sig()}`),
     att:{name:vaFile(q),make:()=>quotePDF(q)}};}
-const vaFile=q=>(L("Vergabeantrag ","Award proposal ")+qName(q)).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".pdf";
+/* a proposal without a proposed firm is only a draft (Entscheid Rox 09.12.2026) */
+const vaOk=q=>!!(q&&q.va&&q.va.fid&&QFIRM(q,q.va.fid));
+const vaTitle=q=>(vaOk(q)?"":L("Entwurf ","Draft "))+L("Vergabeantrag ","Award proposal ")+qName(q);
+const vaFile=q=>vaTitle(q).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()+".pdf";
 function mailWV(q){const p=qP(q),f=QFIRM(q,q.award),k=K(f.k)||{},c=qCalc(f),back=fdate(addDays(iso(TODAY),10));
   return {kind:"wv",qid:q.id,fid:f.id,title:L("Zusage und Werkvertrag an ","Award and contract to ")+qFirmName(f),ctx:qFirmName(f)+" · "+qName(q),
     subject:L("Zusage und Werkvertrag ","Award and contract ")+qName(q)+" · "+p.name,

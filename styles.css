@@ -51,8 +51,8 @@ h2{font-size:1.125rem;font-weight:500;letter-spacing:-.005em}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);background:transparent;border-radius:999px;font-weight:500;position:relative;overflow:hidden;white-space:nowrap}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.btn.primary:hover{opacity:.86}
-.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.primary:hover{opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 22%,transparent)}
+.btn:disabled,.btn.primary:disabled{opacity:1;background:var(--hover);border:1px dashed var(--faint);color:var(--faint);box-shadow:none;cursor:not-allowed}
 .btn.block{width:100%}
 .btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
 .ghost{all:unset;cursor:pointer;color:var(--muted);font-size:.875rem;padding:6px 0}
@@ -292,10 +292,9 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);background:tra
 .in .checks li:last-child{border-bottom:0}
 .payline{display:flex;justify-content:space-between;align-items:baseline;margin-top:-18px;color:var(--muted)}
 .payline span:last-child{color:var(--ink);font-weight:500}
-.btn.primary:disabled{opacity:.45}
 @media (max-width:820px){input,select,textarea,.f input,.f select{font-size:1.125rem}}
 .hint{font-size:.78rem;color:var(--muted)}
-@media (hover:none){.btn.primary:hover{opacity:1;border-color:var(--ink)}.btn:hover{border-color:var(--line)}.row:hover{background:none}.x:hover{background:none}}
+@media (hover:none){.btn.primary:hover{opacity:1;border-color:var(--ink);box-shadow:none}.btn:hover{border-color:var(--line)}.row:hover{background:none}.x:hover{background:none}}
 #toast{white-space:normal;text-align:center;border-radius:18px;max-width:min(560px,calc(100% - 32px))}
 
 /* contractor across sites */
@@ -1678,7 +1677,7 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .qskohint{grid-column:1/-1}.qskohint .ic{flex:none}
 /* «Eingang»: three answers side by side when they fit, never broken inside a word */
 /* answers that are words, not numbers: as many side by side as fit, never broken inside a word */
-.pks[data-for="fQE"],.pks[data-for="fQDS"],.pks[data-for="fVAW"]{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.pks[data-for="fQE"] .pk,.pks[data-for="fQDS"] .pk,.pks[data-for="fVAW"] .pk{hyphens:none;word-break:keep-all;overflow-wrap:normal}
+.pks[data-for="fQE"],.pks[data-for="fQDS"],.pks[data-for="fVAW"]{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.pks[data-for="fQE"] .pk,.pks[data-for="fQDS"] .pk,.pks[data-for="fVAW"] .pk{hyphens:none;word-break:keep-all;overflow-wrap:normal;text-align:center}
 @media (max-width:400px){.pks[data-for="fQE"],.pks[data-for="fQDS"],.pks[data-for="fVAW"]{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}}
 /* Vergabeantrag (09.12.2026): the proposal under the state line, and the optional record of the decision */
 .qva{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
@@ -1699,3 +1698,8 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* the unit toggle keeps its width, so the field does not jump when switching (Rox 09.12.2026) */
 .unitrow .pks.pkchip .pk{flex:0 0 76px;width:76px}
 .malt{display:flex;gap:10px}.malt .btn{flex:1;min-height:44px}
+
+/* a locked main button says what is missing (Entscheid Rox 09.12.2026) */
+.needhint{color:var(--muted);font-size:.85rem;align-self:center;margin-right:auto}.needhint:empty{display:none}
+.ofoot:has(.needhint:not(:empty)){flex-wrap:wrap}
+.mneed{display:grid;grid-template-columns:auto 1fr;gap:10px 10px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--hover)}.mneed .ic{flex:none;margin-top:2px}.mneed .btn{grid-column:2;justify-self:start}

@@ -117,6 +117,16 @@
    "erwartet": "Feld leer lassen oder «siehe Selbstdeklaration Bauleitung»."
   },
   {
+   "id": "A9",
+   "office": "A",
+   "ort": "Seite 4, Stellvertretung Bauleitung",
+   "befund": "Ausbildung und Referenzen der Stellvertretung Bauleitung leer, Name nur «siehe Beilage».",
+   "finder": "regel",
+   "warum": "Leere Felder (R1).",
+   "schwere": "mittel",
+   "nachgetragen": "nach Lauf 1 (Entscheid Rox 10.12.2026): von der Regel gefunden, fehlte im Schlüssel"
+  },
+  {
    "id": "P1",
    "office": "Partner (Beilage zu A)",
    "ort": "Seite 1, Ort und Datum, Unterschrift",
@@ -340,9 +350,20 @@
   }
  ],
  "summe": {
-  "befunde": 25,
-  "regel": 14,
+  "befunde": 26,
+  "regel": 15,
   "agent": 11,
-  "negativkontrollen": 9
- }
+  "negativkontrollen": 9,
+  "unklar": 1
+ },
+ "unklar": [
+  {
+   "id": "U1",
+   "office": "B, C",
+   "ort": "Seite 4, Weitere Beteiligte",
+   "befund": "Feld leer",
+   "zaehlt": "weder Treffer noch falsch (Entscheid Rox 10.12.2026)",
+   "frage": "BACKLOG Frage 18 an das Testbüro"
+  }
+ ]
 }

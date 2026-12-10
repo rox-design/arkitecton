@@ -94,6 +94,10 @@ Auslöser: echte Selbstdeklarationen aus zwei Präqualifikationen, ausgefüllt u
 
 **Lauf 1 (nur Regeln, 10.12.2026).** `pruefregeln.py` setzt `REGELN.md` um. Alle 14 Befunde mit finder «regel» getroffen, dazu C6 über R11 (zählt als Treffer der Regel, Entscheid Rox). B6 nur teilweise (Ausbildung und Referenzen leer, nicht «keine Person»). Falsch: die Auswahl der Vergabestelle auf Seite 1 in allen drei Formularen (N1), «Weitere Beteiligte» leer bei B und C (neu, eher falsch). Neu und richtig: Stellvertretung Bauleitung bei A ohne Ausbildung und Referenzen (fehlt im Schlüssel). Ausgaben in `out/beispielberg/` (nicht eingecheckt).
 
+**Nach Lauf 1 (Entscheide Rox 10.12.2026).** A9 (Stellvertretung Bauleitung bei A) als «regel» in den Schlüssel, markiert «nachgetragen nach Lauf 1». «Weitere Beteiligte» leer bei B und C zählt als «unklar», weder Treffer noch falsch (BACKLOG Frage 18).
+
+**Lauf 2a und 2b (Agent).** `pruefen_lauf.py` mit Anleitung `ANLEITUNG-4-pruefen.md`, auf Rox' Rechner über das Claude-Abo. Pro Fall ein Ordner ausserhalb des Repos mit den Dokumenten unter neutralen Namen (wie ein Büro sie ablegt), Dokumenteigenschaften leer, dazu ein Lesewerkzeug `tool.py` (liste, lies; nur Dateien im eigenen Ordner; Felder markiert, ohne Zuordnung von Bezeichnung und Wert). Read darf PDFs im eigenen Ordner als Bild öffnen. Der Auftrag nennt in einem Satz das eigene Büro, in 2a und 2b gleich. 2a: volle Anweisung, 2b: kurze Anweisung. Vorher Probe der Sperre für Bash, Read und tool.py. Liegen 2a und 2b am Schluss nah beieinander, beide einmal wiederholen.
+
 **Ablauf nach Freigabe.** Lauf 1 nur Regeln, Lauf 2 Regeln und Agent, beide gegen `answers/beispielberg-pruefen.json`. Agent im Testmodus in Claude Code, ohne API-Kosten; vor dem Agent-Lauf Rox Bescheid geben. Bericht pro Lauf: getroffen, verpasst, falsch gemeldet, getrennt nach «regel» und «agent», dazu jeder neue Befund ausserhalb des Schlüssels mit Einschätzung.
 
 ## Bekannter Widerspruch in den Beispieldaten

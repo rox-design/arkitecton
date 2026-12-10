@@ -257,7 +257,16 @@ def build(variant, v=None, title_note=""):
             _p(cells[0]).add_run(flab).font.size = Pt(8.5)
             line(cells[1], v.get(f"{sk}_{fkey}"))
     doc.add_paragraph().add_run("Wer eine Auskunftsperson nennt, erlaubt der Gemeinde, bei ihr Auskünfte einzuholen.").font.size = Pt(7.5)
+    clear_props(doc)
     return doc
+
+
+def clear_props(doc):
+    """No hints in the document properties (title, author, comments, ...)."""
+    cp = doc.core_properties
+    for k in ("title", "subject", "author", "keywords", "comments", "last_modified_by", "category", "content_status", "identifier", "language", "version"):
+        setattr(cp, k, "")
+    cp.revision = 1
 
 
 # ---------- planted errors: values of the filled forms for the check task ----------
@@ -271,6 +280,9 @@ def flat_partner_pdf(path, data):
     from reportlab.lib.pagesizes import A4
     from reportlab.pdfgen import canvas
     c = canvas.Canvas(path, pagesize=A4)
+    for setter in (c.setTitle, c.setAuthor, c.setSubject, c.setCreator, c.setKeywords):
+        setter("")
+    c._doc.info.producer = ""
     W, H = A4
     def head(n):
         c.setFont("Helvetica-Bold", 11); c.drawString(62, H - 60, "Gemeinde Beispielberg")

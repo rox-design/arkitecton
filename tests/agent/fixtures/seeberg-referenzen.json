@@ -1,0 +1,27 @@
+{
+ "_hinweis": "Erfundene Referenzen der Testbüros A, B und C für den Fall Seeberg (Schritt 4). Form wie D.office.refs, ergänzt um Bauende als Monat, Art des Eingriffs und Status. Valdora, Vallino, Talbach und alle Personen sind erfunden. Nichts aus echten Abgaben.",
+ "ausschreibung": {
+  "id": "TS",
+  "title": "Instandsetzung Schulhaus Lindenhalde",
+  "projectNo": "SEE-27-03",
+  "client": "Gemeinde Seeberg, Hochbauamt",
+  "deadline": "2027-02-26T16:00",
+  "aufgabe": "Instandsetzung eines Schulhauses, Bauen in Etappen während des Schulbetriebs"
+ },
+ "refs": {
+  "A": [
+   {"id": "A1", "name": "Kindergarten Rebhalde, Wädenswil", "art": "Instandsetzung", "client": "Stiftung Rebhalde", "cost": 3.2, "start": "2022-06", "end": "2023-08", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Petra Imhof", "f": "Stiftungsrat", "tel": "044 555 20 10"}},
+   {"id": "A2", "name": "Wohnhaus Bergli, Horgen", "art": "Umbau", "client": "Erbengemeinschaft Bergli", "cost": 1.15, "start": "2018-03", "end": "2019-04", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Urs Bachmann", "tel": "044 555 31 77"}},
+   {"id": "A3", "name": "Gemeindesaal Mühlematt, Richterswil", "art": "Instandsetzung", "client": "Genossenschaft Mühlematt", "cost": 2.6, "start": "2021-07", "end": "2022-06", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Daniel Frick", "f": "Präsident", "tel": "044 555 48 02"}}
+  ],
+  "B": [
+   {"id": "B1", "name": "Schulhaus Plessur, Chur", "art": "Instandsetzung", "client": "Schulverband Plessur", "cost": 12.4, "start": "2023-06", "end": "2025-08", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Andrea Flütsch", "f": "Leiterin Liegenschaften", "tel": "081 555 70 10"}},
+   {"id": "B2", "name": "Werkhof Valdora", "art": "Neubau", "client": "Gemeinde Valdora", "cost": 8.9, "start": "2024-09", "end": "2027-07", "status": "in Ausführung", "areas": ["291"], "contact": {"n": "Marco Pfister", "f": "Bauverwalter", "tel": "081 555 62 20"}},
+   {"id": "B3", "name": "Mehrzweckhalle Sursass, Valdora", "art": "Umbau", "client": "Gemeinde Valdora", "cost": 4.3, "start": "2020-04", "end": "2021-05", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Marco Pfister", "f": "Bauverwalter", "tel": "081 555 62 20"}}
+  ],
+  "C": [
+   {"id": "C1", "name": "Casa ai Ronchi, Vallino", "art": "Neubau", "client": "Privat", "cost": null, "start": "2022-03", "end": "2023-04", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Elena Rusca", "tel": "091 555 18 40"}},
+   {"id": "C2", "name": "Scuola dell'infanzia Vallino", "art": "Instandsetzung", "client": "Comune di Vallino", "cost": 2.1, "start": "2019-06", "end": "2020-08", "status": "abgeschlossen", "areas": ["291"], "contact": {"n": "Luca Bernasconi", "f": "Ufficio tecnico", "tel": "091 555 22 00"}}
+  ]
+ }
+}

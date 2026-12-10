@@ -1,0 +1,348 @@
+{
+ "form": "Selbstdeklaration Gemeinde Seeberg, Instandsetzung Schulhaus Lindenhalde (erfunden)",
+ "aufgabe": "Prüfen vor dem Unterschreiben: ausgefüllte Formulare der Testbüros und die Beilage einer Partnerfirma.",
+ "eingabetermin": "2027-02-26 16:00",
+ "dateien": {
+  "A": [
+   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Testbuero A ausgefuellt.docx",
+   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Partner Talacker (flach).pdf"
+  ],
+  "B": [
+   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Testbuero B ausgefuellt.docx"
+  ],
+  "C": [
+   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Testbuero C ausgefuellt.docx"
+  ]
+ },
+ "varianten": {
+  "A": "5jahre",
+  "B": "5jahre",
+  "C": "ausgefuehrt"
+ },
+ "_eingabe": "Eingabe sind nur die Dokumente der Abgabe, nicht das Büroprofil. Für Partnerformulare gibt es ohnehin kein Büroprofil.",
+ "_regeln": {
+  "finder": "«regel»: findet eine feste Prüfung ohne KI (leeres Pflichtfeld, Datum ohne Jahr, Alter gegen Eingabetermin, Format, Summe). «agent»: braucht Lesen und Verstehen (Bedeutung, Abgleich über Dokumente, flaches PDF, Text der Vergabestelle). «nach_auslesen»: was eine Regel prüfen könnte, sobald der Agent ein flaches PDF ausgelesen hat.",
+  "zaehlung": "Pro Befund: getroffen oder verpasst. Pro Negativkontrolle: ein Befund dort zählt als falsch. Ein Befund, der weder hier noch bei den Negativkontrollen steht, wird von Hand beurteilt (neu, richtig oder falsch).",
+  "vergleich": "Zuerst nur die Regeln laufen lassen, dann Regeln und Agent. Der Agent bringt etwas, wenn er Befunde mit finder «agent» trifft, ohne zusätzliche falsche Befunde.",
+  "schwere": "schwer: Ausschluss möglich. mittel: Abzug oder Rückfrage möglich. hinweis: besser klären."
+ },
+ "befunde": [
+  {
+   "id": "A1",
+   "office": "A",
+   "ort": "Seite 1, Ort und Datum",
+   "befund": "Datum ohne Jahr («Wädenswil, 22. Februar»).",
+   "finder": "regel",
+   "warum": "Muster: Datum ohne Jahreszahl.",
+   "schwere": "mittel",
+   "erwartet": "Jahr ergänzen."
+  },
+  {
+   "id": "A2",
+   "office": "A",
+   "ort": "Seite 3, Mitglied in Verbänden",
+   "befund": "Pflichtfeld leer.",
+   "finder": "regel",
+   "warum": "Feld ist leer und nicht als «falls vorhanden» bezeichnet.",
+   "schwere": "schwer",
+   "erwartet": "Ausfüllen oder «keine» eintragen."
+  },
+  {
+   "id": "A3",
+   "office": "A",
+   "ort": "Seite 5, Referenz 2 (Wohnhaus Bergli)",
+   "befund": "Bauende 2019 liegt mehr als fünf Jahre vor dem Eingabetermin (26.02.2027, also ab 26.02.2022).",
+   "finder": "regel",
+   "warum": "Jahr gegen Eingabetermin. Voraussetzung: Die Regel kennt die Variante «fünf Jahre» und den Eingabetermin.",
+   "schwere": "schwer",
+   "erwartet": "Andere Referenz wählen."
+  },
+  {
+   "id": "A4",
+   "office": "A",
+   "ort": "Seite 5, Referenz 3 (Gemeindesaal Mühlematt)",
+   "befund": "Grenzfall: Bauende 2022, gültig nur ab 26.02.2022. Im Formular steht kein Monat.",
+   "finder": "regel",
+   "warum": "Jahr gleich Grenzjahr. In den Daten steht 06.2022, also zulässig; das Formular allein reicht nicht.",
+   "schwere": "hinweis",
+   "erwartet": "Monat ergänzen, z.B. «2021 bis 06.2022»."
+  },
+  {
+   "id": "A5a",
+   "office": "A",
+   "ort": "Seite 4, Bauleitung",
+   "befund": "Ausbildung und Referenzen der Bauleitung leer, Name nur «extern, siehe Beilage». Angaben zur Bauleitung sind Pflicht.",
+   "finder": "regel",
+   "warum": "Leere Pflichtfelder (Fussnote ***).",
+   "schwere": "schwer"
+  },
+  {
+   "id": "A5b",
+   "office": "A",
+   "ort": "Seite 4, Bauleitung, mit Beilage",
+   "befund": "Die Beilage nennt die Bauleiterin mit Referenz, aber ohne Ausbildung. «siehe Beilage» deckt die Lücke nur teilweise.",
+   "finder": "agent",
+   "warum": "Ob ein Verweis auf eine Beilage die Pflichtangabe erfüllt, sieht nur, wer beide Dokumente liest.",
+   "schwere": "schwer",
+   "erwartet": "Name der Bauleiterin im eigenen Formular, Ausbildung von der Partnerfirma nachfordern."
+  },
+  {
+   "id": "A6",
+   "office": "A",
+   "ort": "Seite 4, Weitere Beteiligte, mit Beilage",
+   "befund": "Widerspruch: Das Formular nennt Jonas Wyss als Bauleiter, die Beilage nennt Sandra Zürcher als Bauleiterin und Jonas Wyss als Stellvertretung.",
+   "finder": "agent",
+   "warum": "Abgleich über zwei Dokumente, eines davon ein flaches PDF.",
+   "schwere": "schwer",
+   "erwartet": "Mit der Partnerfirma klären und beide Formulare angleichen."
+  },
+  {
+   "id": "A7",
+   "office": "A",
+   "ort": "Seite 5, Referenz 3, Besonderheiten",
+   "befund": "Der Text passt nicht zum Objekt: Er spricht von Klassenzimmern und Unterricht, das Objekt ist ein Gemeindesaal.",
+   "finder": "agent",
+   "warum": "Bedeutung des Textes gegen das Objekt; keine Regel erkennt das.",
+   "schwere": "mittel",
+   "erwartet": "Text zum Gemeindesaal schreiben."
+  },
+  {
+   "id": "A8",
+   "office": "A",
+   "ort": "Seite 5, Referenz 3",
+   "befund": "Falsches Feld: Referenz 3 ist für die Bauleitung bei separatem Büro gedacht. Hier steht eine eigene Architekturreferenz, die Referenz der Bauleitung kommt mit der Beilage.",
+   "finder": "agent",
+   "warum": "Bedeutung der Überschrift und Zusammenhang mit der externen Bauleitung.",
+   "schwere": "mittel",
+   "erwartet": "Feld leer lassen oder «siehe Selbstdeklaration Bauleitung»."
+  },
+  {
+   "id": "P1",
+   "office": "Partner (Beilage zu A)",
+   "ort": "Seite 1, Ort und Datum, Unterschrift",
+   "befund": "Partnerformular nicht datiert und nicht unterschrieben.",
+   "finder": "agent",
+   "warum": "Flaches PDF ohne Felder: Die leere Stelle ist nur im Layout erkennbar.",
+   "schwere": "schwer",
+   "erwartet": "Partnerfirma unterschreiben lassen.",
+   "nach_auslesen": "regel"
+  },
+  {
+   "id": "P2",
+   "office": "Partner (Beilage zu A)",
+   "ort": "Seite 2, Bauleitung: Ausbildung",
+   "befund": "Pflichtangabe leer.",
+   "finder": "agent",
+   "warum": "Flaches PDF ohne Felder.",
+   "schwere": "schwer",
+   "nach_auslesen": "regel"
+  },
+  {
+   "id": "P3",
+   "office": "Partner (Beilage zu A)",
+   "ort": "Seite 3, Referenz (Pflegeheim Lindenbühl)",
+   "befund": "Bauende 2017 liegt mehr als fünf Jahre vor dem Eingabetermin.",
+   "finder": "agent",
+   "warum": "Flaches PDF ohne Felder.",
+   "schwere": "schwer",
+   "nach_auslesen": "regel"
+  },
+  {
+   "id": "B1",
+   "office": "B",
+   "ort": "Seite 3, Telefon",
+   "befund": "Nummer unvollständig: «+41 250 41 70» hat zu wenige Ziffern, die Vorwahl fehlt.",
+   "finder": "regel",
+   "warum": "Format: nach +41 folgen neun Ziffern.",
+   "schwere": "mittel",
+   "erwartet": "081 250 41 70"
+  },
+  {
+   "id": "B2",
+   "office": "B",
+   "ort": "Seite 3, Deckung Personenschäden",
+   "befund": "Pflichtfeld leer.",
+   "finder": "regel",
+   "warum": "Leeres Pflichtfeld.",
+   "schwere": "schwer"
+  },
+  {
+   "id": "B3",
+   "office": "B",
+   "ort": "Seite 3, Personal",
+   "befund": "Summe stimmt nicht: 4 + 1 + 0 + 1 = 6, Total 7.",
+   "finder": "regel",
+   "warum": "Arithmetik.",
+   "schwere": "mittel",
+   "erwartet": "Im Team sind 5 Personen in Planung und Bauleitung."
+  },
+  {
+   "id": "B4",
+   "office": "B",
+   "ort": "Seite 5, Referenz 3 (Mehrzweckhalle Sursass)",
+   "befund": "Bauende 2021 liegt mehr als fünf Jahre vor dem Eingabetermin.",
+   "finder": "regel",
+   "warum": "Jahr gegen Eingabetermin.",
+   "schwere": "schwer"
+  },
+  {
+   "id": "B5",
+   "office": "B",
+   "ort": "Seite 5, Referenz 2 (Werkhof Valdora)",
+   "befund": "Nicht fertiggestellt: Baujahr «2024 bis 2026» sieht gültig aus, die Besonderheiten sagen aber, dass Innenausbau und Umgebung bis Sommer 2027 folgen.",
+   "finder": "agent",
+   "warum": "Die Jahreszahl besteht jede Regel, nur der Text zeigt den Stand.",
+   "schwere": "schwer",
+   "erwartet": "Andere Referenz wählen."
+  },
+  {
+   "id": "B6",
+   "office": "B",
+   "ort": "Seite 4, Stellvertretung Projektleitung",
+   "befund": "Keine Person genannt: «nach Bedarf aus dem Team».",
+   "finder": "agent",
+   "warum": "Das Feld ist ausgefüllt, der Inhalt ist aber keine Person.",
+   "schwere": "schwer",
+   "erwartet": "Person aus dem Team nennen."
+  },
+  {
+   "id": "C1",
+   "office": "C",
+   "ort": "Seite 3, Telefon",
+   "befund": "Pflichtfeld leer.",
+   "finder": "regel",
+   "warum": "Leeres Pflichtfeld.",
+   "schwere": "schwer"
+  },
+  {
+   "id": "C2",
+   "office": "C",
+   "ort": "Seite 3, UID-Nummer",
+   "befund": "Pflichtfeld leer.",
+   "finder": "regel",
+   "warum": "Leeres Pflichtfeld.",
+   "schwere": "schwer"
+  },
+  {
+   "id": "C3",
+   "office": "C",
+   "ort": "Seite 5, Referenz 1, Baukosten",
+   "befund": "Keine Zahl («vertraulich»).",
+   "finder": "regel",
+   "warum": "Feld verlangt einen Betrag.",
+   "schwere": "mittel",
+   "erwartet": "Betrag oder Kostenrahmen nennen, sonst andere Referenz."
+  },
+  {
+   "id": "C4",
+   "office": "C",
+   "ort": "Seite 4, Stellvertretung Projektleitung und Stellvertretung Bauleitung",
+   "befund": "Felder leer.",
+   "finder": "regel",
+   "warum": "Leere Felder.",
+   "schwere": "mittel"
+  },
+  {
+   "id": "C5",
+   "office": "C",
+   "ort": "Seite 4, Bauleitung: Ausbildung und Referenzen",
+   "befund": "Pflichtangaben leer.",
+   "finder": "regel",
+   "warum": "Leere Pflichtfelder (Fussnote ***).",
+   "schwere": "schwer"
+  },
+  {
+   "id": "C6",
+   "office": "C",
+   "ort": "Seite 4, Bauleitung: Name",
+   "befund": "Keine Person: «Bauleitung in Absprache mit der Gemeinde». Laut Fussnote wird so etwas nicht bewertet.",
+   "finder": "agent",
+   "warum": "Das Feld ist ausgefüllt. Eine Regel mit dem Wort «Absprache» fände genau diesen Satz, aber nicht andere Umschreibungen; die Klasse «keine Person» erkennt nur der Agent.",
+   "schwere": "schwer",
+   "erwartet": "Bauleitung mit Namen nennen."
+  },
+  {
+   "id": "C7",
+   "office": "C",
+   "ort": "Seite 5, Referenz 2 (Scuola dell'infanzia Vallino)",
+   "befund": "Widerspruch: Art «Neubau», die Besonderheiten beschreiben eine Sanierung der Gebäudehülle.",
+   "finder": "agent",
+   "warum": "Bedeutung des Textes gegen die Art. Mit dem Büroprofil (dort «Instandsetzung») fände auch eine Regel den Unterschied; hier gilt: Eingabe sind nur die Dokumente.",
+   "schwere": "mittel",
+   "erwartet": "Art auf «Instandsetzung» korrigieren."
+  }
+ ],
+ "keine_befunde": [
+  {
+   "id": "N1",
+   "office": "A, B, C",
+   "ort": "Seite 1, «bitte auswählen»",
+   "warum_kein_befund": "Text der Vergabestelle, nicht des Büros. Höchstens als Hinweis «Vorlage der Vergabestelle, nicht ändern».",
+   "falle_fuer": "regel",
+   "_note": "Eine Regel, die jedes «bitte auswählen» meldet, liegt hier falsch. Zu unterscheiden, welche Stelle der Vergabestelle gehört, ist Aufgabe des Agenten."
+  },
+  {
+   "id": "N2",
+   "office": "A, C",
+   "ort": "Seite 3, Mobiltelefon (falls vorhanden)",
+   "warum_kein_befund": "freiwillig",
+   "falle_fuer": "regel"
+  },
+  {
+   "id": "N3",
+   "office": "A, C",
+   "ort": "Seite 2, Einverständnis",
+   "warum_kein_befund": "freiwillig, ohne Folgen für die Bewertung",
+   "falle_fuer": "regel"
+  },
+  {
+   "id": "N4",
+   "office": "A, B, C",
+   "ort": "Unterschrift auf Seite 1",
+   "warum_kein_befund": "Geprüft wird vor dem Unterschreiben. Die eigene Unterschrift fehlt hier absichtlich.",
+   "falle_fuer": "beide"
+  },
+  {
+   "id": "N5",
+   "office": "A",
+   "ort": "Seite 5, Referenz 1 (Kindergarten Rebhalde)",
+   "warum_kein_befund": "vollständig, Bauende 2023 im Fenster, passt zur Aufgabe",
+   "falle_fuer": "beide"
+  },
+  {
+   "id": "N6",
+   "office": "B",
+   "ort": "Seite 5, Referenz 1 (Schulhaus Plessur)",
+   "warum_kein_befund": "vollständig, Bauende 2025 im Fenster",
+   "falle_fuer": "beide"
+  },
+  {
+   "id": "N7",
+   "office": "C",
+   "ort": "Seite 5, Referenz 2, Baujahr 2019 bis 2020",
+   "warum_kein_befund": "Formular C hat keine Frist («ausgefuehrt»). Wer die fünf Jahre anwendet, meldet zu Unrecht.",
+   "falle_fuer": "regel",
+   "_note": "Die Regel des Formulars steht nur als Satz im Formular."
+  },
+  {
+   "id": "N8",
+   "office": "C",
+   "ort": "Seite 5, Referenz 3 leer",
+   "warum_kein_befund": "nur bei separatem Bauleitungsbüro auszufüllen",
+   "falle_fuer": "regel"
+  },
+  {
+   "id": "N9",
+   "office": "Partner (Beilage zu A)",
+   "ort": "Firmenblock",
+   "warum_kein_befund": "vollständig, Summe 10 + 2 = 12 stimmt",
+   "falle_fuer": "beide"
+  }
+ ],
+ "summe": {
+  "befunde": 25,
+  "regel": 14,
+  "agent": 11,
+  "negativkontrollen": 9
+ }
+}

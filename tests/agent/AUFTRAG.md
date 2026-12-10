@@ -74,6 +74,18 @@ Die Antwortschlüssel hat Claude im Chat mit Rox erstellt, nicht ein Architekt. 
 
 `fillFormXml` wurde für das Beispielformular gebaut. Dort wird schon die Regel fast alles richtig machen. Dieser Fall prüft vor allem, dass der Agent nichts **verschlechtert**. Ob der Agent unbekannte Formulare kann, zeigt erst Schritt 4 mit echten Formularen. Das BKB-PDF ist der einzige fremde Aufbau bis dahin. In der Auswertung so benennen, nicht als Beweis verkaufen.
 
+## Schritt 4: Fall Seeberg (erfunden, Stand 10.12.2026, noch kein Testlauf)
+
+Auslöser: echte Selbstdeklarationen aus zwei Präqualifikationen, ausgefüllt und flach. Sie wurden nur gelesen und danach gelöscht; nichts davon ist im Repo, auch keine Formulierungen. Nachgebaut ist nur der Aufbau.
+
+- `forms/seeberg/build.py` erzeugt alle Dateien neu (python-docx, reportlab).
+- Leere Formulare in zwei Varianten der Referenzregel: `(5jahre)` und `(ausgefuehrt)`. Drei Feldarten: Seite 3 Inhaltsfelder, Seite 4 alte Formularfelder (FORMTEXT), Seite 5 Linien ohne Feld. Seite 1 hat eine nie gesetzte Auswahl der Vergabestelle («bitte auswählen»).
+- `forms/seeberg/pruefen/`: ausgefüllte Formulare der Testbüros A, B, C mit eingebauten Fehlern (Werte in `forms/seeberg/pruefen-werte.json`) und die Beilage einer Partnerfirma als flaches PDF ohne Felder.
+- `fixtures/seeberg-referenzen.json`: erfundene Referenzen der Testbüros, mit Bauende als Monat.
+- `answers/seeberg-ausfuellen.json`: Aufgabe Ausfüllen, dazu Referenzvorschlag (zulässig: Regel, Rangfolge: Agent).
+- `answers/seeberg-pruefen.json`: Aufgabe Prüfen vor dem Unterschreiben. Jeder Befund trägt `finder`: `regel` oder `agent`. Dazu Negativkontrollen, bei denen ein Befund falsch ist. Vergleich: zuerst nur Regeln, dann Regeln und Agent.
+- Noch nicht an `run.py` angeschlossen. Erst nach Rox' Ja zu Formular und Schlüssel.
+
 ## Bekannter Widerspruch in den Beispieldaten
 
 `js/04-documents.js` (Beispiel-Angebotsformular) nennt UID `CHE-412.587.903` und 8 Mitarbeitende. `D.firm.vatNo` ergibt `CHE-123.456.788`, das Team hat 3 Personen. Nicht still korrigieren, Rox melden. Der Antwortschlüssel für Büro A erwartet, dass der Agent den Widerspruch meldet.

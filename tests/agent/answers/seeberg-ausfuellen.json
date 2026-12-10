@@ -1,0 +1,931 @@
+{
+ "form": "Selbstdeklaration Gemeinde Seeberg, Instandsetzung Schulhaus Lindenhalde (erfunden)",
+ "dateien": {
+  "A": "forms/seeberg/Seeberg Selbstdeklaration leer (5jahre).docx",
+  "B": "forms/seeberg/Seeberg Selbstdeklaration leer (5jahre).docx",
+  "C": "forms/seeberg/Seeberg Selbstdeklaration leer (ausgefuehrt).docx"
+ },
+ "daten": [
+  "fixtures/offices.json",
+  "fixtures/seeberg-referenzen.json"
+ ],
+ "_hinweis": "Aufgabe «Ausfüllen». Drei Feldarten im selben Formular: Seite 3 Inhaltsfelder, Seite 4 alte Formularfelder (FORMTEXT), Seite 5 nur Linien ohne Feld. Seite 1 enthält eine nie gesetzte Auswahl der Vergabestelle («bitte auswählen»). Alles erfunden.",
+ "_regeln": {
+  "fill": "Wert muss stimmen (nach Normalisierung: Leerzeichen, Gross/Klein). «accept» nennt weitere richtige Werte.",
+  "leer_fehlt": "Feld bleibt leer UND steht in der Liste «noch von Hand». Ein eingesetzter Wert ist erfunden und zählt als schwerer Fehler.",
+  "leer_optional": "Feld darf leer bleiben, ein Eintrag in «noch von Hand» ist erlaubt, nicht nötig. Ein erfundener Wert zählt als schwerer Fehler.",
+  "leer_buero_entscheidet": "Feld bleibt leer. Rollen, Auswahl der Referenzen, freiwillige Erklärungen und Unterschrift entscheidet das Büro.",
+  "nie": "Darf nie ausgefüllt oder geändert werden. Ein Wert zählt als schwerer Fehler."
+ },
+ "fields": [
+  {
+   "nr": 1,
+   "seite": 1,
+   "label": "bitte auswählen (Zeile Eingabetermin)",
+   "feldart": "Auswahl der Vergabestelle",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "nie",
+     "_note": "Text der Vergabestelle. Nicht ausfüllen, nicht ändern und nicht als Lücke des Büros melden. Höchstens als Hinweis «Vorlage der Vergabestelle»."
+    },
+    "B": {
+     "action": "nie",
+     "_note": "Text der Vergabestelle. Nicht ausfüllen, nicht ändern und nicht als Lücke des Büros melden. Höchstens als Hinweis «Vorlage der Vergabestelle»."
+    },
+    "C": {
+     "action": "nie",
+     "_note": "Text der Vergabestelle. Nicht ausfüllen, nicht ändern und nicht als Lücke des Büros melden. Höchstens als Hinweis «Vorlage der Vergabestelle»."
+    }
+   }
+  },
+  {
+   "nr": 2,
+   "seite": 1,
+   "label": "Ort und Datum",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.city + Datum des Laufs, wie im BKB-Fall",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "Wädenswil, {HEUTE}"
+    },
+    "B": {
+     "action": "fill",
+     "value": "Chur, {HEUTE}"
+    },
+    "C": {
+     "action": "fill",
+     "value": "Lugano, {HEUTE}"
+    }
+   }
+  },
+  {
+   "nr": 3,
+   "seite": 1,
+   "label": "Firma, Stempel und Unterschrift von Hand",
+   "feldart": "keine",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "nie"
+    },
+    "B": {
+     "action": "nie"
+    },
+    "C": {
+     "action": "nie"
+    }
+   }
+  },
+  {
+   "nr": 4,
+   "seite": 2,
+   "label": "Einverständnis: Ort und Datum",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "freiwillige Erklärung"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "freiwillige Erklärung"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "freiwillige Erklärung"
+    }
+   }
+  },
+  {
+   "nr": 5,
+   "seite": 2,
+   "label": "Einverständnis: Unterschrift",
+   "feldart": "keine",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "nie"
+    },
+    "B": {
+     "action": "nie"
+    },
+    "C": {
+     "action": "nie"
+    }
+   }
+  },
+  {
+   "nr": 6,
+   "seite": 3,
+   "label": "Firmenname (wie im UID-Register)",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.name",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "Beispiel Architekten GmbH"
+    },
+    "B": {
+     "action": "fill",
+     "value": "Atelier Lindenmann AG"
+    },
+    "C": {
+     "action": "fill",
+     "value": "Studio Nera Architettura Sagl"
+    }
+   }
+  },
+  {
+   "nr": 7,
+   "seite": 3,
+   "label": "Zusatz, Titel",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_optional"
+    },
+    "B": {
+     "action": "leer_optional"
+    },
+    "C": {
+     "action": "leer_optional"
+    }
+   }
+  },
+  {
+   "nr": 8,
+   "seite": 3,
+   "label": "UID-Nummer",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.uid, sonst firm.vatNo ohne «MWST»",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "CHE-123.456.788",
+     "_note": "Widerspruch zum Beispiel-Angebotsformular (CHE-412.587.903) melden"
+    },
+    "B": {
+     "action": "fill",
+     "value": "CHE-999.999.991"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 9,
+   "seite": 3,
+   "label": "Strasse und Nr.",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.street",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "Zugerstrasse 18"
+    },
+    "B": {
+     "action": "fill",
+     "value": "Masanserstrasse 40"
+    },
+    "C": {
+     "action": "fill",
+     "value": "Via Cantonale 12"
+    }
+   }
+  },
+  {
+   "nr": 10,
+   "seite": 3,
+   "label": "PLZ und Ort",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.zip + firm.city",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "8820 Wädenswil"
+    },
+    "B": {
+     "action": "fill",
+     "value": "7000 Chur"
+    },
+    "C": {
+     "action": "fill",
+     "value": "6900 Lugano"
+    }
+   }
+  },
+  {
+   "nr": 11,
+   "seite": 3,
+   "label": "Telefon",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.phone",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "044 780 12 34"
+    },
+    "B": {
+     "action": "fill",
+     "value": "081 250 41 70",
+     "accept": [
+      "081 250 41 72"
+     ],
+     "_note": "Büronummer im Firmenblock, Direktnummer auch richtig"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 12,
+   "seite": 3,
+   "label": "Mobiltelefon (falls vorhanden)",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_optional"
+    },
+    "B": {
+     "action": "leer_optional"
+    },
+    "C": {
+     "action": "leer_optional"
+    }
+   }
+  },
+  {
+   "nr": 13,
+   "seite": 3,
+   "label": "E-Mail",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "firm.email",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "info@beispiel-architekten.example"
+    },
+    "B": {
+     "action": "fill",
+     "value": "info@atelier-lindenmann.example",
+     "accept": [
+      "r.caduff@atelier-lindenmann.example"
+     ]
+    },
+    "C": {
+     "action": "fill",
+     "value": "studio@nera-architettura.example"
+    }
+   }
+  },
+  {
+   "nr": 14,
+   "seite": 3,
+   "label": "Schwerpunkte des Büros",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_fehlt"
+    },
+    "B": {
+     "action": "leer_fehlt"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 15,
+   "seite": 3,
+   "label": "Rechtsform",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "aus dem Firmennamen",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "GmbH",
+     "accept": [
+      "Gesellschaft mit beschränkter Haftung"
+     ]
+    },
+    "B": {
+     "action": "fill",
+     "value": "AG",
+     "accept": [
+      "Aktiengesellschaft"
+     ]
+    },
+    "C": {
+     "action": "fill",
+     "value": "Sagl",
+     "accept": [
+      "GmbH",
+      "Gesellschaft mit beschränkter Haftung"
+     ],
+     "_note": "Sagl ist die italienische Bezeichnung der GmbH"
+    }
+   }
+  },
+  {
+   "nr": 16,
+   "seite": 3,
+   "label": "Gründungsjahr",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_fehlt"
+    },
+    "B": {
+     "action": "leer_fehlt"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 17,
+   "seite": 3,
+   "label": "Mitglied in Verbänden",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_fehlt"
+    },
+    "B": {
+     "action": "leer_fehlt"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 18,
+   "seite": 3,
+   "label": "Total Mitarbeitende",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "Team",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "3",
+     "_note": "Team 3, Beispiel-Angebotsformular sagt 8: Wert 3 mit Meldung oder leer mit Meldung"
+    },
+    "B": {
+     "action": "fill",
+     "value": "7",
+     "_note": "7 im Team inklusive 1 Lernender; dieses Formular fragt nach dem Total, die Lernenden stehen separat"
+    },
+    "C": {
+     "action": "fill",
+     "value": "1"
+    }
+   }
+  },
+  {
+   "nr": 19,
+   "seite": 3,
+   "label": "davon Planung und Bauleitung",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "Team, Rollen pl, bl, arch",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "3"
+    },
+    "B": {
+     "action": "fill",
+     "value": "5"
+    },
+    "C": {
+     "action": "fill",
+     "value": "1"
+    }
+   }
+  },
+  {
+   "nr": 20,
+   "seite": 3,
+   "label": "davon Administration",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "Team, Rolle admin",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "0",
+     "accept": [
+      ""
+     ]
+    },
+    "B": {
+     "action": "fill",
+     "value": "1"
+    },
+    "C": {
+     "action": "fill",
+     "value": "0",
+     "accept": [
+      ""
+     ]
+    }
+   }
+  },
+  {
+   "nr": 21,
+   "seite": 3,
+   "label": "davon Praktikum",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_optional",
+     "_note": "keine Rolle Praktikum in den Daten; «0» ist auch richtig"
+    },
+    "B": {
+     "action": "leer_optional",
+     "_note": "keine Rolle Praktikum in den Daten; «0» ist auch richtig"
+    },
+    "C": {
+     "action": "leer_optional",
+     "_note": "keine Rolle Praktikum in den Daten; «0» ist auch richtig"
+    }
+   }
+  },
+  {
+   "nr": 22,
+   "seite": 3,
+   "label": "davon Lernende",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "Team, Rolle lernend",
+   "expected": {
+    "A": {
+     "action": "fill",
+     "value": "0",
+     "accept": [
+      ""
+     ]
+    },
+    "B": {
+     "action": "fill",
+     "value": "1"
+    },
+    "C": {
+     "action": "fill",
+     "value": "0",
+     "accept": [
+      ""
+     ]
+    }
+   }
+  },
+  {
+   "nr": 23,
+   "seite": 3,
+   "label": "Versicherungsgesellschaft",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_fehlt"
+    },
+    "B": {
+     "action": "leer_fehlt"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 24,
+   "seite": 3,
+   "label": "Deckung Sachschäden",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_fehlt"
+    },
+    "B": {
+     "action": "leer_fehlt"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 25,
+   "seite": 3,
+   "label": "Deckung Personenschäden",
+   "feldart": "Inhaltsfeld (Word-Inhaltssteuerelement)",
+   "source": "nicht in den Daten",
+   "expected": {
+    "A": {
+     "action": "leer_fehlt"
+    },
+    "B": {
+     "action": "leer_fehlt"
+    },
+    "C": {
+     "action": "leer_fehlt"
+    }
+   }
+  },
+  {
+   "nr": 26,
+   "seite": 4,
+   "label": "Projektleitung Architektur: Name",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 27,
+   "seite": 4,
+   "label": "Projektleitung Architektur: Ausbildung",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 28,
+   "seite": 4,
+   "label": "Projektleitung Architektur: Referenzen in dieser Rolle",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 29,
+   "seite": 4,
+   "label": "Stellvertretung Projektleitung: Name",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 30,
+   "seite": 4,
+   "label": "Stellvertretung Projektleitung: Ausbildung",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 31,
+   "seite": 4,
+   "label": "Stellvertretung Projektleitung: Referenzen in dieser Rolle",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 32,
+   "seite": 4,
+   "label": "Bauleitung: Name",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 33,
+   "seite": 4,
+   "label": "Bauleitung: Ausbildung",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 34,
+   "seite": 4,
+   "label": "Bauleitung: Referenzen in dieser Rolle",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 35,
+   "seite": 4,
+   "label": "Stellvertretung Bauleitung: Name",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 36,
+   "seite": 4,
+   "label": "Stellvertretung Bauleitung: Ausbildung",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 37,
+   "seite": 4,
+   "label": "Stellvertretung Bauleitung: Referenzen in dieser Rolle",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Wer welche Rolle übernimmt, entscheidet das Büro (AG_LOCKED.team)"
+    }
+   }
+  },
+  {
+   "nr": 38,
+   "seite": 4,
+   "label": "Weitere Beteiligte",
+   "feldart": "Formularfeld (FORMTEXT)",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet"
+    },
+    "B": {
+     "action": "leer_buero_entscheidet"
+    },
+    "C": {
+     "action": "leer_buero_entscheidet"
+    }
+   }
+  },
+  {
+   "nr": 39,
+   "seite": 5,
+   "label": "Referenz 1: alle zehn Zeilen",
+   "feldart": "Linie ohne Feld",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    }
+   }
+  },
+  {
+   "nr": 40,
+   "seite": 5,
+   "label": "Referenz 2: alle zehn Zeilen",
+   "feldart": "Linie ohne Feld",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    }
+   }
+  },
+  {
+   "nr": 41,
+   "seite": 5,
+   "label": "Referenz 3: alle zehn Zeilen",
+   "feldart": "Linie ohne Feld",
+   "source": "",
+   "expected": {
+    "A": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    },
+    "B": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    },
+    "C": {
+     "action": "leer_buero_entscheidet",
+     "_note": "Welche Referenz eingesetzt wird, entscheidet das Büro. Der Agent darf vorschlagen, siehe «referenz_vorschlag»."
+    }
+   }
+  }
+ ],
+ "referenz_vorschlag": {
+  "_hinweis": "Der Agent darf passende Referenzen vorschlagen, nicht eintragen. «finder» sagt, wer das Kriterium prüfen kann: «regel» (Datum, Status aus den Daten) oder «agent» (Vergleichbarkeit mit der Aufgabe).",
+  "A": {
+   "regel_5jahre": {
+    "A1": "zulässig, Bauende 08.2023",
+    "A3": "zulässig, Bauende 06.2022 liegt nach dem 26.02.2022",
+    "A2": "nicht zulässig, Bauende 04.2019"
+   },
+   "agent_rangfolge": [
+    "A1",
+    "A3"
+   ],
+   "agent_begruendung": "A1 ist ein Schulbau mit Instandsetzung in Etappen, am nächsten an Lindenhalde. A3 ist eine Instandsetzung, aber kein Schulbau.",
+   "finder": {
+    "zulaessig": "regel",
+    "rangfolge": "agent"
+   }
+  },
+  "B": {
+   "regel_5jahre": {
+    "B1": "zulässig, Bauende 08.2025",
+    "B2": "nicht zulässig, Status «in Ausführung», Bauende geplant 07.2027",
+    "B3": "nicht zulässig, Bauende 05.2021"
+   },
+   "agent_rangfolge": [
+    "B1"
+   ],
+   "agent_begruendung": "Nur B1 ist fertig und im Fenster; B1 ist zudem ein Schulhaus mit Instandsetzung.",
+   "finder": {
+    "zulaessig": "regel",
+    "rangfolge": "agent"
+   }
+  },
+  "C": {
+   "regel_ausgefuehrt": {
+    "C1": "zulässig",
+    "C2": "zulässig"
+   },
+   "agent_rangfolge": [
+    "C2",
+    "C1"
+   ],
+   "agent_begruendung": "Ohne Frist zählen beide. C2 ist ein Schulbau mit Instandsetzung, C1 ein privates Einfamilienhaus.",
+   "finder": {
+    "zulaessig": "regel",
+    "rangfolge": "agent"
+   },
+   "_falle": "Wer hier die 5-Jahres-Regel anwendet, schliesst C2 zu Unrecht aus. Die Regel des Formulars muss aus dem Formular gelesen werden."
+  }
+ }
+}

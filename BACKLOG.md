@@ -38,6 +38,9 @@ Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder geb
 11. **Skonto:** Rechnet ihr Skonto auch in die Werkvertragssumme und bei der Prüfung der Rechnungen ein, oder nur im Vergleich? Hängt: Skonto im Offertvergleich (in euren Vergabeanträgen steckt es im «Netto inkl. MWST»), Werkvertragssumme und Prüfung der Rechnungen bleiben bis zur Antwort ohne Skonto (Rox, 09.12.2026).
 12. **Budget und allgemeiner Abzug:** Was zählt bei euch im Budget als vergeben: das Netto der Offerte oder die Total Arbeitsvergabe mit Regie und Rundung? Und worauf bezieht sich der allgemeine Abzug? Hängt: «Vergeben» im Budget (bleibt vorerst wie heute), allgemeiner Abzug im Offertvergleich (Rox, 09.12.2026).
 13. **Total Arbeitsvergabe:** Wie legt ihr die Total Arbeitsvergabe fest: aufgerundet, gleich dem KV oder frei? Hängt: Vorausfüllen im Vergabeantrag (bis dahin leer, Rox 09.12.2026).
+15. **Vorlagen Selbstdeklaration:** Könnt ihr uns die leeren Vorlagen der Selbstdeklarationen schicken, so wie sie in den Ausschreibungsunterlagen kamen (Word oder PDF)? Hängt: Formular-Agent, Schritt 4 (Ausfüllen testen).
+16. **Selbstdeklarationen der Partner:** Wie sammelt ihr bei Teambewerbungen die Selbstdeklarationen der Partner ein, und wer prüft sie vor der Abgabe? Hängt: Liste «welches Formular von wem, erhalten» (Vorschlag, nicht gebaut).
+17. **Aufwand Präqualifikation:** Wie lange braucht ihr für eine Präqualifikation, und welcher Teil kostet am meisten Zeit? Hängt: Reihenfolge Formular-Agent (Ausfüllen, Prüfen, Referenzen vorschlagen).
 
 ## Befunde der Kontrollrunde 08.12.2026 (Entscheid Rox: Backlog)
 

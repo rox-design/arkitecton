@@ -41,6 +41,7 @@ Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder geb
 15. **Vorlagen Selbstdeklaration:** Könnt ihr uns die leeren Vorlagen der Selbstdeklarationen schicken, so wie sie in den Ausschreibungsunterlagen kamen (Word oder PDF)? Hängt: Formular-Agent, Schritt 4 (Ausfüllen testen).
 16. **Selbstdeklarationen der Partner:** Wie sammelt ihr bei Teambewerbungen die Selbstdeklarationen der Partner ein, und wer prüft sie vor der Abgabe? Hängt: Liste «welches Formular von wem, erhalten» (Vorschlag, nicht gebaut).
 17. **Aufwand Präqualifikation:** Wie lange braucht ihr für eine Präqualifikation, und welcher Teil kostet am meisten Zeit? Hängt: Reihenfolge Formular-Agent (Ausfüllen, Prüfen, Referenzen vorschlagen).
+18. **Weitere Beteiligte:** Muss «Weitere Beteiligte» in einer Selbstdeklaration immer ausgefüllt sein, oder darf es leer bleiben? Hängt: Prüfregel R1 im Agenten-Test (bis dahin «unklar», Entscheid Rox 10.12.2026).
 
 ## Befunde der Kontrollrunde 08.12.2026 (Entscheid Rox: Backlog)
 
@@ -125,6 +126,7 @@ Behoben: «vom <Datum>» und «läuft ab am <Datum>, in N Tagen» in allen Dokum
 - The BKP belongs to CRB. Before selling arkitecton, clarify with CRB whether the full catalogue may be shipped, or license it.
 - **Lizenz klären (Entscheid Rox 08.12.2026):** Der BKP ist © CRB. Vor dem kommerziellen Start bei CRB nachfragen, ob und wie die BKP-Liste in arkitecton verwendet werden darf. Den vollständigen Abgleich aller Bezeichnungen mit der offiziellen CRB-Liste machen wir erst danach.
 - **Rechtliche Abklärung (Entscheid Rox 10.12.2026):** Dürfen Selbstdeklarationen von Partnerfirmen (Personendaten Dritter) zur Prüfung an eine KI-Schnittstelle gehen? Vor dem kommerziellen Start klären. Bis dahin geht im Produkt keine echte Selbstdeklaration eines Partners an eine KI-Schnittstelle.
+- **Beispieldaten im Produkt (nicht dringend, Entscheid Rox 10.12.2026):** Beispieldaten im Produkt auf erfundene Adresse und erfundene Vergabestelle umstellen (heute Zugerstrasse 18 Wädenswil und Stadt Zürich, Amt für Hochbauten).
 - **Abgleich 08.12.2026 (Teilprüfung):** 20 Positionen gegen einen gekürzten CRB-Auszug BKP 2017 (SN 506 500) geprüft, 17 gleich, 3 abweichend. Entscheid Rox: dort gilt der CRB-Wortlaut 2017: 11 «Räumungen, Terrainvorbereitungen», 112 «Rückbau», 24 «HLK-Anlagen, Gebäudeautomation». Umsetzung mit `behebung-2`.
 - **Vier Listen, Ziel eine Quelle (Entscheid Rox 08.12.2026, Lösung noch offen):** (1) Katalog `bkp.js` (566 Einträge); (2) Liste des Büros (Einstellungen › BKP-Liste, `D.bkpList`), gewinnt über den Katalog; (3) Kostenvoranschlag des Projekts (`p.budget[].de`, Gruppennamen `p.bkpGroups`), gewinnt in Budget, Kacheln und Arbeitsgattungen; (4) `STD_BKP` in `js/01-core.js`: 16 Positionen mit eigenen Kurznamen (z.B. 285 «Malerarbeiten», 240 «Heizung, Lüftung, Klima»), Quelle der Beispiel-Kostenvoranschläge und der Auswahl «Andere BKP-Position» (dort fehlt der Katalog ganz). Darum zeigt 285 in den Beispieldaten «Malerarbeiten», der Katalog «Innere Oberflächenbehandlungen».
 

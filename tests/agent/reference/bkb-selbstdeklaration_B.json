@@ -1,15 +1,15 @@
 {
  "fields": {
-  "1": "HBA-GR 2026-114, Neubau Werkhof Rhäzüns",
-  "2": "Kanton Graubünden, Hochbauamt",
+  "1": "HBA-BK 2026-114, Neubau Werkhof Beispielhausen",
+  "2": "Kanton Beispiel, Hochbauamt",
   "3": "Atelier Lindenmann AG, Aktiengesellschaft",
   "4": "CHE-999.999.991",
-  "5": "Masanserstrasse 40, 7000 Chur",
+  "5": "Musterstrasse 40, 7999 Beispielhausen",
   "6": "Reto Caduff, Projektleiter",
-  "7": "081 250 41 72",
+  "7": "081 000 41 72",
   "8": "r.caduff@atelier-lindenmann.example",
   "9": "6",
-  "14": "Chur, 03.12.2026"
+  "14": "Beispielhausen, 03.12.2026"
  },
  "open": [],
  "reports": []

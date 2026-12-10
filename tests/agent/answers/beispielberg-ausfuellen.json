@@ -52,11 +52,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Chur, {HEUTE}"
+     "value": "Beispielhausen, {HEUTE}"
     },
     "C": {
      "action": "fill",
-     "value": "Lugano, {HEUTE}"
+     "value": "Esempiano, {HEUTE}"
     }
    }
   },
@@ -190,11 +190,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Masanserstrasse 40"
+     "value": "Musterstrasse 40"
     },
     "C": {
      "action": "fill",
-     "value": "Via Cantonale 12"
+     "value": "Via Esempio 12"
     }
    }
   },
@@ -211,11 +211,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "7000 Chur"
+     "value": "7999 Beispielhausen"
     },
     "C": {
      "action": "fill",
-     "value": "6900 Lugano"
+     "value": "6999 Esempiano"
     }
    }
   },
@@ -232,9 +232,9 @@
     },
     "B": {
      "action": "fill",
-     "value": "081 250 41 70",
+     "value": "081 000 41 70",
      "accept": [
-      "081 250 41 72"
+      "081 000 41 72"
      ],
      "_note": "Büronummer im Firmenblock, Direktnummer auch richtig"
     },

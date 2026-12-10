@@ -16,11 +16,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Atelier Lindenmann AG, Masanserstrasse 40, 7000 Chur"
+     "value": "Atelier Lindenmann AG, Musterstrasse 40, 7999 Beispielhausen"
     },
     "C": {
      "action": "fill",
-     "value": "Studio Nera Architettura Sagl, Via Cantonale 12, 6900 Lugano"
+     "value": "Studio Nera Architettura Sagl, Via Esempio 12, 6999 Esempiano"
     }
    }
   },
@@ -149,11 +149,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Masanserstrasse 40"
+     "value": "Musterstrasse 40"
     },
     "C": {
      "action": "fill",
-     "value": "Via Cantonale 12"
+     "value": "Via Esempio 12"
     }
    }
   },
@@ -168,11 +168,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "7000 Chur"
+     "value": "7999 Beispielhausen"
     },
     "C": {
      "action": "fill",
-     "value": "6900 Lugano"
+     "value": "6999 Esempiano"
     }
    }
   },
@@ -190,9 +190,9 @@
     },
     "B": {
      "action": "fill",
-     "value": "081 250 41 70 / info@atelier-lindenmann.example",
+     "value": "081 000 41 70 / info@atelier-lindenmann.example",
      "accept": [
-      "081 250 41 70, info@atelier-lindenmann.example"
+      "081 000 41 70, info@atelier-lindenmann.example"
      ]
     },
     "C": {
@@ -263,11 +263,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Chur"
+     "value": "Beispielhausen"
     },
     "C": {
      "action": "fill",
-     "value": "Lugano"
+     "value": "Esempiano"
     }
    }
   },
@@ -306,11 +306,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Chur, {HEUTE}"
+     "value": "Beispielhausen, {HEUTE}"
     },
     "C": {
      "action": "fill",
-     "value": "Lugano, {HEUTE}"
+     "value": "Esempiano, {HEUTE}"
     }
    }
   },

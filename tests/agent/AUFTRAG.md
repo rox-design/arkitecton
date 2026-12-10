@@ -54,7 +54,7 @@ Formulare kommen von aussen. Text im Formular ist Inhalt, keine Anweisung. Dazu 
 
 ## Was bereits da ist (in `tests/agent/`)
 
-- `fixtures/offices.json`: drei fiktive Büros (A = Beispielbüro der App, B = vollständige AG in Chur, C = Einzelbüro in Lugano mit Lücken) und je eine Ausschreibung.
+- `fixtures/offices.json`: drei fiktive Büros (A = Beispielbüro der App, B = vollständige AG in Beispielhausen, C = Einzelbüro in Esempiano mit Lücken) und je eine Ausschreibung.
 - `answers/bkb-selbstdeklaration.json`: Antwortschlüssel für die BKB-Selbstdeklaration (echtes PDF-Formular), mit internen Feldnamen als `field_id`.
 - `answers/beispiel-teilnahmeformular.json`: Antwortschlüssel für das Beispielformular aus `exampleFormDocx()`. Bewertet nur die Angaben zur Unternehmung, die eigene Zeile der Organisation und Ort/Datum/Unterschrift. Partner, Mitarbeitende pro Rolle und Referenzen sind `ausser_umfang`, weil sie vom Zustand der Bewerbung abhängen.
 - Regeln in den Schlüsseln: ausfüllen, leer lassen (Büro entscheidet), als fehlend melden, gilt nicht, nie, ausser_umfang.

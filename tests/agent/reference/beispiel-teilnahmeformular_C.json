@@ -1,16 +1,16 @@
 {
  "fields": {
-  "ORG-291": "Studio Nera Architettura Sagl, Via Cantonale 12, 6900 Lugano",
+  "ORG-291": "Studio Nera Architettura Sagl, Via Esempio 12, 6999 Esempiano",
   "ORG-291-anz": "1",
   "U-Firma": "Studio Nera Architettura Sagl",
-  "U-Strasse": "Via Cantonale 12",
-  "U-PLZ": "6900 Lugano",
+  "U-Strasse": "Via Esempio 12",
+  "U-PLZ": "6999 Esempiano",
   "U-Tel": "studio@nera-architettura.example",
   "U-Kontakt": "Chiara Nera",
   "U-Rechtsform": "Gesellschaft mit beschränkter Haftung",
-  "U-Sitz": "Lugano",
+  "U-Sitz": "Esempiano",
   "U-Anz": "1",
-  "Ort und Datum": "Lugano, 03.12.2026"
+  "Ort und Datum": "Esempiano, 03.12.2026"
  },
  "open": [
   "U-UID"

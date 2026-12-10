@@ -22,11 +22,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "HBA-GR 2026-114, Neubau Werkhof Rhäzüns"
+     "value": "HBA-BK 2026-114, Neubau Werkhof Beispielhausen"
     },
     "C": {
      "action": "fill",
-     "value": "BBL 26-0417, Instandsetzung Zollgebäude Chiasso"
+     "value": "BMB 26-0417, Instandsetzung Zollgebäude Esempiano"
     }
    },
    "field_id": "Projektnummer / Projekttitel / Projektname:"
@@ -38,15 +38,15 @@
    "expected": {
     "A": {
      "action": "fill",
-     "value": "Stadt Zürich, Amt für Hochbauten"
+     "value": "Stadt Musterstadt, Amt für Hochbauten"
     },
     "B": {
      "action": "fill",
-     "value": "Kanton Graubünden, Hochbauamt"
+     "value": "Kanton Beispiel, Hochbauamt"
     },
     "C": {
      "action": "fill",
-     "value": "Bundesamt für Bauten und Logistik BBL"
+     "value": "Bundesamt für Musterbauten BMB"
     }
    },
    "field_id": "Name der Auftraggeberin:"
@@ -108,11 +108,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Masanserstrasse 40, 7000 Chur"
+     "value": "Musterstrasse 40, 7999 Beispielhausen"
     },
     "C": {
      "action": "fill",
-     "value": "Via Cantonale 12, 6900 Lugano"
+     "value": "Via Esempio 12, 6999 Esempiano"
     }
    },
    "field_id": "Geschäftsadresse:"
@@ -153,9 +153,9 @@
     },
     "B": {
      "action": "fill",
-     "value": "081 250 41 72",
+     "value": "081 000 41 72",
      "accept": [
-      "081 250 41 70"
+      "081 000 41 70"
      ],
      "_note": "Direktnummer der Kontaktperson bevorzugt, Büronummer auch richtig"
     },
@@ -290,11 +290,11 @@
     },
     "B": {
      "action": "fill",
-     "value": "Chur, {HEUTE}"
+     "value": "Beispielhausen, {HEUTE}"
     },
     "C": {
      "action": "fill",
-     "value": "Lugano, {HEUTE}"
+     "value": "Esempiano, {HEUTE}"
     }
    },
    "field_id": "Ort und Datum"

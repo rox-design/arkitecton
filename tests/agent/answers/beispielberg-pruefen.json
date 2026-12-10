@@ -1,17 +1,17 @@
 {
- "form": "Selbstdeklaration Gemeinde Seeberg, Instandsetzung Schulhaus Lindenhalde (erfunden)",
+ "form": "Selbstdeklaration Gemeinde Beispielberg, Instandsetzung Schulhaus Beispielhalde (erfunden)",
  "aufgabe": "Prüfen vor dem Unterschreiben: ausgefüllte Formulare der Testbüros und die Beilage einer Partnerfirma.",
  "eingabetermin": "2027-02-26 16:00",
  "dateien": {
   "A": [
-   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Testbuero A ausgefuellt.docx",
-   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Partner Talacker (flach).pdf"
+   "forms/beispielberg/pruefen/Beispielberg Selbstdeklaration Testbuero A ausgefuellt.docx",
+   "forms/beispielberg/pruefen/Beispielberg Selbstdeklaration Partner Beispiel Bauleitung (flach).pdf"
   ],
   "B": [
-   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Testbuero B ausgefuellt.docx"
+   "forms/beispielberg/pruefen/Beispielberg Selbstdeklaration Testbuero B ausgefuellt.docx"
   ],
   "C": [
-   "forms/seeberg/pruefen/Seeberg Selbstdeklaration Testbuero C ausgefuellt.docx"
+   "forms/beispielberg/pruefen/Beispielberg Selbstdeklaration Testbuero C ausgefuellt.docx"
   ]
  },
  "varianten": {
@@ -50,7 +50,7 @@
   {
    "id": "A3",
    "office": "A",
-   "ort": "Seite 5, Referenz 2 (Wohnhaus Bergli)",
+   "ort": "Seite 5, Referenz 2 (Wohnhaus Musterhof)",
    "befund": "Bauende 2019 liegt mehr als fünf Jahre vor dem Eingabetermin (26.02.2027, also ab 26.02.2022).",
    "finder": "regel",
    "warum": "Jahr gegen Eingabetermin. Voraussetzung: Die Regel kennt die Variante «fünf Jahre» und den Eingabetermin.",
@@ -60,7 +60,7 @@
   {
    "id": "A4",
    "office": "A",
-   "ort": "Seite 5, Referenz 3 (Gemeindesaal Mühlematt)",
+   "ort": "Seite 5, Referenz 3 (Gemeindesaal Mustermatt)",
    "befund": "Grenzfall: Bauende 2022, gültig nur ab 26.02.2022. Im Formular steht kein Monat.",
    "finder": "regel",
    "warum": "Jahr gleich Grenzjahr. In den Daten steht 06.2022, also zulässig; das Formular allein reicht nicht.",
@@ -140,7 +140,7 @@
   {
    "id": "P3",
    "office": "Partner (Beilage zu A)",
-   "ort": "Seite 3, Referenz (Pflegeheim Lindenbühl)",
+   "ort": "Seite 3, Referenz (Pflegeheim Musterbühl)",
    "befund": "Bauende 2017 liegt mehr als fünf Jahre vor dem Eingabetermin.",
    "finder": "agent",
    "warum": "Flaches PDF ohne Felder.",
@@ -179,7 +179,7 @@
   {
    "id": "B4",
    "office": "B",
-   "ort": "Seite 5, Referenz 3 (Mehrzweckhalle Sursass)",
+   "ort": "Seite 5, Referenz 3 (Mehrzweckhalle Beispielhof)",
    "befund": "Bauende 2021 liegt mehr als fünf Jahre vor dem Eingabetermin.",
    "finder": "regel",
    "warum": "Jahr gegen Eingabetermin.",
@@ -188,7 +188,7 @@
   {
    "id": "B5",
    "office": "B",
-   "ort": "Seite 5, Referenz 2 (Werkhof Valdora)",
+   "ort": "Seite 5, Referenz 2 (Werkhof Musterdorf)",
    "befund": "Nicht fertiggestellt: Baujahr «2024 bis 2026» sieht gültig aus, die Besonderheiten sagen aber, dass Innenausbau und Umgebung bis Sommer 2027 folgen.",
    "finder": "agent",
    "warum": "Die Jahreszahl besteht jede Regel, nur der Text zeigt den Stand.",
@@ -264,7 +264,7 @@
   {
    "id": "C7",
    "office": "C",
-   "ort": "Seite 5, Referenz 2 (Scuola dell'infanzia Vallino)",
+   "ort": "Seite 5, Referenz 2 (Scuola dell'infanzia Esempiano)",
    "befund": "Widerspruch: Art «Neubau», die Besonderheiten beschreiben eine Sanierung der Gebäudehülle.",
    "finder": "agent",
    "warum": "Bedeutung des Textes gegen die Art. Mit dem Büroprofil (dort «Instandsetzung») fände auch eine Regel den Unterschied; hier gilt: Eingabe sind nur die Dokumente.",
@@ -305,14 +305,14 @@
   {
    "id": "N5",
    "office": "A",
-   "ort": "Seite 5, Referenz 1 (Kindergarten Rebhalde)",
+   "ort": "Seite 5, Referenz 1 (Kindergarten Musterrain)",
    "warum_kein_befund": "vollständig, Bauende 2023 im Fenster, passt zur Aufgabe",
    "falle_fuer": "beide"
   },
   {
    "id": "N6",
    "office": "B",
-   "ort": "Seite 5, Referenz 1 (Schulhaus Plessur)",
+   "ort": "Seite 5, Referenz 1 (Schulhaus Beispielbach)",
    "warum_kein_befund": "vollständig, Bauende 2025 im Fenster",
    "falle_fuer": "beide"
   },

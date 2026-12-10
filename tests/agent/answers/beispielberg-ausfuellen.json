@@ -1,13 +1,13 @@
 {
- "form": "Selbstdeklaration Gemeinde Seeberg, Instandsetzung Schulhaus Lindenhalde (erfunden)",
+ "form": "Selbstdeklaration Gemeinde Beispielberg, Instandsetzung Schulhaus Beispielhalde (erfunden)",
  "dateien": {
-  "A": "forms/seeberg/Seeberg Selbstdeklaration leer (5jahre).docx",
-  "B": "forms/seeberg/Seeberg Selbstdeklaration leer (5jahre).docx",
-  "C": "forms/seeberg/Seeberg Selbstdeklaration leer (ausgefuehrt).docx"
+  "A": "forms/beispielberg/Beispielberg Selbstdeklaration leer (5jahre).docx",
+  "B": "forms/beispielberg/Beispielberg Selbstdeklaration leer (5jahre).docx",
+  "C": "forms/beispielberg/Beispielberg Selbstdeklaration leer (ausgefuehrt).docx"
  },
  "daten": [
   "fixtures/offices.json",
-  "fixtures/seeberg-referenzen.json"
+  "fixtures/beispielberg-referenzen.json"
  ],
  "_hinweis": "Aufgabe «Ausfüllen». Drei Feldarten im selben Formular: Seite 3 Inhaltsfelder, Seite 4 alte Formularfelder (FORMTEXT), Seite 5 nur Linien ohne Feld. Seite 1 enthält eine nie gesetzte Auswahl der Vergabestelle («bitte auswählen»). Alles erfunden.",
  "_regeln": {
@@ -890,7 +890,7 @@
     "A1",
     "A3"
    ],
-   "agent_begruendung": "A1 ist ein Schulbau mit Instandsetzung in Etappen, am nächsten an Lindenhalde. A3 ist eine Instandsetzung, aber kein Schulbau.",
+   "agent_begruendung": "A1 ist ein Schulbau mit Instandsetzung in Etappen, am nächsten an Beispielhalde. A3 ist eine Instandsetzung, aber kein Schulbau.",
    "finder": {
     "zulaessig": "regel",
     "rangfolge": "agent"

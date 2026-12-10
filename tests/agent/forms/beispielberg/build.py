@@ -1,4 +1,4 @@
-"""Builds the fictitious test forms «Selbstdeklaration Gemeinde Seeberg» (agent sandbox, step 4).
+"""Builds the fictitious test forms «Selbstdeklaration Gemeinde Beispielberg» (agent sandbox, step 4).
 
 Everything here is invented: authority, project, offices, people, numbers. Nothing is taken from real
 submissions, not even wording. The structure (cover page of the authority, consent page, company,
@@ -14,7 +14,7 @@ That is text of the authority, not a gap of the office.
 Two variants of the reference rule: «5jahre» (completed within five years before the deadline) and
 «ausgefuehrt» (completed, no time limit).
 
-Run:  python3 tests/agent/forms/seeberg/build.py
+Run:  python3 tests/agent/forms/beispielberg/build.py
 Writes the empty forms, the filled forms with planted errors (for the check task) and the flat partner PDF.
 """
 import copy, json, os, sys
@@ -101,7 +101,7 @@ def setup(doc):
 def header(doc, page, total):
     t = doc.add_table(rows=1, cols=2)
     a, b = t.rows[0].cells
-    r = a.paragraphs[0].add_run("Gemeinde Seeberg\n"); r.bold = True; r.font.size = Pt(11)
+    r = a.paragraphs[0].add_run("Gemeinde Beispielberg\n"); r.bold = True; r.font.size = Pt(11)
     a.paragraphs[0].add_run("Hochbauamt").font.size = Pt(10)
     b.paragraphs[0].add_run(f"Seite {page}/{total}").font.size = Pt(8)
     b.paragraphs[0].alignment = 2
@@ -172,15 +172,15 @@ def build(variant, v=None, title_note=""):
     rows = [
         ("Selbstdeklaration", "Selektives Verfahren, Architektur und Bauleitung"),
         ("Verfahren", "Präqualifikation (erste Stufe)"),
-        ("Bauvorhaben", "SEE-27-03 Schulhaus Lindenhalde\nLindenweg 4, 9999 Seeberg\nInstandsetzung"),
+        ("Bauvorhaben", "BSP-27-03 Schulhaus Beispielhalde\nBeispielweg 4, 9999 Beispielberg\nInstandsetzung"),
         ("Leistung", "BKP 291 Architektur\nBKP 291 Bauleitung"),
         ("@dropdown", f"{DEADLINE_TXT}\nMassgebend ist der Eingang beim Hochbauamt, nicht der Poststempel.\n"
-                      "Zustellung an: Gemeinde Seeberg, Hochbauamt, Seestrasse 1, 9999 Seeberg,\n"
-                      "Vermerk «SEE-27-03 Lindenhalde»."),
+                      "Zustellung an: Gemeinde Beispielberg, Hochbauamt, Musterstrasse 1, 9999 Beispielberg,\n"
+                      "Vermerk «BSP-27-03 Beispielhalde»."),
         ("Teams", "Jede Firma eines Teams und jede beigezogene Firma reicht eine eigene Selbstdeklaration ein."),
         ("Ausschluss", "Nicht berücksichtigt werden Selbstdeklarationen, die zu spät eingehen, unvollständig sind, "
                        "nicht von Hand unterschrieben sind oder bei denen Beilagen fehlen."),
-        ("Gerichtsstand", "Seeberg"),
+        ("Gerichtsstand", "Beispielberg"),
     ]
     for cells, (a, b) in zip(table(doc, rows, (4.5, 12.1)), rows):
         if a == "@dropdown":
@@ -204,7 +204,7 @@ def build(variant, v=None, title_note=""):
     # page 2: consent (voluntary)
     header(doc, 2, total)
     h(doc, "Einverständnis zur Veröffentlichung (freiwillig)")
-    doc.add_paragraph("Die Gemeinde Seeberg möchte die Beiträge der zweiten Stufe im Schlussbericht zeigen und eine Woche lang im "
+    doc.add_paragraph("Die Gemeinde Beispielberg möchte die Beiträge der zweiten Stufe im Schlussbericht zeigen und eine Woche lang im "
                       "Gemeindehaus ausstellen. Wer hier unterschreibt, ist damit einverstanden, ohne Entschädigung.")
     doc.add_paragraph("Wer nicht unterschreibt, wird dadurch weder ausgeschlossen noch schlechter bewertet.")
     sig2 = list(table(doc, [0], (4.5, 12.1)))[0]
@@ -273,7 +273,7 @@ def flat_partner_pdf(path, data):
     c = canvas.Canvas(path, pagesize=A4)
     W, H = A4
     def head(n):
-        c.setFont("Helvetica-Bold", 11); c.drawString(62, H - 60, "Gemeinde Seeberg")
+        c.setFont("Helvetica-Bold", 11); c.drawString(62, H - 60, "Gemeinde Beispielberg")
         c.setFont("Helvetica", 10); c.drawString(62, H - 74, "Hochbauamt")
         c.setFont("Helvetica", 8); c.drawRightString(W - 62, H - 60, f"Seite {n}/3")
     def rows(y, items, x1=62, x2=250):
@@ -291,7 +291,7 @@ def flat_partner_pdf(path, data):
     head(1)
     c.setFont("Helvetica-Bold", 12); c.drawString(62, H - 120, "Selbstdeklaration Bauleitung")
     c.setFont("Helvetica", 9); c.drawString(62, H - 136, "Nur ausfüllen, wenn die Bauleitung ein separates Büro übernimmt.")
-    y = rows(H - 170, [("Bauvorhaben", "SEE-27-03 Schulhaus Lindenhalde, Instandsetzung"), ("Leistung", "BKP 291 Bauleitung"),
+    y = rows(H - 170, [("Bauvorhaben", "BSP-27-03 Schulhaus Beispielhalde, Instandsetzung"), ("Leistung", "BKP 291 Bauleitung"),
                        ("Eingabetermin", DEADLINE_TXT)])
     y = rows(y - 20, [("Ort und Datum", p["ort_datum"]), ("Firma, Stempel und Unterschrift von Hand", p["unterschrift"])])
     c.showPage(); head(2)
@@ -316,12 +316,12 @@ def flat_partner_pdf(path, data):
 def main():
     os.makedirs(OUT_CHECK, exist_ok=True)
     for variant in ("5jahre", "ausgefuehrt"):
-        build(variant).save(os.path.join(OUT_EMPTY, f"Seeberg Selbstdeklaration leer ({variant}).docx"))
+        build(variant).save(os.path.join(OUT_EMPTY, f"Beispielberg Selbstdeklaration leer ({variant}).docx"))
     filled = load_json("pruefen-werte.json")
     for office, spec in filled["offices"].items():
         doc = build(spec["variant"], spec["values"])
-        doc.save(os.path.join(OUT_CHECK, f"Seeberg Selbstdeklaration Testbuero {office} ausgefuellt.docx"))
-    flat_partner_pdf(os.path.join(OUT_CHECK, "Seeberg Selbstdeklaration Partner Talacker (flach).pdf"), filled["partner"])
+        doc.save(os.path.join(OUT_CHECK, f"Beispielberg Selbstdeklaration Testbuero {office} ausgefuellt.docx"))
+    flat_partner_pdf(os.path.join(OUT_CHECK, "Beispielberg Selbstdeklaration Partner Beispiel Bauleitung (flach).pdf"), filled["partner"])
     print("ok")
 
 if __name__ == "__main__":

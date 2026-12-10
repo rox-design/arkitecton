@@ -1,4 +1,4 @@
-# Anweisung an den Agenten: Selbstdeklaration prüfen vor dem Unterschreiben (Entwurf zur Freigabe durch Rox)
+# Anweisung an den Agenten: Selbstdeklaration prüfen vor dem Unterschreiben (Lauf 2a, freigegeben von Rox 10.12.2026)
 
 Diese Anweisung enthält kein Wort, keine Zahl und keinen Namen aus den ausgefüllten Testformularen oder aus dem Antwortschlüssel. Allgemeine Beispiele stammen nur aus dem leeren Formular oder aus allgemeinem Wissen über Ausschreibungen.
 

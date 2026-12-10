@@ -1,4 +1,4 @@
-# Prüfregeln für den Fall Beispielberg (Entwurf zur Freigabe durch Rox)
+# Prüfregeln für den Fall Beispielberg (freigegeben von Rox 10.12.2026, R1 ohne Ausnahme)
 
 Grundlage ist nur das **leere** Formular: Feldbezeichnungen, Fussnoten, die Referenzregel und der Eingabetermin. Keine Regel enthält ein Wort, eine Zahl oder einen Namen aus den ausgefüllten Testformularen oder aus dem Antwortschlüssel. Jede Regel nennt ihre Quelle im leeren Formular.
 

@@ -92,6 +92,8 @@ Auslöser: echte Selbstdeklarationen aus zwei Präqualifikationen, ausgefüllt u
 
 **Eingabe beim Prüfen (Entscheid Rox 10.12.2026).** Erster Lauf nur mit den Dokumenten der Abgabe, ohne Büroprofil. Eine zweite Variante mit Büroprofil folgt später.
 
+**Lauf 1 (nur Regeln, 10.12.2026).** `pruefregeln.py` setzt `REGELN.md` um. Alle 14 Befunde mit finder «regel» getroffen, dazu C6 über R11 (zählt als Treffer der Regel, Entscheid Rox). B6 nur teilweise (Ausbildung und Referenzen leer, nicht «keine Person»). Falsch: die Auswahl der Vergabestelle auf Seite 1 in allen drei Formularen (N1), «Weitere Beteiligte» leer bei B und C (neu, eher falsch). Neu und richtig: Stellvertretung Bauleitung bei A ohne Ausbildung und Referenzen (fehlt im Schlüssel). Ausgaben in `out/beispielberg/` (nicht eingecheckt).
+
 **Ablauf nach Freigabe.** Lauf 1 nur Regeln, Lauf 2 Regeln und Agent, beide gegen `answers/beispielberg-pruefen.json`. Agent im Testmodus in Claude Code, ohne API-Kosten; vor dem Agent-Lauf Rox Bescheid geben. Bericht pro Lauf: getroffen, verpasst, falsch gemeldet, getrennt nach «regel» und «agent», dazu jeder neue Befund ausserhalb des Schlüssels mit Einschätzung.
 
 ## Bekannter Widerspruch in den Beispieldaten

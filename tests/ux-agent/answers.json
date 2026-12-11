@@ -88,11 +88,10 @@
    "start": "app",
    "referenz": {
     "klicks": 5,
-    "eingaben": 0,
-    "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse der Bauherrschaft aus dem Projekt vorausgefüllt",
-    "stand": "navigation 08.12.2026 (unverändert)",
-    "bestaetigt": "08.12.2026",
-    "hinweis": "«Mail vorbereiten» statt «Senden» (08.12.2026), Zahl unverändert."
+    "eingaben": 1,
+    "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse selbst eingetippt (Mailfelder sind nie vorausgefüllt)",
+    "stand": "vergabeantrag 11.12.2026 (neu gezählt: Adresse eintippen)",
+    "hinweis": "Seit 11.12.2026: 5 Klicks und 1 Eingabe (Adresse eintippen); vorher 5 / 0 mit vorausgefüllter Adresse."
    },
    "erreichbar": false,
    "sackgassen": [

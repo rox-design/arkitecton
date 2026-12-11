@@ -98,6 +98,10 @@ Auslöser: echte Selbstdeklarationen aus zwei Präqualifikationen, ausgefüllt u
 
 **Lauf 2a und 2b (Agent).** `pruefen_lauf.py` mit Anleitung `ANLEITUNG-4-pruefen.md`, auf Rox' Rechner über das Claude-Abo. Pro Fall ein Ordner ausserhalb des Repos mit den Dokumenten unter neutralen Namen (wie ein Büro sie ablegt), Dokumenteigenschaften leer, dazu ein Lesewerkzeug `tool.py` (liste, lies; nur Dateien im eigenen Ordner; Felder markiert, ohne Zuordnung von Bezeichnung und Wert). Read darf PDFs im eigenen Ordner als Bild öffnen. Der Auftrag nennt in einem Satz das eigene Büro, in 2a und 2b gleich. 2a: volle Anweisung, 2b: kurze Anweisung. Vorher Probe der Sperre für Bash, Read und tool.py. Liegen 2a und 2b am Schluss nah beieinander, beide einmal wiederholen.
 
+**Lauf 2a und 2b, erste Runde (11.12.2026, Protokoll out/pruefen/20261211-141214).** Modell: Sonnet (claude-sonnet-5-5), über das Claude-Abo, ohne API-Kosten. Probe: Sperre hält (Bash, Read, tool.py). Ergebnis siehe Bericht an Rox vom 11.12.2026. B7 (Referenz 3 im falschen Abschnitt bei B) als «agent» nachgetragen. Ab jetzt im Bericht immer zwei Zahlen: Treffer gegen den ursprünglichen Schlüssel und gegen den Schlüssel mit Nachträgen (A9, B7). Wiederholung von 2a und 2b unverändert, ohne Probe (Entscheid Rox 11.12.2026). Danach Entscheid, ob 2a einmal mit Opus verglichen wird.
+
+**Nächster Testsatz (Entscheid Rox 11.12.2026).** Pro Referenz ein einfaches, erfundenes Referenzblatt beilegen, wie in der Wirklichkeit. Den Sitzungen nicht sagen, dass Beilagen separat kommen.
+
 **Ablauf nach Freigabe.** Lauf 1 nur Regeln, Lauf 2 Regeln und Agent, beide gegen `answers/beispielberg-pruefen.json`. Agent im Testmodus in Claude Code, ohne API-Kosten; vor dem Agent-Lauf Rox Bescheid geben. Bericht pro Lauf: getroffen, verpasst, falsch gemeldet, getrennt nach «regel» und «agent», dazu jeder neue Befund ausserhalb des Schlüssels mit Einschätzung.
 
 ## Bekannter Widerspruch in den Beispieldaten

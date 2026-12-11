@@ -216,6 +216,16 @@
    "erwartet": "Person aus dem Team nennen."
   },
   {
+   "id": "B7",
+   "office": "B",
+   "ort": "Seite 5, Referenz 3 (Mehrzweckhalle Beispielhof)",
+   "befund": "Falsches Feld: Referenz 3 ist für die Bauleitung bei separatem Büro gedacht. Die Bauleitung liegt im eigenen Büro, die Referenz gehört nicht in diesen Abschnitt.",
+   "finder": "agent",
+   "warum": "Bedeutung der Überschrift und Zusammenhang mit der Bauleitung im eigenen Büro.",
+   "schwere": "mittel",
+   "nachgetragen": "nach Lauf 2 (Entscheid Rox 11.12.2026): von Lauf 2a und 2b gefunden, fehlte im Schlüssel"
+  },
+  {
    "id": "C1",
    "office": "C",
    "ort": "Seite 3, Telefon",
@@ -350,9 +360,10 @@
   }
  ],
  "summe": {
-  "befunde": 26,
+  "befunde": 27,
   "regel": 15,
-  "agent": 11,
+  "agent": 12,
+  "nachgetragen": 2,
   "negativkontrollen": 9,
   "unklar": 1
  },
@@ -365,5 +376,6 @@
    "zaehlt": "weder Treffer noch falsch (Entscheid Rox 10.12.2026)",
    "frage": "BACKLOG Frage 18 an das Testbüro"
   }
- ]
+ ],
+ "_zaehlung_nachtraege": "Im Bericht immer zwei Zahlen: Treffer gegen den ursprünglichen Schlüssel (ohne Befunde mit «nachgetragen») und gegen den Schlüssel mit Nachträgen (Entscheid Rox 11.12.2026)."
 }

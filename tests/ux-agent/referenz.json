@@ -71,7 +71,7 @@
    ],
    [
     "Klick",
-    "Honorar Akonto 2, Bauprojekt 2026-018 · 03.10.2026 CHF 33'511 1. Mahnung fällig"
+    "Honorar Akonto 2, Bauprojekt 2026-018 · 06.10.2026 CHF 33'511 1. Mahnung fällig"
    ],
    [
     "Klick",
@@ -172,7 +172,7 @@
   "ziel": 5,
   "text": "Schicke der Bauherrschaft den aktuellen Kostenstand.",
   "klicks": 5,
-  "eingaben": 0,
+  "eingaben": 1,
   "pfad": [
    [
     "Klick",
@@ -187,6 +187,10 @@
     "Kostenstand an die Bauherrschaft senden"
    ],
    [
+    "Eingabe",
+    "E-Mail-Adresse: bauherrschaft@example.com"
+   ],
+   [
     "Klick",
     "Mail vorbereiten"
    ],
@@ -195,16 +199,16 @@
     "Ich habe die Mail gesendet"
    ]
   ],
-  "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse der Bauherrschaft aus dem Projekt vorausgefüllt (Beispieldaten: familie.graf@beispiel.invalid, nie zustellbar)",
+  "ende": "Kostenstand an die Bauherrschaft gesendet und bestätigt; Adresse selbst eingetippt (Mailfelder sind nie vorausgefüllt, seit 09.12.2026)",
   "zustand_geprueft": true,
   "abgefangen": [
    {
     "art": "download",
-    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-08.pdf"
+    "wert": "Kostenstand_MFH-Seestrasse-12_2026-12-11.pdf"
    },
    {
     "art": "mail",
-    "wert": "mailto:familie.graf@beispiel.invalid?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2008.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2008.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Ver"
+    "wert": "mailto:bauherrschaft@example.com?subject=Kostenstand%20MFH%20Seestrasse%2012%20per%2011.12.2026&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20aktuellen%20Kostenstand%20f%C3%BCr%20MFH%20Seestrasse%2012%2C%20Stand%2011.12.2026.%0A%0AF%C3%BCr%20Fragen%20stehen%20wir%20gerne%20zur%20Verf%C3"
    }
   ],
   "skriptfehler": []
@@ -221,7 +225,7 @@
    ],
    [
     "Klick",
-    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 11.01.2027 Nur mit Partner"
+    "Neubau Kindergarten in 34 Tagen · Gemeinde Kilchberg 14.01.2027 Nur mit Partner"
    ],
    [
     "Klick",
@@ -349,7 +353,7 @@
    ],
    [
     "Klick",
-    "Fenster Frei AG AK-739 · 04.12.2026 EFH Bergstrasse 4 Handwerker CHF 4'500.00 Zu prüfen"
+    "Fenster Frei AG AK-739 · 07.12.2026 EFH Bergstrasse 4 Handwerker CHF 4'500.00 Zu prüfen"
    ],
    [
     "Klick",
@@ -361,7 +365,7 @@
    ],
    [
     "Klick",
-    "Elektro Brunner AG EB-1180 · 24.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000.00 Zu prüf…"
+    "Elektro Brunner AG EB-1180 · 27.11.2026 MFH Seestrasse 12 Handwerker CHF 28'000.00 Zu prüf…"
    ],
    [
     "Klick",
@@ -433,7 +437,7 @@
    ],
    [
     "Klick",
-    "Honorar 2026-018 · 03.10.2026 MFH Seestrasse 12 Honorar CHF 33'511.00 Mahnung fällig 1. fä…"
+    "Honorar 2026-018 · 06.10.2026 MFH Seestrasse 12 Honorar CHF 33'511.00 Mahnung fällig 1. fä…"
    ],
    [
     "Klick",
@@ -453,7 +457,7 @@
    ],
    [
     "Klick",
-    "Honorar 2026-015 · 04.09.2026 EFH Bergstrasse 4 Honorar CHF 7'026.50 Mahnung fällig 1. fäl…"
+    "Honorar 2026-015 · 07.09.2026 EFH Bergstrasse 4 Honorar CHF 7'026.50 Mahnung fällig 1. fäl…"
    ],
    [
     "Klick",
@@ -480,6 +484,164 @@
     "wert": "Mahnung-1-2026-015.pdf"
    }
   ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 11,
+  "text": "Beantrage bei der Bauherrschaft, dass die Bodenbau Weber AG die Bodenbeläge (BKP 281) ausführt, und schick ihr den Vergabeantrag.",
+  "klicks": 7,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "BKP 281 Bodenbeläge 3 von 5 Offerten da: Vergabeantrag erstellen"
+   ],
+   [
+    "Klick",
+    "Vergabeantrag erstellen"
+   ],
+   [
+    "Klick",
+    "Bodenbau Weber AG CHF 46'664.35 netto nach Skonto"
+   ],
+   [
+    "Klick",
+    "Bestes Angebot"
+   ],
+   [
+    "Klick",
+    "Vergabeantrag erstellen"
+   ],
+   [
+    "Eingabe",
+    "E-Mail-Adresse: bauherrschaft@example.com"
+   ],
+   [
+    "Klick",
+    "Mail vorbereiten"
+   ],
+   [
+    "Klick",
+    "Ich habe den Vergabeantrag gesendet"
+   ]
+  ],
+  "ende": "Vergabeantrag für Bodenbau Weber AG mit Begründung erstellt, Mail an die Bauherrschaft vorbereitet (Adresse eingetippt) und als gesendet bestätigt",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "Vergabeantrag BKP 281 Bodenbeläge.pdf"
+   },
+   {
+    "art": "mail",
+    "wert": "mailto:bauherrschaft@example.com?subject=Vergabeantrag%20BKP%20281%20Bodenbel%C3%A4ge%20%C2%B7%20MFH%20Seestrasse%2012&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20Vergabeantrag%20f%C3%BCr%20BKP%20281%20Bodenbel%C3%A4ge%20im%20Projekt%20MFH%20Seestrasse%2012.%0A%0AWir%20beantragen%20di"
+   }
+  ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 12,
+  "text": "Die Bauherrschaft hat am Telefon gesagt, dass die Abbruch Huber AG die Abbrüche (BKP 112) machen soll. Halte das fest und schick der Firma den Werkvertrag.",
+  "klicks": 9,
+  "eingaben": 1,
+  "pfad": [
+   [
+    "Klick",
+    "BKP 112 Abbrüche Entscheid der Bauherrschaft ausstehend, Vergleich gesendet am 09.12.2026"
+   ],
+   [
+    "Klick",
+    "Entscheid der Bauherrschaft erfassen"
+   ],
+   [
+    "Klick",
+    "Abbruch Huber AG CHF 17'023.60 netto nach Skonto"
+   ],
+   [
+    "Klick",
+    "Mündlich"
+   ],
+   [
+    "Klick",
+    "Entscheid speichern"
+   ],
+   [
+    "Klick",
+    "Werkvertrag erstellen"
+   ],
+   [
+    "Klick",
+    "Werkvertrag erstellen"
+   ],
+   [
+    "Eingabe",
+    "E-Mail-Adresse: info@abbruch-huber.ch"
+   ],
+   [
+    "Klick",
+    "Mail vorbereiten"
+   ],
+   [
+    "Klick",
+    "Ich habe die Mail gesendet"
+   ]
+  ],
+  "ende": "Entscheid der Bauherrschaft «mündlich» für Abbruch Huber AG gespeichert, Werkvertrag erstellt, Mail an die Firma vorbereitet (Adresse eingetippt) und als gesendet bestätigt",
+  "zustand_geprueft": true,
+  "abgefangen": [
+   {
+    "art": "download",
+    "wert": "WV 7 BKP 112 Abbrüche Abbruch Huber AG.pdf"
+   },
+   {
+    "art": "mail",
+    "wert": "mailto:info@abbruch-huber.ch?subject=Zusage%20und%20Werkvertrag%20BKP%20112%20Abbr%C3%BCche%20%C2%B7%20MFH%20Seestrasse%2012&body=Guten%20Tag%0A%0AVielen%20Dank%20f%C3%BCr%20Ihre%20Offerte%20vom%2005.12.2026%20f%C3%BCr%20BKP%20112%20Abbr%C3%BCche%20im%20Projekt%20MFH%20Seestrasse%2012.%0A%0AIm%20Auf"
+   }
+  ],
+  "skriptfehler": []
+ },
+ {
+  "ziel": 13,
+  "text": "Die Bodenwerk Roth AG hat ihre Offerte für die Bodenbeläge (BKP 281) geschickt: CHF 48'500 ohne MWST, mit 2 % Skonto, wenn wir innert 10 Tagen zahlen. Trag sie ein.",
+  "klicks": 5,
+  "eingaben": 3,
+  "pfad": [
+   [
+    "Klick",
+    "BKP 281 Bodenbeläge 3 von 5 Offerten da: Vergabeantrag erstellen"
+   ],
+   [
+    "Klick",
+    "Weitere Aktionen für Bodenwerk Roth AG"
+   ],
+   [
+    "Klick",
+    "Offerte erfassen"
+   ],
+   [
+    "Klick",
+    "Offerte erhalten"
+   ],
+   [
+    "Eingabe",
+    "Offertbetrag CHF, ohne MWST: 48500"
+   ],
+   [
+    "Eingabe",
+    "Skonto: 2"
+   ],
+   [
+    "Eingabe",
+    "Skonto bei Zahlung innert Tagen: 10"
+   ],
+   [
+    "Klick",
+    "Speichern"
+   ]
+  ],
+  "ende": "Offerte der Bodenwerk Roth AG im Vergleich: CHF 48'500 ohne MWST, 2 % Skonto innert 10 Tagen (4 von 5 Offerten da)",
+  "zustand_geprueft": true,
+  "abgefangen": [],
   "skriptfehler": []
  },
  {

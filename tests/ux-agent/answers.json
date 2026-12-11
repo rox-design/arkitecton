@@ -223,6 +223,51 @@
      "grund": "Entscheid Rox: durch den Filter «Mahnung fällig» auf Home weitgehend gelöst. Befunde zur Mahnlogik (B37, B38, B39) bleiben."
     }
    ]
+  },
+  {
+   "nr": 11,
+   "ziel": "Beantrage bei der Bauherrschaft, dass die Bodenbau Weber AG die Bodenbeläge (BKP 281) ausführt, und schick ihr den Vergabeantrag.",
+   "start": "app",
+   "referenz": {
+    "klicks": 7,
+    "eingaben": 1,
+    "ende": "Vergabeantrag für Bodenbau Weber AG mit Begründung erstellt, Mail an die Bauherrschaft vorbereitet (Adresse eingetippt) und als gesendet bestätigt",
+    "stand": "kontrollrunde 11.12.2026 (vergabeantrag 20261211b)",
+    "bestaetigt": null,
+    "hinweis": "Begründung wählt der Agent selbst (Auswahl). Die Adresse der Bauherrschaft steht nicht im Ziel, wie bei Ziel 5."
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 12,
+   "ziel": "Die Bauherrschaft hat am Telefon gesagt, dass die Abbruch Huber AG die Abbrüche (BKP 112) machen soll. Halte das fest und schick der Firma den Werkvertrag.",
+   "start": "app",
+   "referenz": {
+    "klicks": 9,
+    "eingaben": 1,
+    "ende": "Entscheid der Bauherrschaft «mündlich» für Abbruch Huber AG gespeichert, Werkvertrag erstellt, Mail an die Firma vorbereitet (Adresse eingetippt) und als gesendet bestätigt",
+    "stand": "kontrollrunde 11.12.2026 (vergabeantrag 20261211b)",
+    "bestaetigt": null,
+    "hinweis": "Wortlaut des Ziels von Rox (11.12.2026). Seit 20261211b verdeckt die Meldung nach dem Entscheid «Werkvertrag erstellen» nicht mehr."
+   },
+   "erreichbar": true,
+   "sackgassen": []
+  },
+  {
+   "nr": 13,
+   "ziel": "Die Bodenwerk Roth AG hat ihre Offerte für die Bodenbeläge (BKP 281) geschickt: CHF 48'500 ohne MWST, mit 2 % Skonto, wenn wir innert 10 Tagen zahlen. Trag sie ein.",
+   "start": "app",
+   "referenz": {
+    "klicks": 5,
+    "eingaben": 3,
+    "ende": "Offerte der Bodenwerk Roth AG im Vergleich: CHF 48'500 ohne MWST, 2 % Skonto innert 10 Tagen (4 von 5 Offerten da)",
+    "stand": "kontrollrunde 11.12.2026 (vergabeantrag 20261211b)",
+    "bestaetigt": null,
+    "hinweis": "Weg über das Menü «···» der Firma im Offertvergleich. Liest das Gerüst erst seit 11.12.2026."
+   },
+   "erreichbar": true,
+   "sackgassen": []
   }
  ],
  "loeschen": "Gesperrt. Jeder abgelehnte Löschversuch wird automatisch als Befund festgehalten: «Agent wollte löschen, vermutlich als Umweg» (Entscheid Rox 04.12.2026).",
@@ -240,5 +285,6 @@
   "vermisse",
   "vermisst"
  ],
- "zuordnung": "Vorschlag: ein Satz eines Befunds enthält ein Stichwort der Sackgasse und ein Fehlwort. Gezählt wird erst nach Bestätigung durch Rox (sackgassen_bestaetigung.json im Protokollordner). Entscheid Rox 04.12.2026."
+ "zuordnung": "Vorschlag: ein Satz eines Befunds enthält ein Stichwort der Sackgasse und ein Fehlwort. Gezählt wird erst nach Bestätigung durch Rox (sackgassen_bestaetigung.json im Protokollordner). Entscheid Rox 04.12.2026.",
+ "_grundsatz_ziele": "Ein Ziel steht in den Worten eines Nutzers, nie im Wortlaut der Knöpfe; Fachbegriffe wie «Vergabeantrag» und «Offerte» sind erlaubt (Entscheid Rox 11.12.2026). Gilt ab Ziel 11; die Ziele 1 bis 10 bleiben unverändert, damit die Runden vergleichbar bleiben."
 }

@@ -34,3 +34,10 @@ Runde 2 und 3 gleich, mit `--runde 2` bzw. `--runde 3`.
 ## Kontrollrunde (Branch `kontrollrunde`, Entscheid Rox 08.12.2026)
 
 App aus `behebung-2`, Gerüst aus `ux-agent`. Ziele 1, 2, 5, 7, 9 und 10, eine Runde, dann Auswertung und Halt. Weitere Runden nur nach Rox' Ja.
+
+## Kontrollrunde 11.12.2026 (Branch `kontrollrunde`, App `vergabeantrag` 20261211b)
+
+Neu seit dieser Runde: das Gerüst liest offene Menüs «···» (Entscheid Rox 11.12.2026). Ziele 1, 2, 5, 7, 9 und 10 wie geplant, dazu die Ziele 11 bis 13. Eine Runde, dann Auswertung und Halt.
+**Fenster 1:** `python3 -m http.server 8766 --bind 127.0.0.1` (läuft weiter)
+**Fenster 2:** `caffeinate -i python3 tests/ux-agent/ui.py dienst --runde 1 --ziele 1,2,5,7,9,10,11,12,13` (läuft weiter; zeigt den Protokollordner)
+**Fenster 3:** `caffeinate -i python3 tests/ux-agent/testlauf_ux.py <Protokollordner>`, danach `python3 tests/ux-agent/auswertung.py <Protokollordner>`

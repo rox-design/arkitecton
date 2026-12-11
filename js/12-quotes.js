@@ -477,6 +477,7 @@ async function quotePDF(q){
   doc.save(vaFile(q));}
 /* every email goes through one sheet: recipient, subject and text are ready and can be changed; it opens in Gmail, Outlook or the
    mail program, whichever the office uses (remembered). With the server, the same sheet sends directly from the office address. */
+/* mail window: text, attachment and hints scroll; sending (Gmail, address, «Mail vorbereiten», copy, share) sits in the fixed button area like in every window (Rox 11.12.2026) */
 /* mail fields are always empty when they open (Rox 09.12.2026, fixed rule): no address from the project, the client, the firm
    or anywhere else; the office types the address itself */
 /* one exception: an address the user typed a moment ago in the same flow (m.typed, e.g. inviting a new colleague) is taken over,
@@ -494,6 +495,8 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
         <div class="f"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div></details>
       ${m.note?`<p class="hint mnote">${esc(m.note)}</p>`:""}
       ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF herunter, wenn Sie die Mail vorbereiten. Sie hängen es in Ihrem Mailprogramm an. Später kann arkitecton die Mail selbst senden.","arkitecton downloads the PDF when you prepare the email. You attach it in your mail program. Later arkitecton can send the email itself.")}</p>`:""}
+    </div>
+    <div class="ofoot mfoot">
       ${(()=>{const q=mailNeedVA(m);if(!q)return "";return `<div class="mneed" role="status"><span class="ic warn" aria-hidden="true">!</span><span>${L("Zuerst eine Firma beantragen. Ohne Antrag ist es nur ein Entwurf und geht nicht an die Bauherrschaft.","First propose a firm. Without it the proposal is only a draft and does not go to the client.")}</span>${!q.dec&&!q.award?`<button type="button" class="btn sm primary" data-act="mail-va" data-id="${q.id}">${L("Firma beantragen","Propose a firm")}</button>`:""}</div>`;})()}
       <div class="msend">
         <button type="button" class="btn mgmail" data-act="mail-go" data-v="google"${mailNeedVA(m)?" disabled":""}>${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>

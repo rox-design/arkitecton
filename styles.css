@@ -1711,3 +1711,12 @@ p.hint:empty{display:none}
 #toast.withundo{white-space:normal;overflow:visible;text-overflow:clip}
 #toast.withundo>span{flex:1 1 auto;min-width:0}
 #toast .tundo{flex:0 0 auto;white-space:nowrap;min-height:40px}
+/* Mailfenster: Versand im festen Knopfbereich unten, Text darüber scrollt (Rox 11.12.2026) */
+.mfoot{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;flex-wrap:nowrap;gap:10px}
+.mfoot .msend{padding:0;gap:10px}
+.mfoot .msend .btn{min-height:44px}
+.mfoot .mor{font-size:.8125rem}
+.mfoot .msend .f{margin:0}
+.mfoot .mneed{margin:0}
+.mfoot .btn{flex:0 0 auto}
+.mfoot .malt .btn{flex:1 1 0}

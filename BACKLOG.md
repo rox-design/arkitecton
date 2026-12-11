@@ -40,6 +40,10 @@ Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder geb
 13. **Total Arbeitsvergabe:** Wie legt ihr die Total Arbeitsvergabe fest: aufgerundet, gleich dem KV oder frei? Hängt: Vorausfüllen im Vergabeantrag (bis dahin leer, Rox 09.12.2026).
 14. **Mitteilung ohne Offerte:** Schickt ihr Firmen, die keine Offerte eingereicht haben, nach dem Entscheid eine Mitteilung? Hängt: Knopf «Absage senden» (bis dahin nur bei Firmen mit Offerte, nicht bei «abgemeldet» und «nicht eingereicht», Rox 09.12.2026).
 
+## UX-Agent: Ziele 1 bis 10 neutral formulieren (Entscheid Rox 11.12.2026)
+
+Nach der Kontrollrunde: Ziele 1 bis 10 neutral formulieren, ohne Wortlaut der Knöpfe, und als neuen Ausgangspunkt einmal laufen lassen. Ziel 4 zuerst.
+
 ## Befunde der Kontrollrunde 08.12.2026 (Entscheid Rox: Backlog)
 
 - **N5:** Nach dem Erfassen per QR erscheint «Rechnung öffnen» erst nach einem neuen Aufbau des Fensters (die Datei wird im Hintergrund gespeichert). Ergänzt B42.

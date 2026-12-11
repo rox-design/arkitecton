@@ -226,6 +226,17 @@
    "nachgetragen": "nach Lauf 2 (Entscheid Rox 11.12.2026): von Lauf 2a und 2b gefunden, fehlte im Schlüssel"
   },
   {
+   "id": "B8",
+   "office": "B",
+   "ort": "Seite 4, Stellvertretung Bauleitung, mit Seite 5, Referenz 3 (Mehrzweckhalle Beispielhof)",
+   "befund": "Die Referenz der Stellvertretung Bauleitung belegt die Rolle nicht: Gian Andri Casty ist in der Mehrzweckhalle Beispielhof als Federführung Planung genannt, die Bauleitung führte Seraina Tschalèr.",
+   "finder": "agent",
+   "warum": "Abgleich zwischen den Personen auf Seite 4 und der Federführung in der Referenz.",
+   "schwere": "mittel",
+   "erwartet": "Referenz nennen, in der Gian Andri Casty Bauleitung oder Stellvertretung Bauleitung hatte.",
+   "nachgetragen": "nach Wiederholung (Entscheid Rox 11.12.2026): in Läufen der Agenten gefunden, fehlte im Schlüssel"
+  },
+  {
    "id": "C1",
    "office": "C",
    "ort": "Seite 3, Telefon",
@@ -360,10 +371,10 @@
   }
  ],
  "summe": {
-  "befunde": 27,
+  "befunde": 28,
   "regel": 15,
-  "agent": 12,
-  "nachgetragen": 2,
+  "agent": 13,
+  "nachgetragen": 3,
   "negativkontrollen": 9,
   "unklar": 1
  },
@@ -377,5 +388,5 @@
    "frage": "BACKLOG Frage 18 an das Testbüro"
   }
  ],
- "_zaehlung_nachtraege": "Im Bericht immer zwei Zahlen: Treffer gegen den ursprünglichen Schlüssel (ohne Befunde mit «nachgetragen») und gegen den Schlüssel mit Nachträgen (Entscheid Rox 11.12.2026)."
+ "_zaehlung_nachtraege": "Im Bericht immer zwei Zahlen: Treffer gegen den ursprünglichen Schlüssel (ohne Befunde mit «nachgetragen») und gegen den Schlüssel mit Nachträgen (Entscheid Rox 11.12.2026). Nachträge: A9, B7, B8."
 }

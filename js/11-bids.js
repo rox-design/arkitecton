@@ -234,7 +234,7 @@ function readCrew(){const F=S.form;if(!F||!F.lines)return;const v=(id,d)=>{const
 function protMail(t){const F=D.firm||{},s=L("Einsicht Offertöffnungsprotokoll: ","Opening minutes: ")+tx(t.title);
   const b=L("Guten Tag\n\nWir haben für das Verfahren «"+tx(t.title)+"» am "+fdate(t.sub||iso(TODAY))+" ein Angebot eingereicht. Gestützt auf Art. 37 BöB / IVöB bitten wir um Einsicht in das Offertöffnungsprotokoll, gerne als PDF per E-Mail.\n\nBesten Dank und freundliche Grüsse\n"+(F.name||""),
     "Hello\n\nWe submitted a bid for «"+tx(t.title)+"». Under Art. 37 we kindly ask for the opening minutes, as a PDF by e-mail.\n\nKind regards\n"+(F.name||""));
-  return "mailto:"+realMail(t.mail)+"?subject="+encodeURIComponent(s)+"&body="+encodeURIComponent(b);}
+  return "mailto:?subject="+encodeURIComponent(s)+"&body="+encodeURIComponent(b);}
 
 /* example data: a bid waiting for the decision, one lost with figures, one won, a selective procedure in phase 2, and bid documents from the firm folder */
 function seedCrews(){const tm=((D.office||{}).team)||[],id=n=>(tm[n]||{}).id||null;

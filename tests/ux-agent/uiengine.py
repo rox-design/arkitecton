@@ -34,13 +34,16 @@ INIT_JS = r"""(()=>{const log=(k,v)=>{try{(window.__ux=window.__ux||[]).push({k,
     if(a.target==='_blank'){e.preventDefault();log('fenster',a.href);}},true);
 })();"""
 
-# sichtbare, bedienbare Elemente; bei offenem Fenster (#overlay) nur dessen Elemente und die Meldung unten (toast)
+# sichtbare, bedienbare Elemente; bei offenem Fenster (#overlay) nur dessen Elemente und die Meldung unten (toast);
+# ein offenes Menü «···» (#pop) steht zuerst, sein Text unter «menü» (seit 11.12.2026)
 LOOK_JS = r"""()=>{
   const vis=e=>{if(!e||!e.getClientRects().length)return false;
     const d=e.closest('details:not([open])');if(d&&!(e.closest('summary')&&e.closest('summary').parentElement===d))return false;
     if(e.checkVisibility&&!e.checkVisibility({contentVisibilityAuto:true,opacityProperty:true,visibilityProperty:true}))return false;const s=getComputedStyle(e);if(s.visibility==='hidden'||s.display==='none'||+s.opacity===0)return false;const r=e.getBoundingClientRect();return r.width>1&&r.height>1;};
   const ov=document.querySelector('#overlay');const ovOpen=ov&&[...ov.children].some(vis);
-  const roots=ovOpen?[ov,...document.querySelectorAll('#toast,.toast')]:[document.body];
+  /* offenes Menü «···» (#pop liegt ausserhalb von #overlay): seine Einträge zuerst */
+  const pop=document.getElementById('pop');const popOpen=!!(pop&&pop.classList.contains('on')&&vis(pop));
+  const roots=(popOpen?[pop]:[]).concat(ovOpen?[ov,...document.querySelectorAll('#toast,.toast')]:[document.body]);
   const SEL='button,a[href],input:not([type=hidden]),select,textarea,[data-act],[role=button],[role=tab],[role=menuitem],summary,label';
   document.querySelectorAll('[data-uxid]').forEach(e=>e.removeAttribute('data-uxid'));
   const out=[],seen=new Set();let n=0;
@@ -72,7 +75,8 @@ LOOK_JS = r"""()=>{
   const lines=[];const root=ovOpen?ov:document.querySelector('#main')||document.body;
   (root.innerText||'').split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean).forEach(s=>{if(lines[lines.length-1]!==s)lines.push(s);});
   const toast=[...document.querySelectorAll('#toast,.toast')].filter(vis).map(e=>e.innerText.replace(/\s+/g,' ').trim()).filter(Boolean);
-  return {fenster:ovOpen,text:lines.length>160?lines.slice(0,160).concat(['… ('+(lines.length-160)+' weitere Zeilen nicht angezeigt)']):lines,meldung:toast,elemente:out};}"""
+  const menu=popOpen?(pop.innerText||'').split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean):[];
+  return {fenster:ovOpen,menü:menu,text:lines.length>160?lines.slice(0,160).concat(['… ('+(lines.length-160)+' weitere Zeilen nicht angezeigt)']):lines,meldung:toast,elemente:out};}"""
 
 
 class Locked(Exception):
@@ -189,6 +193,8 @@ class Session:
             r.pop("meldung")
         if not r["fenster"]:
             r.pop("fenster")
+        if not r.get("menü"):
+            r.pop("menü", None)
         r["bild"] = shot
         self._step("look", {}, {"elemente": len(r["elemente"])}, True, shot)
         return r

@@ -456,7 +456,7 @@ function sheetWrap(d,items){
 /* an SVG chart scales with its width; its labels must not: --k undoes the scale so they stay 12 px */
 function fitCharts(){document.querySelectorAll(".income .chart svg").forEach(s=>{const vb=s.viewBox.baseVal,w=s.getBoundingClientRect().width;if(vb&&vb.width&&w)s.style.setProperty("--k",(vb.width/w).toFixed(3));});}
 window.addEventListener("resize",()=>requestAnimationFrame(fitCharts));
-function renderOverlay(){queueMicrotask(fitCharts);
+function renderOverlay(){queueMicrotask(()=>{fitCharts();if(typeof toastPlaceSoon==="function")toastPlaceSoon();});
   /* team: opened from a role (e.g. «überbucht»), the person of that role gets the focus */
   queueMicrotask(()=>{if(S.form&&S.form.f==="crew"&&S.form.w!=null&&!S.form.focused){const e=document.getElementById("cm"+S.form.w);if(e){S.form.focused=1;e.focus();e.scrollIntoView({block:"center"});}}});queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();if(S.form&&S.form.f==="q-va")vaRegieUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
   const o=document.getElementById("overlay");let h="";

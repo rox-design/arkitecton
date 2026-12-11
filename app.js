@@ -11,9 +11,15 @@ function undoCommit(){if(undoSnap){undoSnap.files.forEach(f=>FDB.del(f));undoSna
 function fileDel(id){if(undoSnap)undoSnap.files.push(id);else FDB.del(id);}
 /* after a save was refused (another window changed the data), success messages of that same action must not appear */
 let toastLock=0;
+/* Meldungen stehen in einem offenen Fenster immer über dem Knopfbereich, nie darauf */
+function toastPlace(){const t=document.getElementById("toast");if(!t)return;t.style.bottom="";t.style.top="";
+  if(!t.classList.contains("on"))return;const feet=[...document.querySelectorAll("#overlay.on .ofoot")].filter(f=>f.offsetParent&&f.getBoundingClientRect().height>0);
+  if(!feet.length)return;const top=Math.min(...feet.map(f=>f.getBoundingClientRect().top));t.style.top="auto";t.style.bottom=Math.max(8,innerHeight-top+10)+"px";}
+function toastPlaceSoon(){toastPlace();setTimeout(toastPlace,260);} /* nochmals nach dem Einblenden des Fensters */
+addEventListener("resize",()=>toastPlace());
 function toast(msg,ms,hint,undo){if(Date.now()<toastLock&&!String(msg).startsWith(L("Nicht gespeichert","Not saved")))return;const t=document.getElementById("toast");if(hint)t.dataset.hint="1";else delete t.dataset.hint;t.classList.toggle("top",!!document.querySelector("#overlay.on"));
   if(undo&&undoSnap){t.innerHTML=`<span>${esc(msg)}</span><button type="button" class="tundo" data-act="undo">${ico("undo")}${L("Rückgängig","Undo")}</button>`;t.classList.add("withundo");}else{t.textContent=msg;t.classList.remove("withundo");}
-  t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("on");if(undo)undoCommit();},ms||(undo?7000:3000));}
+  t.classList.add("on");toastPlaceSoon();clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("on");if(undo)undoCommit();},ms||(undo?7000:3000));}
 async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok);return true;}catch(e){toast(L("Kopieren nicht möglich","Copy failed"));return false;}}
 /* payout explanation: open the one under the clicked ⓘ, close the others; only classes change */
 function calcTip(btn,on){const box=btn.closest(".calc3");if(!box)return;

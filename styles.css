@@ -1706,3 +1706,8 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* sheets: the footer is visibly separate, so a field that continues below it reads as "scroll on", not as missing (Rox 11.12.2026) */
 #overlay .ofoot{border-top:1px solid var(--line)}
 p.hint:empty{display:none}
+
+/* Meldung mit Rückgängig: Text bricht um, der eigene Knopf wird nie abgeschnitten */
+#toast.withundo{white-space:normal;overflow:visible;text-overflow:clip}
+#toast.withundo>span{flex:1 1 auto;min-width:0}
+#toast .tundo{flex:0 0 auto;white-space:nowrap;min-height:40px}

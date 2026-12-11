@@ -40,6 +40,10 @@ Punkte, die von einer Antwort abhängen, werden erst danach entschieden oder geb
 13. **Total Arbeitsvergabe:** Wie legt ihr die Total Arbeitsvergabe fest: aufgerundet, gleich dem KV oder frei? Hängt: Vorausfüllen im Vergabeantrag (bis dahin leer, Rox 09.12.2026).
 14. **Mitteilung ohne Offerte:** Schickt ihr Firmen, die keine Offerte eingereicht haben, nach dem Entscheid eine Mitteilung? Hängt: Knopf «Absage senden» (bis dahin nur bei Firmen mit Offerte, nicht bei «abgemeldet» und «nicht eingereicht», Rox 09.12.2026).
 
+## Teilnahmeformular: Zuordnung Bewerbung/Vergabestelle aus dem leeren Formular (Entscheid Rox 11.12.2026, nicht dringend)
+
+Zuordnung Bewerbung/Vergabestelle aus dem leeren Formular, nützlich für die Regel R1 und für günstigere Modelle. Plan siehe AUFTRAG.md (Branch `agent-sandbox`, `tests/agent/AUFTRAG.md`).
+
 ## UX-Agent: Ziele 1 bis 10 neutral formulieren (Entscheid Rox 11.12.2026)
 
 Nach der Kontrollrunde: Ziele 1 bis 10 neutral formulieren, ohne Wortlaut der Knöpfe, und als neuen Ausgangspunkt einmal laufen lassen. Ziel 4 zuerst.

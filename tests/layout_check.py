@@ -1,7 +1,7 @@
 """Layout check for arkitecton. Run before every release:
    python3 -m http.server 8766 &   then   python3 tests/layout_check.py
 Fails on: page errors, horizontal overflow, cut-off tile values, elements outside the screen, tap targets under 40 px on phone,
-messages (toast) on top of a button in an open window or with their own button cut off."""
+messages (toast) on top of a button in an open window (also every kind of mail window) or with their own button cut off."""
 import asyncio,sys
 from playwright.async_api import async_playwright
 URL="http://localhost:8766/app/"
@@ -31,6 +31,21 @@ async def toasts(pg,name,bad):
     await el.click(); await pg.wait_for_timeout(30); await pg.evaluate(SHOW); await pg.wait_for_timeout(500)
     for x in await pg.evaluate(TOAST): bad.append(f"{name} / {v} {act}: {x}")
     await pg.evaluate("undoSnap=null;document.getElementById('toast').classList.remove('on');closeAll();render()"); await pg.wait_for_timeout(200)
+# alle Arten von Mailfenstern (ein Baustein, mailHTML): Kostenstand, Vergabeantrag (gesperrt, ohne Firma), Anfrage, Absage, Einladung
+MAILS=["mailCost(P())","mailBH(D.quotes.find(q=>q.bkp==='281'&&q.pid===D.pid))",
+ "(()=>{const q=D.quotes.find(q=>q.bkp==='281'&&q.pid===D.pid);return mailReq(q,q.firms[0])})()",
+ "(()=>{const q=D.quotes.find(q=>q.bkp==='112'&&q.pid===D.pid);return mailAbs(q,q.firms[1])})()",
+ # Werkvertrag-Mail braucht einen erstellten Werkvertrag: gleicher Baustein, geprüft in tests/e2e/vergabeantrag.py-Ablauf und von Hand
+"mailInvite((D.team||[])[0]||{name:'Test',email:''})"]
+async def mails(pg,name,bad):
+  for m in MAILS:
+    await pg.evaluate("closeAll();render()"); await pg.wait_for_timeout(200)
+    try: await pg.evaluate(f"mailOpen({m})")
+    except Exception as e: bad.append(f"{name} / mail {m[:30]}: {str(e)[:80]}"); continue
+    await pg.wait_for_timeout(30); await pg.evaluate(SHOW); await pg.wait_for_timeout(500)
+    if not await pg.evaluate("!!document.querySelector('#overlay.on .msheet .ofoot #mTo')"): bad.append(f"{name} / mail {m[:30]}: Versand nicht im festen Knopfbereich")
+    for x in await pg.evaluate(TOAST): bad.append(f"{name} / mail {m[:30]}: {x}")
+    await pg.evaluate("undoSnap=null;document.getElementById('toast').classList.remove('on');closeAll();render()"); await pg.wait_for_timeout(200)
 async def main():
   bad=[]
   async with async_playwright() as p:
@@ -43,6 +58,7 @@ async def main():
         await pg.evaluate(f"location.hash='{v}'"); await pg.wait_for_timeout(900)
         for x in await pg.evaluate(CHECK,"phone" in name): bad.append(f"{name} / {v}: {x}")
       await toasts(pg,name,bad)
+      await mails(pg,name,bad)
     await b.close()
   print("\n".join(bad) if bad else "layout check passed"); sys.exit(1 if bad else 0)
 asyncio.run(main())

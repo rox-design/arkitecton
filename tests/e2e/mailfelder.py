@@ -49,6 +49,10 @@ async def main():
       v=await pg.input_value('#mTo') if await pg.locator('#mTo').count() else None
       ok(f'{tag}: Zusage und Werkvertrag an die Firma: Adressfeld leer',v=='',repr(v))
       if tag=='Desktop':RESULTS.append(('Zusage und Werkvertrag an die Firma','leer' if v=='' else f'NICHT leer: {v!r}'))
+      # fester Knopfbereich (Rox 11.12.2026): Versand unten fest, die Meldung «Werkvertrag … erstellt» liegt nicht darauf
+      await pg.wait_for_timeout(300)
+      fk=await pg.evaluate("(()=>{const t=document.getElementById('toast'),f=document.querySelector('#overlay.on .msheet .ofoot');if(!f||!f.querySelector('#mTo'))return 'kein fester Knopfbereich';if(!t.classList.contains('on'))return 'ok';const r=t.getBoundingClientRect();return [...f.querySelectorAll('button,input')].some(e=>{const b=e.getBoundingClientRect();return b.width&&r.left<b.right-1&&b.left<r.right-1&&r.top<b.bottom-1&&b.top<r.bottom-1})?'Meldung verdeckt Knopf':'ok'})()")
+      ok(f'{tag}: Werkvertrag-Mail: Versand im festen Knopfbereich, Meldung darüber',fk=='ok',fk)
       await sheet('Kostenstand an die Bauherrschaft',"(()=>{D.pid='p1';mailOpen(mailCost(P()))})()")
       await sheet('Einladung an eine Person im Team',"(()=>{const m=(D.office.team||[]).find(m=>m.email)||Object.assign({},D.office.team[0],{email:'kollege@test-mail.ch'});mailOpen(mailInvite(m))})()")
       # the one exception: an address typed a moment ago in the same flow (new colleague) is taken over

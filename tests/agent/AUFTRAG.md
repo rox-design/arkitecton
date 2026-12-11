@@ -106,6 +106,8 @@ Auslöser: echte Selbstdeklarationen aus zwei Präqualifikationen, ausgefüllt u
 
 **Lauf 2a mit Opus (Entscheid Rox 11.12.2026).** Nur 2a, zweimal, sonst alles unverändert (gleiche Anweisung, gleiche Dokumente, gleicher Schlüssel). `einrichten` legt wie immer sechs Fälle an, gestartet werden nur die drei Fälle 2a mit `lauf <Ordner> --modell opus --nur <Fälle>`. Bericht wie bisher, dazu Sonnet gegen Opus bei A7, «bitte auswählen» und den falschen Meldungen.
 
+**Lauf 2a mit Opus, Ergebnis (11.12.2026, Protokolle out/pruefen/20261211-181255 und -181646).** claude-opus-5-5, alle sechs Sitzungen nur `tool.py` und Read im eigenen Ordner, Anweisung Byte für Byte wie bei Sonnet. Agent-Befunde: 11 von 11 in beiden Läufen (13 von 13 mit Nachträgen), auch A7 in 2 von 2. Regel-Befunde vom Agenten allein: 14 von 14 und 13 von 14 (15 von 15 und 14 von 15 mit A9), A2 in 1 von 2. Falsch gemeldet: 0 und 0. «bitte auswählen» in 6 von 6 Sitzungen als Text der Vergabestelle erkannt. Sonnet 2a zum Vergleich: 10 von 11 (12 von 13), A7 0 von 2, falsch 3 und 0, «bitte auswählen» 3 von 6. Dauer pro Sitzung etwa 45 bis 60 s statt 25 bis 35 s.
+
 **Danach: Zuordnung der Stellen im leeren Formular (Entscheid Rox 11.12.2026, eigener Versuch, erst Plan).** Ein Schritt liest das leere Formular und ordnet jede Stelle der Bewerbung oder der Vergabestelle zu, im Zweifel «unklar, Büro fragen». Die Zuordnung wird gemessen (richtig, falsch, unklar), nicht von Hand vorgegeben. Erst dann bekommen Regel und Agent die Markierung [Vergabestelle: …].
 
 **Nächster Testsatz (Entscheid Rox 11.12.2026).** Pro Referenz ein einfaches, erfundenes Referenzblatt beilegen, wie in der Wirklichkeit. Den Sitzungen nicht sagen, dass Beilagen separat kommen.

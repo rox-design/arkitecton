@@ -1703,3 +1703,6 @@ button.qpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .needhint{color:var(--muted);font-size:.85rem;align-self:center;margin-right:auto}.needhint:empty{display:none}
 .ofoot:has(.needhint:not(:empty)){flex-wrap:wrap}
 .mneed{display:grid;grid-template-columns:auto 1fr;gap:10px 10px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--hover)}.mneed .ic{flex:none;margin-top:2px}.mneed .btn{grid-column:2;justify-self:start}
+/* sheets: the footer is visibly separate, so a field that continues below it reads as "scroll on", not as missing (Rox 11.12.2026) */
+#overlay .ofoot{border-top:1px solid var(--line)}
+p.hint:empty{display:none}

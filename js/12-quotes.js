@@ -469,10 +469,11 @@ async function quotePDF(q){
     font(9,true);T(L("Begründung","Reasons"),190,y);font(9);const w=vaWhy(va);(w.length?w:[L("keine Angabe","not stated")]).forEach((t,n)=>T("· "+fit(t,85),190,y+5+n*4.6));
     y=Math.max(yy+11,y+5+Math.max(1,w.length)*4.6)+9;}
   else{y+=6;font(9);gray(1);T(L("Noch keine Firma beantragt.","No firm proposed yet."),20,y);gray(0);y+=12;}
-  /* three signatures as in the offices' proposals */
+  /* three signatures as in the offices' proposals; a draft has none, so nobody signs it by mistake (Entscheid Rox 11.12.2026) */
   if(y>180)newPage();
-  const sg=[[L("Bauherrschaft","Client"),p.client||""],[L("Architekt","Architect"),[signer(0).name,F.name].filter(Boolean).join(", ")],[L("Baumanagement","Construction management"),""]];
-  sg.forEach(([t,n],i)=>{const X=20+i*88;font(9,true);T(t,X,y);font(8);gray(1);if(n)T(fit(n,80),X,y+4.5);T(L("Ort, Datum, Unterschrift","Place, date, signature"),X,y+22);gray(0);doc.setLineWidth(.2);doc.line(X,y+18,X+80,y+18);});
+  if(!vaOk(q)){font(11,true);T(L("Entwurf, nicht zur Unterschrift","Draft, not for signature"),20,y+8);font(9);}
+  else{const sg=[[L("Bauherrschaft","Client"),p.client||""],[L("Architekt","Architect"),[signer(0).name,F.name].filter(Boolean).join(", ")],[L("Baumanagement","Construction management"),""]];
+  sg.forEach(([t,n],i)=>{const X=20+i*88;font(9,true);T(t,X,y);font(8);gray(1);if(n)T(fit(n,80),X,y+4.5);T(L("Ort, Datum, Unterschrift","Place, date, signature"),X,y+22);gray(0);doc.setLineWidth(.2);doc.line(X,y+18,X+80,y+18);});}
   doc.save(vaFile(q));}
 /* every email goes through one sheet: recipient, subject and text are ready and can be changed; it opens in Gmail, Outlook or the
    mail program, whichever the office uses (remembered). With the server, the same sheet sends directly from the office address. */
@@ -538,7 +539,8 @@ const qPrepOf=(q,kind,fid)=>(q.prep||[]).find(p=>p.kind===kind&&(p.fid||null)===
 function qPrep(q,m,to){q.prep=(q.prep||[]).filter(p=>!(p.kind===m.kind&&(p.fid||null)===(m.fid||null)));q.prep.push({kind:m.kind,fid:m.fid||null,to,d:iso(TODAY),due:m.due||null});}
 /* the office confirms: only now the email counts as sent (inquiry, contract, rejection, comparison to the client) */
 function qConfirm(q,kind,fid){const p=qPrepOf(q,kind,fid);if(!p)return false;
-  (q.log=q.log||[]).push({d:iso(TODAY),k:p.kind,to:p.to,fid:p.fid});mailDone(q,p);q.prep=q.prep.filter(x=>x!==p);return true;}
+  const k=p.kind==="bh"&&vaOk(q)?"va":p.kind;/* a prepared «bh» mail now carries the proposal */
+  (q.log=q.log||[]).push({d:iso(TODAY),k,to:p.to,fid:p.fid});mailDone(q,Object.assign({},p,{kind:k}));q.prep=q.prep.filter(x=>x!==p);return true;}
 /* cost status for the client: one email with the PDF, the client's address is taken from the project */
 function mailCost(p){return {kind:"cost",pid:p.id,title:L("Kostenstand an die Bauherrschaft","Cost status to the client"),ctx:p.name,
   subject:L("Kostenstand ","Cost status ")+p.name+L(" per "," as of ")+fdate(iso(TODAY)),
@@ -547,7 +549,7 @@ function mailCost(p){return {kind:"cost",pid:p.id,title:L("Kostenstand an die Ba
 function costSendBox(p){const c=p.costPrep,d=p.costSent;
   return `<div class="bar-actions costbar">${c?`<p class="hint">${L("Kostenstand vorbereitet am ","Cost status prepared on ")+fdate(c.d)+L(", Versand noch nicht bestätigt.",", sending not confirmed yet.")}</p><button type="button" class="btn primary" data-act="cost-sent">${L("Ich habe die Mail gesendet","I sent the email")}</button><button type="button" class="btn" data-act="cost-send">${L("Mail nochmals öffnen","Open email again")}</button>`
     :`${d?`<p class="hint">${L("Zuletzt gesendet am ","Last sent on ")+fdate(d.d)+(d.to?" · "+esc(d.to):"")}</p>`:""}<button type="button" class="btn primary" data-act="cost-send">${L("Kostenstand an die Bauherrschaft senden","Send cost status to the client")}</button>`}</div>`;}
-const QPREPT={req:["Anfrage","Inquiry"],abs:["Absage","Rejection"],wv:["Werkvertrag","Contract"],bh:["Vergleich an die Bauherrschaft","Comparison to the client"],va:["Vergabeantrag an die Bauherrschaft","Award proposal to the client"]};
+const QPREPT={req:["Anfrage","Inquiry"],abs:["Absage","Rejection"],wv:["Werkvertrag","Contract"],bh:["Vergabeantrag an die Bauherrschaft","Award proposal to the client"],va:["Vergabeantrag an die Bauherrschaft","Award proposal to the client"]};
 function mailDone(q,m){const f=QFIRM(q,m.fid),d=iso(TODAY);
   if(m.kind==="bh")q.sentBH=d;
   else if(m.kind==="va"){q.sentBH=d;q.vaSent=d;}
@@ -556,12 +558,8 @@ function mailDone(q,m){const f=QFIRM(q,m.fid),d=iso(TODAY);
   else if(m.kind==="abs"&&f){f.sent=d;if(!q.award)f.out="absage";}}
 const qP=q=>D.projects.find(x=>x.id===q.pid)||{};
 const sig=()=>{const F=D.firm||{},g=signer(0);return [g.name,F.name].filter(Boolean).join("\n");};
-function mailBH(q){const p=qP(q),r=q.rec&&qRanked(q).find(x=>x.f.id===q.rec);
-  return {kind:"bh",qid:q.id,title:L("Vergleich an die Bauherrschaft","Comparison to the client"),ctx:qName(q)+" · "+p.name,
-    subject:L("Offertvergleich ","Offer comparison ")+qName(q)+" · "+p.name,
-    body:L(`Guten Tag\n\nIm Anhang erhalten Sie den Offertvergleich für ${qName(q)} im Projekt ${p.name}.\n\n${r?`Wir empfehlen die Vergabe an ${qFirmName(r.f)} für CHF ${nf2.format(r.totSk)} inkl. MWST, netto nach Skonto.\n\n`:""}Bitte teilen Sie uns mit, an welche Firma der Zuspruch gehen soll.\n\nFreundliche Grüsse\n${sig()}`,
-      `Hello\n\nAttached is the offer comparison for ${qName(q)} in the project ${p.name}.\n\n${r?`We recommend awarding it to ${qFirmName(r.f)} for CHF ${nf2.format(r.totSk)} incl. VAT, net after cash discount.\n\n`:""}Please let us know which firm should be awarded.\n\nKind regards\n${sig()}`),
-    att:{name:L("Offertvergleich","Offer comparison")+" BKP "+q.bkp+".pdf",make:()=>quotePDF(q)}};}
+/* older path «send to the client»: since 11.12.2026 the same mail as the award proposal, only the kind stays for prepared mails (Entscheid Rox) */
+function mailBH(q){return Object.assign(mailVA(q),{kind:"bh"});}
 function mailVA(q){const p=qP(q),r=q.va&&qRanked(q).find(x=>x.f.id===q.va.fid);
   return {kind:"va",qid:q.id,title:L("Vergabeantrag an die Bauherrschaft","Award proposal to the client"),ctx:qName(q)+" · "+p.name,
     subject:L("Vergabeantrag ","Award proposal ")+qName(q)+" · "+p.name,

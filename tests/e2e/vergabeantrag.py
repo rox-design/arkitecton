@@ -3,6 +3,10 @@ vorbereitet statt gesendet; Entscheid mit Herkunft (unterschriebener Antrag, Zus
 import asyncio
 from playwright.async_api import async_playwright
 from common import ok,done,start,launch
+def pdftext(path):
+    from pypdf import PdfReader
+    return " ".join(pg.extract_text() or "" for pg in PdfReader(path).pages)
+
 async def main():
   async with async_playwright() as p:
     b=await launch(p)
@@ -17,7 +21,12 @@ async def main():
       # without a proposed firm: only a draft, no sending (Entscheid Rox 09.12.2026)
       async with pg.expect_download() as d: await pg.evaluate(f"quotePDF(QT('{q}'))")
       ok(tag+': ohne Antrag heisst das PDF «Entwurf Vergabeantrag …»',(await d.value).suggested_filename.startswith('Entwurf Vergabeantrag BKP 281'),(await d.value).suggested_filename)
+      txt=pdftext(await (await d.value).path())
+      ok(tag+': Entwurf-PDF ohne Unterschriftsfelder, mit «Entwurf, nicht zur Unterschrift»','Entwurf, nicht zur Unterschrift' in txt and 'Ort, Datum, Unterschrift' not in txt)
       await pg.evaluate(f"mailOpen(mailBH(QT('{q}')))");await pg.wait_for_timeout(300)
+      head=await pg.inner_text('#overlay')
+      ok(tag+': Mailfenster heisst «Vergabeantrag an die Bauherrschaft», Beilage «Entwurf Vergabeantrag …», kein «Offertvergleich»','Vergabeantrag an die Bauherrschaft' in head and 'Entwurf Vergabeantrag BKP 281' in head and 'Offertvergleich' not in head and 'Vergleich an die Bauherrschaft' not in head,head[:300])
+      ok(tag+': Mailtext nennt den Vergabeantrag',await pg.evaluate(f"(()=>{{const m=mailBH(QT('{q}'));return /Vergabeantrag/.test(m.body)&&!/Offertvergleich/.test(m.body+m.subject)}})()"))
       dis=await pg.evaluate("[...document.querySelectorAll('#overlay [data-act=mail-go],#overlay [data-act=mail-copy],#overlay [data-act=mail-share],#mTo')].map(e=>e.disabled)")
       ok(tag+': Mailfenster ohne Antrag: Gmail, Mail vorbereiten, Kopieren, Teilen gesperrt',len(dis)>=3 and all(dis),dis)
       ok(tag+': Hinweis «Zuerst eine Firma beantragen» mit Weg zur Auswahl','Zuerst eine Firma beantragen' in await pg.inner_text('#overlay .mneed') and await pg.locator('#overlay .mneed [data-act=mail-va]').count()==1)
@@ -44,6 +53,8 @@ async def main():
       await pg.fill('#mTo','familie.graf@test-mail.ch')
       async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
       ok(tag+': Mail vorbereitet, PDF «Vergabeantrag …» ohne «Entwurf»',(await d.value).suggested_filename.startswith('Vergabeantrag BKP 281'))
+      txt=pdftext(await (await d.value).path())
+      ok(tag+': Vergabeantrag-PDF mit drei Unterschriftsfeldern, ohne Entwurf-Vermerk',txt.count('Ort, Datum, Unterschrift')==3 and 'nicht zur Unterschrift' not in txt)
       await pg.evaluate(f"S.quote='{q}';renderOverlay()");await pg.wait_for_timeout(300)
       ok(tag+': erst jetzt «Ich habe den Vergabeantrag gesendet»',await st()=='vaprep' and await pg.locator('#overlay .qfoot [data-act=q-sentva]').count()==1 and 'Ich habe den Vergabeantrag gesendet' in await pg.inner_text('#overlay .qfoot'))
       await pg.click('#overlay .qfoot [data-act=q-sentva]');await pg.wait_for_timeout(300)

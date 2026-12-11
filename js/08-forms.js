@@ -2,7 +2,7 @@
 "use strict";
 
 /* ---------- forms ---------- */
-const fld=(id,label,val,o={})=>`<div class="f${o.wide?" wide":""}"><label for="${id}">${label}</label><input id="${id}" name="${id}" value="${esc(val==null?"":val)}"${o.type?` type="${o.type}"`:""}${o.mode?` inputmode="${o.mode}" autocomplete="off"`:""}${o.req?" required":""}${o.ph?` placeholder="${esc(o.ph)}"`:""}>${o.hint?`<span class="hint">${o.hint}</span>`:""}</div>`;
+const fld=(id,label,val,o={})=>`<div class="f${o.wide?" wide":""}${o.cls?" "+o.cls:""}"><label for="${id}">${label}</label><input id="${id}" name="${id}" value="${esc(val==null?"":val)}"${o.type?` type="${o.type}"`:""}${o.mode?` inputmode="${o.mode}" autocomplete="off"`:""}${o.req?" required":""}${o.ph?` placeholder="${esc(o.ph)}"`:""}>${o.hint?`<span class="hint">${o.hint}</span>`:""}</div>`;
 function formDef(){
   if(S.form&&(ERF||/^(q|e)-/.test(S.form.f))){const e=erfFormDef(S.form);if(e)return e;}
   if(S.form&&S.form.f==="fee") return feeFormDef(S.form);
@@ -138,15 +138,12 @@ function formDef(){
       body:`<div class="f wide"><dl class="kv"><dt>${L("Firma","Firm")}</dt><dd>${esc(k.name||"")}</dd><dt>${L("Rechnung","Invoice")}</dt><dd>${typeLabel(i)} · ${esc(i.no)}</dd><dt>${L("Auszahlung","Payout")}</dt><dd><b>${chf(payout(i))}</b></dd></dl></div>`+(mw.length?`<div class="f wide"><span class="l">${L("Warnungen zum Geld","Warnings about money")}</span>${ul(mw,"warn")}${pkLab(L("Warum trotzdem freigeben?","Why approve anyway?"))}${pks("fWhy",apprWhy(i).map(x=>[x[0],L(x[1],x[2])]),"",{chip:true})}</div>`+fld("fWhyT",L("Anderer Grund","Other reason"),"",{wide:true}):"")
         +(hs.length?`<div class="f wide"><span class="l">${L("Hinweise","Notes")}</span>${ul(hs,"info")}</div>`:"")};}
   /* a reminder is prepared (PDF or email) and counts only once the office confirms it was sent */
-  if(F.f==="remind"){const f=FE(F.id),n=f&&remLevel(f);if(!n)return null;const p=PJ(f.pid)||{},em=MAILRX.test(realMail(p.cemail))?realMail(p.cemail):"";
+  if(F.f==="remind"){const f=FE(F.id),n=f&&remLevel(f);if(!n)return null;const p=PJ(f.pid)||{};
     const sub=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no,txt=remText(f,n),pr=f.remPrep&&f.remPrep.n===n;
     return {title:remName(n),save:L("Ich habe die Mahnung gesendet","I have sent the reminder"),saveHidden:!pr,
-      body:`<div class="f wide"><dl class="kv"><dt>${L("An","To")}</dt><dd>${esc(p.client||L("Bauherrschaft","Client"))}${em?" · "+esc(em):""}</dd><dt>${L("Betrag","Amount")}</dt><dd>${chf(feeTotal(f))}</dd><dt>${L("Neue Frist","New deadline")}</dt><dd>${fdate(addDays(iso(TODAY),REM_DAYS))}</dd></dl><p class="remtxt">${esc(txt)}</p></div>
-        ${em?"":`<div class="notice f wide"><span class="ic warn" aria-hidden="true">!</span><span>${L("E-Mail der Bauherrschaft fehlt. Ergänzen Sie sie hier, dann können Sie die Mahnung auch als Mail öffnen.","The client's email is missing. Add it here to also open the reminder as an email.")}</span></div>
-        <div class="f wide"><label for="fRMail">${L("E-Mail der Bauherrschaft","Client's email")}</label><input id="fRMail" type="email" inputmode="email" autocomplete="off"><div class="err" id="fRMailErr" role="alert"></div></div>
-        <div class="f wide"><button type="button" class="btn" data-act="rem-setmail">${L("E-Mail speichern","Save email")}</button></div>`}
-        <div class="f wide bar-actions"><button type="button" class="btn" data-act="rem-pdf">${L("PDF erstellen","Create PDF")}</button>${em?`<button type="button" class="btn" data-act="rem-mail" data-href="mailto:${esc(em)}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(txt)}">${L("Als Mail öffnen","Open as email")}</button>`:""}</div>
-        <p class="hint f wide" id="remState">${pr?L("Vorbereitet am ","Prepared on ")+fdate(f.remPrep.d)+L(". Erst bestätigen, wenn die Mahnung wirklich gesendet ist.",". Confirm only once the reminder is really sent."):em?L("Zuerst «PDF erstellen» und «Als Mail öffnen», das PDF in der Mail anhängen und senden, dann bestätigen.","First «Create PDF» and «Open as email», attach the PDF to the email and send it, then confirm."):L("Zuerst «PDF erstellen» und die Mahnung senden, dann bestätigen.","First «Create PDF» and send the reminder, then confirm.")}</p>`};}
+      body:`<div class="f wide"><dl class="kv"><dt>${L("An","To")}</dt><dd>${esc(p.client||L("Bauherrschaft","Client"))}</dd><dt>${L("Betrag","Amount")}</dt><dd>${chf(feeTotal(f))}</dd><dt>${L("Neue Frist","New deadline")}</dt><dd>${fdate(addDays(iso(TODAY),REM_DAYS))}</dd></dl><p class="remtxt">${esc(txt)}</p></div>
+        <div class="f wide bar-actions"><button type="button" class="btn" data-act="rem-pdf">${L("PDF erstellen","Create PDF")}</button><button type="button" class="btn" data-act="rem-mail" data-href="mailto:?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(txt)}">${L("Als Mail öffnen","Open as email")}</button><button type="button" class="btn" data-act="rem-copy">${L("Text kopieren","Copy text")}</button>${navigator.share?`<button type="button" class="btn" data-act="rem-share">${L("Teilen","Share")}</button>`:""}</div>
+        <p class="hint f wide" id="remState">${pr?L("Vorbereitet am ","Prepared on ")+fdate(f.remPrep.d)+L(". Erst bestätigen, wenn die Mahnung wirklich gesendet ist.",". Confirm only once the reminder is really sent."):L("Zuerst «PDF erstellen» und «Als Mail öffnen», das PDF in der Mail anhängen, die Adresse eintippen und senden, dann bestätigen.","First «Create PDF» and «Open as email», attach the PDF, type the address and send it, then confirm.")}</p>`};}
   if(F.f==="answer"){return {title:L("Antwort erhalten","Reply received"),body:`<div class="f wide"><label for="fNote">${L("Was war die Antwort?","What was the reply?")}</label><textarea id="fNote" rows="3" placeholder="${L("z. B. Rapporte erhalten, 6 h bestätigt","e.g. time sheets received, 6 h confirmed")}"></textarea><span class="hint">${L("Wird im Verlauf gespeichert. Die Rechnung ist danach wieder zu prüfen.","Saved in the history. The invoice goes back to review.")}</span></div>`};}
   if(F.f==="ded"){const i=INV(F.id),d=i.ded||{};return {title:L("Abzug · ","Deduction · ")+i.no,body:fld("fDedAmt",L("Abzug CHF","Deduction CHF"),d.amt||"",{mode:"decimal",req:true})+`<div class="f wide"><label for="fDedWhy">${L("Begründung","Reason")}</label><textarea id="fDedWhy" rows="2" placeholder="${L("z. B. 2 h Regie nicht belegt","e.g. 2 h not supported by time sheets")}">${esc(d.why||"")}</textarea><span class="hint">${L("Rechnung ","Invoice ")}${nf2.format(i.gross)} · ${L("0 eingeben, um den Abzug zu entfernen.","Enter 0 to remove the deduction.")}</span></div>`};}
   if(F.f==="firm"){const t=F.tmp,B=t?Object.assign({},D.firm,{name:t.fName,street:t.fStreet,zip:t.fZip,city:t.fCity,iban:t.fIban,email:t.fEmail,phone:t.fPhone,vatNo:t.fVatNo,vat:t.fVat,sigRule:t.fSigRule}):D.firm;return {title:L("Büro","Office"),body:fld("fName",L("Firmenname","Company name"),B.name,{wide:true,req:true})
@@ -160,14 +157,17 @@ function formDef(){
   return null;
 }
 function readZk(){const F=S.form;if(!F||!F.lines)return;F.lines=F.lines.map((z,i)=>({...z,t:val("zt"+i),w:val("zw"+i),typ:(document.getElementById("zy"+i)||{}).value||z.typ}));}
+/* a main button stays locked until the required choices are made, and says what is missing (Entscheid Rox 09.12.2026) */
+function formNeedUpdate(){const d=S.form&&S.formNeed,b=document.getElementById("frmSave"),h=document.getElementById("frmNeed");if(!b||!h)return;
+  const miss=(d||[]).find(([id])=>{const e=document.getElementById(id);return !e||!String(e.value||"").trim();});b.disabled=!!miss;h.textContent=miss?miss[1]:"";}
 function formHTML(){
-  const d=formDef(); if(!d) return "";
+  const d=formDef(); if(!d) return "";S.formNeed=d.need||null;queueMicrotask(formNeedUpdate);
   const delKey="delform";
   return `<div class="scrim" data-act="close"></div><div class="sheet${S.form.f==="fee"||S.form.f==="kvimport"?" wide":""}" role="dialog" aria-modal="true" aria-labelledby="fT">
     <div class="ohead"><h2 id="fT" style="font-size:1.125rem;font-weight:500">${esc(d.title)}</h2><button type="button" class="x" data-act="close" aria-label="${L("Schliessen","Close")}">×</button></div>
     <form id="frm" class="obody" novalidate><div class="fields">${d.body}</div><span class="err" id="formErr" role="alert"></span>
     ${d.del?(S.confirm===delKey?`<button type="button" class="ghost danger" data-act="form-del">${L("Wirklich löschen?","Really delete?")}</button>`:`<button type="button" class="ghost" data-act="ask" data-c="${delKey}">${L("Löschen","Delete")}</button>`):""}</form>
-    ${d.noSubmit?"":`<div class="ofoot"><button type="submit" form="frm" class="btn primary" id="frmSave"${d.saveHidden?" hidden":""}>${d.save||L("Speichern","Save")}</button></div>`}</div>`;
+    ${d.noSubmit?"":`<div class="ofoot">${d.need?`<span class="needhint" id="frmNeed" role="status"></span>`:""}<button type="submit" form="frm" class="btn primary" id="frmSave"${d.saveHidden?" hidden":""}>${d.save||L("Speichern","Save")}</button></div>`}</div>`;
 }
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():"";};
 function submitForm(){
@@ -293,9 +293,11 @@ function submitForm(){
   if(F.f==="person"){const O=D.office;if(!val("fMName"))return fail(L("Name fehlt.","Name missing."),"fMName");
     const extra=[...document.querySelectorAll("[data-xq]")].filter(e=>e.checked).map(e=>e.dataset.xq);
     const em=val("fMEmail").trim();if(em&&!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em))return fail(L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid."),"fMEmail");
-    let m=O.team.find(x=>x.id===F.id);const isNew=!m;if(m)Object.assign(m,{name:val("fMName"),qual:val("fMQual"),extra,email:em});else{m={id:newId("m"),name:val("fMName"),qual:val("fMQual"),extra,career:[],email:em};O.team.push(m);if(F.w!=="signers")S.mid=m.id;}
+    let m=O.team.find(x=>x.id===F.id);const isNew=!m,prevEm=m?(m.email||""):"";if(m)Object.assign(m,{name:val("fMName"),qual:val("fMQual"),extra,email:em});else{m={id:newId("m"),name:val("fMName"),qual:val("fMQual"),extra,career:[],email:em};O.team.push(m);if(F.w!=="signers")S.mid=m.id;}
     /* a new colleague with an address gets the invitation right away (with the server the account is created and the mail goes out from arkitecton) */
-    if((isNew||F.w==="invite")&&em&&F.w!=="signers"){saveData();closeAll();render();mailOpen(mailInvite(m));return;}
+    if((isNew||F.w==="invite")&&em&&F.w!=="signers"){saveData();closeAll();render();
+      /* the address typed just now in this form goes into the mail (exception to the empty-field rule); an unchanged stored one does not */
+      mailOpen(Object.assign(mailInvite(m),{typed:em!==prevEm?em:""}));return;}
     if(F.w==="signers"){const G=D.firm.signers=(D.firm.signers||[]).slice(0,2);while(G.length<2)G.push({m:"",role:""});const free=G.find(g=>!g.m);if(free)free.m=m.id;closeAll();render();openForm("signers");return toast(L("Gespeichert","Saved"));}
     backTo();render();return toast(L("Gespeichert","Saved"));}
   if(F.f==="career"){const m=D.office.team.find(x=>x.id===F.id);if(!m)return;const from=parseInt(val("fCFrom"),10),to=val("fCTo")?parseInt(val("fCTo"),10):null,Y=YNOW();
@@ -456,7 +458,7 @@ function fitCharts(){document.querySelectorAll(".income .chart svg").forEach(s=>
 window.addEventListener("resize",()=>requestAnimationFrame(fitCharts));
 function renderOverlay(){queueMicrotask(fitCharts);
   /* team: opened from a role (e.g. «überbucht»), the person of that role gets the focus */
-  queueMicrotask(()=>{if(S.form&&S.form.f==="crew"&&S.form.w!=null&&!S.form.focused){const e=document.getElementById("cm"+S.form.w);if(e){S.form.focused=1;e.focus();e.scrollIntoView({block:"center"});}}});queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
+  queueMicrotask(()=>{if(S.form&&S.form.f==="crew"&&S.form.w!=null&&!S.form.focused){const e=document.getElementById("cm"+S.form.w);if(e){S.form.focused=1;e.focus();e.scrollIntoView({block:"center"});}}});queueMicrotask(()=>{if(S.form&&S.form.f==="fee")feeCalcUpdate();if(S.form&&S.form.f==="q-offer")qCalcUpdate();if(S.form&&S.form.f==="q-va")vaRegieUpdate();});queueMicrotask(()=>{const q=document.getElementById("qtext");if(q&&!q.dataset.top){q.scrollTop=0;q.dataset.top="1";}});queueMicrotask(()=>document.querySelectorAll('input[type=file]').forEach(x=>{if(!x.title)x.title=" ";if(!x.getAttribute("aria-label")){const l=x.closest("label");x.setAttribute("aria-label",((l&&(l.getAttribute("aria-label")||l.dataset.tip||l.textContent.trim()))||L("Datei wählen","Choose file")).slice(0,80));}}));
   const o=document.getElementById("overlay");let h="";
   if(S.dscan) h=dscanHTML(); else if(S.mail) h=mailHTML(); else if(S.form) h=formHTML(); else if(S.quote) h=quoteHTML(); else if(S.bulk) h=bulkHTML(); else if(S.modal) h=captureHTML(); else if(S.sheet) h=sheetHTML(); else if(S.kvx) h=kvHTML(); else if(S.drawer&&INV(S.drawer)) h=drawerHTML(INV(S.drawer)); else if(S.fdrawer&&FE(S.fdrawer)) h=feeDrawerHTML(FE(S.fdrawer));
   o.innerHTML=h;o.classList.toggle("on",!!h);{const t=document.getElementById("toast");if(t){t.classList.toggle("top",!!h);if(h&&t.dataset.hint)t.classList.remove("on");}}
@@ -577,6 +579,10 @@ async function handleImport(kind,file,id){
     if(!r.rows.length)return toast(L("Keine BKP-Positionen mit Betrag gefunden. Erwartet: BKP-Nummer, Bezeichnung, Betrag.","No BKP items with amounts found. Expected: BKP number, name, amount."));
     D.pid=p.id;S.kvDraft={pid:p.id,name:file.name,total:r.total,groups:r.groups,names:r.names||{},rows:r.rows.map(x=>({...x,on:true})),checks:r.checks||[]};openForm("kvimport",p.id);return;}
   if(kind==="qoffer"){const [qid,fid]=String(id).split("|");return readOffer(file,qid,fid);}
+  /* the signed proposal or another record of the client's decision: optional, attached to the decision when it is saved */
+  if(kind==="qdecdoc"){const q=QT(id);if(!q)return;if(!isPdf(file)&&!/^image\//.test(file.type))return toast(L("Bitte ein PDF oder ein Foto wählen.","Please choose a PDF or a photo."));
+    const did=newId("f");await FDB.put(did,file);DOCS().push({id:did,scope:"doc",ref:q.pid,pid:q.pid,kind:"va",name:file.name,type:file.type||"application/octet-stream",size:file.size,date:iso(TODAY)});saveData();
+    S.qDecDoc={qid:q.id,did,name:file.name};const e=document.getElementById("qDecDoc");if(e)e.textContent="✓ "+file.name;return toast(L("Beleg angehängt","Record attached"));}
   if(kind==="offerpdf"){const w=W(id);if(!w)return;
     if(!isPdf(file))return toast(L("Bitte die Offerte als PDF wählen.","Please choose the offer as PDF."));
     toast(L("Offerte wird gelesen …","Reading offer …"));

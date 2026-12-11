@@ -13,3 +13,8 @@ async def start(b,mobile=False,width=None,room='e2e',**kw):
     await pg.goto(u);await pg.evaluate('localStorage.clear()');await pg.goto(u)
     await pg.click('[data-act="start-example"]');await pg.wait_for_timeout(2500)
     return ctx,pg,errs
+# Screenshots for Rox show what Swiss users see (Rox 09.12.2026): browser in de-CH, dates as 05.12.2026.
+# The date field follows the language of the system (LANGUAGE), not only the page locale. LANG stays C.UTF-8:
+# de_CH.UTF-8 is not installed in the test machine, and with it Chrome names downloads with umlauts only «download».
+LAUNCH_DE_CH=dict(args=['--lang=de-CH'],env={**os.environ,'LANG':'C.UTF-8','LANGUAGE':'de_CH'})
+async def launch(p):return await p.chromium.launch(**LAUNCH_DE_CH)

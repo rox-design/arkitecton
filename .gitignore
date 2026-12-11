@@ -3,3 +3,4 @@ node_modules/
 tests/ux-agent/out/
 __pycache__/
 .venv/
+tests/agent/

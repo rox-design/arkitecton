@@ -119,15 +119,14 @@ async def run(b,w,h,tag):
   # N2, N3, N7: reminder sent wording, missing client email, number in the text, PDF not in the email
   r=await pg.evaluate("""(()=>{const f=(D.fees||[]).find(f=>(f.rem||[]).length&&!f.paid);return f?feeState(f).t:''})()""")
   ok(tag+' N2: Status «1. Mahnung gesendet»',('gesendet' in r) or r=='',r)
-  fid2=await pg.evaluate("""(()=>{for(const p of D.projects){if(realMail(p.cemail))continue;const f=(D.fees||[]).find(f=>f.pid===p.id&&remLevel(f));if(f){D.pid=p.id;closeAll();openForm('remind',f.id);return f.id;}}return null})()""")
+  # N3 replaced (Rox 09.12.2026): mail fields are never prefilled, so no stored client address is shown or used
+  fid2=await pg.evaluate("""(()=>{for(const p of D.projects){const f=(D.fees||[]).find(f=>f.pid===p.id&&remLevel(f));if(f){D.pid=p.id;closeAll();openForm('remind',f.id);return f.id;}}return null})()""")
   if fid2:
-    t=await pg.inner_text('#overlay');ok(tag+' N3: Hinweis E-Mail fehlt mit Feld','E-Mail der Bauherrschaft fehlt' in t and await pg.locator('#fRMail').count()==1)
+    t=await pg.inner_text('#overlay')
     ok(tag+' N7: Mahntext nennt Rechnungsnummer',await pg.evaluate(f"FE('{fid2}').no") in t)
-    await pg.fill('#fRMail','keller@test');await act(pg,'rem-setmail');ok(tag+' N3: ungültige Adresse abgelehnt','nicht gültig' in await pg.inner_text('#overlay'))
-    await pg.fill('#fRMail','herr.keller@beispiel.invalid');await act(pg,'rem-setmail');t=await pg.inner_text('#overlay')
-    ok(tag+' N3: nach Ergänzen «Als Mail öffnen» und Hinweis zum PDF','Als Mail öffnen' in t and 'das PDF in der Mail anhängen' in t)
+    ok(tag+' Mahnung: «Als Mail öffnen» immer, ohne Adresse',(await pg.get_attribute('#overlay [data-act=rem-mail]','data-href') or '').startswith('mailto:?'))
     await pg.screenshot(path=f'{SHOT}/{tag}-n3.png');await act(pg,'close')
-  else: ok(tag+' N3: Beispiel ohne E-Mail der Bauherrschaft',False)
+  else: ok(tag+' Mahnung: Beispiel mit fälliger Mahnung',False)
   # N4: approval window shows firm, number and payout
   aid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i)&&(moneyWarn(i).length||hintsOf(i).length)&&!checksFor(i).some(c=>c.s==='crit'));if(!i)return null;D.pid=W(i.w).pid;closeAll();S.drawer=i.id;openForm('appr',i.id);return i.id})()")
   if aid:

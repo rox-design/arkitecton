@@ -62,7 +62,7 @@ document.addEventListener("click",e=>{
       /* the firm list follows the chosen trade (B54) */
       if(el.dataset.for==="fBkp"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=bkp3(el.dataset.v);CBX.fKid.o.open={};const q=document.getElementById("fKid_q"),l=document.getElementById("fKid_l");if(q&&l&&!l.hidden)cbRender(q);}
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
-      if(/^fQ[RS]$/.test(el.dataset.for)){if(el.dataset.v==="x"){const x=document.getElementById(el.dataset.for+"x");if(x)x.focus();}qCalcUpdate();}return;}
+      formNeedUpdate();if(el.dataset.for==="fVAF")vaRegieUpdate();if(el.dataset.for==="fQRu"){const x=document.getElementById("fQRv");if(x)x.focus();qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;
@@ -70,10 +70,13 @@ document.addEventListener("click",e=>{
     case "q-more":{if(S.pop&&S.pop.key===id+"|"+el.dataset.c){closePop();return;}S.pconfirm=null;S.pop={kind:"qfirm",key:id+"|"+el.dataset.c,rect:el.getBoundingClientRect(),kb:e.detail===0};renderPop();return;}
     case "q-rm":{const [qid,fid]=id.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)break;snap();q.firms=q.firms.filter(x=>x.id!==fid);if(q.rec===fid)q.rec=null;saveData();S.quote=qid;renderOverlay();render();toast(qFirmName(f)+L(" aus dem Vergleich entfernt"," removed from the comparison"),0,0,1);break;}
     case "q-offer":S.quote=id;S.qDraft=null;openForm("q-offer",id,el.dataset.c);break;
+    case "q-rankok":{const q=QT(id);if(!q)break;q.rk0ok=iso(TODAY);(q.log=q.log||[]).push({d:iso(TODAY),k:"rank"});saveData();render();renderOverlay();break;}
     case "q-rec":{const q=QT(id);if(!q)break;q.rec=q.rec===el.dataset.c?null:el.dataset.c;saveData();render();renderOverlay();break;}
     case "q-pdf":{const q=QT(id);if(q)quotePDF(q);break;}
     case "q-send":{const q=QT(id);if(!q)break;mailOpen(mailBH(q));break;}
-    case "q-sent":case "q-sentbh":{const q=QT(id),kind=a==="q-sentbh"?"bh":el.dataset.v,fid=a==="q-sentbh"?null:el.dataset.c;if(!q||!qPrepOf(q,kind,fid))break;
+    case "q-va":{const q=QT(id);if(!q||q.award||q.dec)break;S.quote=id;openForm("q-va",id);break;}
+    case "q-vasend":{const q=QT(id);if(!q||!q.va)break;mailOpen(mailVA(q));break;}
+    case "q-sent":case "q-sentbh":case "q-sentva":{const q=QT(id),kind=a==="q-sentbh"?"bh":a==="q-sentva"?"va":el.dataset.v,fid=a==="q-sentbh"||a==="q-sentva"?null:el.dataset.c;if(!q||!qPrepOf(q,kind,fid))break;
       snap();qConfirm(q,kind,fid);saveData();S.quote=q.id;render();renderOverlay();toast(L(...QPREPT[kind])+L(" als gesendet vermerkt"," marked as sent"),0,0,1);break;}
     case "q-decide":{const q=QT(id);if(!q||q.award)break;S.quote=id;openForm("q-decide",id);break;}
     case "q-wvnew":{const q=QT(id);if(!q||!q.dec||q.award)break;S.quote=id;openForm("q-award",id);break;}
@@ -81,7 +84,11 @@ document.addEventListener("click",e=>{
     case "q-req":{const q=QT(id),f=q&&QFIRM(q,el.dataset.c);if(f)mailOpen(mailReq(q,f));break;}
     case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
     case "q-wvpdf":{const q=QT(id);if(q&&q.award)contractPDF(q);break;}
-    case "mail-go":mailGo(el.dataset.v);break;
+    case "mail-copy":if(!mailNeedVA(S.mail))mailCopy();break;
+    case "mail-share":if(!mailNeedVA(S.mail))mailShare();break;
+    case "mail-go":if(!mailNeedVA(S.mail))mailGo(el.dataset.v);break;
+    /* the way straight from the mail window to choosing the proposed firm */
+    case "mail-va":{const q=QT(id);if(!q||q.award||q.dec)break;S.mail=null;S.quote=id;openForm("q-va",id);break;}
     case "mail-att":{const m=S.mail;if(m&&m.att){m.att.make();m.attDone=1;}break;}
     case "mail-x":{const b=S.mail&&S.mail.back;S.mail=null;if(b&&QT(b))S.quote=b;renderOverlay();break;}
     case "wvsko-keep":{D.mig.wvsko=1;saveData();closeAll();render();toast(L("Werkverträge bleiben unverändert.","Contracts stay unchanged."));break;}
@@ -138,11 +145,13 @@ document.addEventListener("click",e=>{
     case "pay-pdf":{const i=INV(id);if(!i)break;payPDF(i).then(()=>{if(!(i.log||[]).some(x=>x.t===L("Zahlungsempfehlung erstellt","Payment recommendation created"))){logInv(i,L("Zahlungsempfehlung erstellt","Payment recommendation created"));saveData();renderOverlay();}toast(L("Zahlungsempfehlung für die Bauherrschaft erstellt","Payment recommendation for the client created"));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create the PDF")));break;}
     case "fee-pdf":{const f=FE(id);feePDF(f,0).then(()=>{if(!(f.log||[]).some(x=>x.t===L("PDF erstellt","PDF created"))){logInv(f,L("PDF erstellt","PDF created"));render();}}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "fee-remind":{const f=FE(id);if(!f||!remLevel(f))break;openForm("remind",id);break;}
+    /* the reminder text copied or shared counts as prepared, like opening it as an email (Rox 09.12.2026) */
+    case "rem-copy":case "rem-share":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;const t=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no+"\n\n"+remText(f,n);
+      const ok=()=>{remPrep(f,n);toast(a==="rem-copy"?L("Text kopiert: einfügen, Adresse eintippen und senden. Dann bestätigen.","Text copied: paste, type the address and send. Then confirm."):L("Text geteilt: senden, dann bestätigen.","Text shared: send it, then confirm."));};
+      if(a==="rem-share"){if(navigator.share)navigator.share({title:remName(n),text:t}).then(ok,()=>{});break;}
+      try{navigator.clipboard.writeText(t).then(ok,()=>toast(L("Kopieren nicht möglich. Text markieren und kopieren.","Copying not possible. Select and copy the text.")));}catch(e){toast(L("Kopieren nicht möglich. Text markieren und kopieren.","Copying not possible. Select and copy the text."));}break;}
     case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;remPrep(f,n);location.href=el.dataset.href;break;}
-    case "rem-setmail":{const f=FE(S.form&&S.form.id),p=f&&PJ(f.pid),v=(val("fRMail")||"").trim(),err=document.getElementById("fRMailErr");if(!p)break;
-      if(!MAILRX.test(v)||!realMail(v)){if(err)err.textContent=L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid.");break;}
-      snap();p.cemail=v;saveData();openForm("remind",f.id);toast(L("E-Mail der Bauherrschaft gespeichert","Client's email saved"),0,0,1);break;}
     case "fee-demo":{addDemoFees();render();toast(L("3 Beispielrechnungen angelegt","3 example invoices added"));break;}
     case "fee-del":{snap();D.fees=FEES().filter(x=>x.id!==id);closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;}
     case "logo-del":readFirmForm();delete D.firm.logo;renderOverlay();break;
@@ -234,7 +243,7 @@ document.addEventListener("click",e=>{
     case "query":S.queryOpen=true;renderOverlay();{const q=document.getElementById("qtext");if(q)q.scrollIntoView({block:"nearest"});}break;
     case "copy-query":{const i=INV(S.drawer),q=document.getElementById("qtext");copy(q?q.value:"",L("Kopiert","Copied")).then(ok=>{if(ok)prepQuery(i);});break;}
     case "share-query":{const i=INV(S.drawer),q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id);if(!navigator.share){toast(L("Teilen nicht möglich","Sharing not possible"));break;}navigator.share({title:L("Rechnung ","Invoice ")+(inv?inv.no:""),text:q?q.value:""}).then(()=>prepQuery(i)).catch(()=>{});break;}
-    case "gmail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(k.email)+"&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
+    case "gmail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
     case "mail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext");if(q)el.href=el.href.split("&body=")[0]+"&body="+encodeURIComponent(q.value);break;}
     case "mark-query":{const i=INV(id);if(!i||!i.qprep)break;i.status="rueckfrage";delete i.qprep;logInv(i,L("Rückfrage gesendet","Query sent"));S.queryOpen=false;render();toast(L("Rückfrage gesendet · wartet auf Antwort","Query sent · waiting for reply"));break;}
     case "answer":openForm("answer",id);break;
@@ -266,13 +275,13 @@ document.addEventListener("change",e=>{
 /* cost estimate preview: the total follows every change */
 const kvSum=()=>{const box=document.querySelector("[data-kv]");if(!box)return;let s=0;box.querySelectorAll(".kvr").forEach((r,i)=>{const on=document.getElementById("kvOn"+i),a=document.getElementById("kvA"+i);r.classList.toggle("off",!on.checked);if(on.checked){const v=num(a.value);if(isFinite(v))s+=v;}});
   const el=document.getElementById("kvSum");if(el)el.textContent=nf2.format(s);const c=document.getElementById("kvChk");if(c)c.classList.toggle("bad",Math.abs(s-(+c.dataset.total))>0.5);};
-document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
+document.addEventListener("input",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();if(S.form&&S.formNeed)formNeedUpdate();});
 /* draft «erfassung»: the place follows the project name («…, Zug»); the offer result follows its fields */
 document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
   if(t.id==="fBkpO"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=t.value?bkp3(t.value):(val("fBkp")?bkp3(val("fBkp")):"");CBX.fKid.o.open={};}
   if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const v=placeFromName(t.value);pl.value=v;if(au)au.hidden=!v;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
-  if(/^fQ(A|M|Sp|Rx|Sx)$/.test(t.id))qCalcUpdate();});
+  if(/^fQ(A|M|Sp|Rv|Sv|Ab|SD)$/.test(t.id))qCalcUpdate();if(t.id==="fVAT")vaRegieUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");if(e.target.id==="mTo"){const b=document.getElementById("mToErr");if(b)b.textContent="";}const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
 /* ---------- swipe between the main areas on a phone (same order as the tab bar) ----------

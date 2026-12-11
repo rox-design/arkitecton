@@ -271,7 +271,22 @@ test("QR-Zahlteil der Zahlungsfreigabe (SIX)",()=>{D=base();D.contracts=[{id:"w1
   yes(spcCheck(r.payload+"\n").length>0,"Prüfung erkennt Zeilenumbruch am Ende");
   eq(spcCheck(spcPayload({iban:"CH9300762011623852957",cred:{name:"A",street:"B",zip:"8000",city:"Z",ctry:"CH"},amount:5,rt:"SCOR",ref:"RF18539007547034",info:"x"})),[],"Creditor Reference gültig");});
 test("Werkvertrag: Skonto nicht abgezogen",()=>{const c=qCalc({amount:10000,rabatt:2,skonto:2,mwst:8.1});
-  eq(c.netWV,9800,"Rabatt abgezogen, Skonto nicht");eq(c.totWV,10593.8,"Werkpreis inkl. MWST");eq(c.tot,c.totWV,"Rangfolge und Vergleich ohne Skonto");yes(c.totSk<c.tot,"mit Skonto separat");});
+  eq(c.netWV,9800,"Rabatt abgezogen, Skonto nicht");eq(c.totWV,10593.8,"Werkpreis inkl. MWST");eq(c.tot,c.totWV,"Werkvertrag ohne Skonto");yes(c.totSk<c.tot,"netto nach Skonto separat");});
+test("Offertvergleich: Rabatt, Skonto, allgemeiner Abzug, MWST (Reihenfolge wie im Vergabeantrag)",()=>{
+  const c=qCalc({amount:100000,rabatt:5,skonto:2,abzug:1500,mwst:8.1});
+  eq(c.rab,5000,"Rabatt auf die Offerte");eq(c.sko,1900,"Skonto auf den Rest nach Rabatt, vor dem Abzug");eq(c.abz,1500,"allgemeiner Abzug in Franken");
+  eq(c.netSk,91600,"netto nach Skonto exkl. MWST");eq(c.mwSk,7419.6,"MWST auf 5 Rappen");eq(c.totSk,99019.6,"netto nach Skonto inkl. MWST");
+  eq(c.totWV,101073.5,"Werkvertrag ohne Skonto, mit Abzug");
+  const f=qCalc({amount:100000,rabattFr:4321.10,skonto:0,mwst:8.1});eq(f.rab,4321.1,"Rabatt in Franken");eq(f.totSk,f.tot,"ohne Skonto gleich");
+  const w=qCalc({amount:100000,rabatt:5,skonto:2,abzug:-1500,mwst:8.1});eq(w.totSk,c.totSk,"Abzug mit Minus eingegeben zählt gleich");});
+test("Offertvergleich: Rangfolge netto nach Skonto, «nicht komplett» am Schluss, ohne Offerte danach",()=>{
+  const q={firms:[{id:"a",status:"erhalten",amount:10000,rabatt:0,skonto:0,mwst:8.1},{id:"b",status:"erhalten",amount:10100,rabatt:0,skonto:3,mwst:8.1},
+    {id:"c",status:"erhalten",amount:9000,skonto:0,mwst:8.1,bem:"nk"},{id:"d",status:"absage"},{id:"e",status:"nein"},{id:"f",status:"angefragt"}]};
+  eq(qRanked(q).map(x=>x.f.id).join(""),"bacfed","b vor a dank Skonto, c (nicht komplett) danach, dann ausstehend, nicht eingereicht, abgemeldet");
+  eq(qCheapest(q),qCalc(q.firms[2]).totSk,"Abweichung misst zur günstigsten Offerte, auch wenn nicht komplett");
+  eq(qRankOld(q).join(""),"cab","alte Rangfolge ohne Skonto");
+  q.rk0=["a","b","c"];yes(qRankChanged(q),"geänderte Rangfolge erkannt");q.rk0ok="x";yes(!qRankChanged(q),"nach «Verstanden» kein Hinweis mehr");
+  const q2={firms:q.firms.slice(0,2),rk0:["b","a"]};yes(!qRankChanged(q2),"gleiche Rangfolge: kein Hinweis");});
 test("Mahnung: Jetzt schon mahnen, möglich ab (B39)",()=>{D=base();D.settings={rem:[60,90,120],feeTerm:30};
   const f={id:"h1",pid:"p1",no:"2026-019",date:addDays(iso(TODAY),-36),term:30,lines:[{t:"A",q:1,u:"p",p:1000}],vat:false,rem:[],paid:null};D.fees=[f];
   eq(remDue(f),0,"laut Einstellung noch nicht fällig");eq(remEarly(f),1,"überfällig: jetzt schon mahnen möglich");eq(remFrom(f),addDays(f.date,60),"ab dem Datum der Einstellung");

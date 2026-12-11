@@ -149,7 +149,7 @@ Abgefangen: download Mahnung-1-2026-018.pdf; download Mahnung-1-2026-015.pdf
 6. Eingabe: E-Mail-Adresse: bauherrschaft@example.com
 7. Klick: Mail vorbereiten
 8. Klick: Ich habe den Vergabeantrag gesendet
-Hinweis: Begründung wählt der Agent selbst (Auswahl). Die Adresse der Bauherrschaft steht nicht im Ziel, wie bei Ziel 5.
+Hinweis: Wortlaut von Rox (11.12.2026). Begründung wählt der Agent selbst (Auswahl). Die Adresse der Bauherrschaft steht nicht im Ziel, wie bei Ziel 5.
 Abgefangen: download Vergabeantrag BKP 281 Bodenbeläge.pdf; mail mailto:bauherrschaft@example.com?subject=Vergabeantrag%20BKP%20281%20Bodenbel%C3%A4ge%20%C2%B7%20MFH%20Seestrasse%2012&body=Guten%20Tag%0A%0AIm%20Anhang%20erhalten%20Sie%20den%20Vergabeantrag%20f%C3%BCr%20BKP%20281%20Bodenbel%C3%A4ge%20im%20Projekt%20MFH%20Seestrasse%2012.%0A%0AWir%20beantragen%20di
 
 **Ziel 12:** Die Bauherrschaft hat am Telefon gesagt, dass die Abbruch Huber AG die Abbrüche (BKP 112) machen soll. Halte das fest und schick der Firma den Werkvertrag.

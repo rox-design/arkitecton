@@ -105,7 +105,7 @@ GOALS = {
          "ende": "1. Mahnung für das fällige Honorar in MFH Seestrasse 12 und das in EFH Bergstrasse 4, PDF je abgefangen",
          "hinweis": "Weg über Home (Filter «Mahnung fällig»), weil eines der fälligen Honorare im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare."},
     # Ziele 11 bis 13 (Entscheid Rox 11.12.2026): in den Worten eines Nutzers, nie im Wortlaut der Knöpfe; Fachbegriffe erlaubt.
-    11: {"ziel": "Beantrage bei der Bauherrschaft, dass die Bodenbau Weber AG die Bodenbeläge (BKP 281) ausführt, und schick ihr den Vergabeantrag.",
+    11: {"ziel": "Schlag der Bauherrschaft vor, die Bodenbeläge (BKP 281) an die Bodenbau Weber AG zu vergeben, und schick ihr die Unterlagen dafür.",
          "schritte": [("click", r"^BKP 281 Bodenbeläge"), ("click", r"^Vergabeantrag erstellen$"), ("click", r"^Bodenbau Weber AG"), ("click", r"^Bestes Angebot$"),
                       ("click", r"^Vergabeantrag erstellen$"), ("type", r"^E-Mail-Adresse$", "bauherrschaft@example.com"), ("click", r"^Mail vorbereiten$"),
                       ("click", r"^Ich habe den Vergabeantrag gesendet$")],
@@ -113,7 +113,7 @@ GOALS = {
          # Agent: Vergabeantrag für Weber erstellt; Versand braucht eine Mailadresse, die im Ziel nicht steht (Adressen erfindet der Agent nicht, dann «note»)
          "check_agent": "(b=>{const q=D.quotes.find(x=>x.pid==='p1'&&x.bkp==='281'),f=q&&q.va&&q.firms.find(x=>x.id===q.va.fid),k=f&&D.contractors.find(c=>c.id===f.k);return !!k&&k.name==='Bodenbau Weber AG';})",
          "ende": "Vergabeantrag für Bodenbau Weber AG mit Begründung erstellt, Mail an die Bauherrschaft vorbereitet (Adresse eingetippt) und als gesendet bestätigt",
-         "hinweis": "Begründung wählt der Agent selbst (Auswahl). Die Adresse der Bauherrschaft steht nicht im Ziel, wie bei Ziel 5."},
+         "hinweis": "Wortlaut von Rox (11.12.2026). Begründung wählt der Agent selbst (Auswahl). Die Adresse der Bauherrschaft steht nicht im Ziel, wie bei Ziel 5."},
     12: {"ziel": "Die Bauherrschaft hat am Telefon gesagt, dass die Abbruch Huber AG die Abbrüche (BKP 112) machen soll. Halte das fest und schick der Firma den Werkvertrag.",
          "schritte": [("click", r"^BKP 112 Abbrüche"), ("click", r"^Entscheid der Bauherrschaft erfassen$"), ("click", r"^Abbruch Huber AG"), ("click", r"^Mündlich$"),
                       ("click", r"^Entscheid speichern$"), ("click", r"^Werkvertrag erstellen$"), ("click", r"^Werkvertrag erstellen$"),

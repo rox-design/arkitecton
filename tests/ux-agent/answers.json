@@ -226,7 +226,7 @@
   },
   {
    "nr": 11,
-   "ziel": "Beantrage bei der Bauherrschaft, dass die Bodenbau Weber AG die Bodenbeläge (BKP 281) ausführt, und schick ihr den Vergabeantrag.",
+   "ziel": "Schlag der Bauherrschaft vor, die Bodenbeläge (BKP 281) an die Bodenbau Weber AG zu vergeben, und schick ihr die Unterlagen dafür.",
    "start": "app",
    "referenz": {
     "klicks": 7,

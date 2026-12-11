@@ -140,7 +140,7 @@ Hinweis: Stand behebung-2 (08.12.2026): AK-739 liegt im Projekt EFH Bergstrasse 
 Hinweis: Weg über Home (Filter «Mahnung fällig»), weil eines der fälligen Honorare im Projekt EFH Bergstrasse 4 liegt. Misst Sackgasse 2: nach der Mahnung kein Hinweis auf weitere fällige Honorare.
 Abgefangen: download Mahnung-1-2026-018.pdf; download Mahnung-1-2026-015.pdf
 
-**Ziel 11:** Beantrage bei der Bauherrschaft, dass die Bodenbau Weber AG die Bodenbeläge (BKP 281) ausführt, und schick ihr den Vergabeantrag.
+**Ziel 11:** Schlag der Bauherrschaft vor, die Bodenbeläge (BKP 281) an die Bodenbau Weber AG zu vergeben, und schick ihr die Unterlagen dafür.
 1. Klick: BKP 281 Bodenbeläge 3 von 5 Offerten da: Vergabeantrag erstellen
 2. Klick: Vergabeantrag erstellen
 3. Klick: Bodenbau Weber AG CHF 46'664.35 netto nach Skonto

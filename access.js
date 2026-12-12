@@ -6,7 +6,8 @@
 var ACCESS={
   codes:[
     {h:"1ae2d0b6eab8d17b35199d1ab991ffe338cf99a9d0fcc753b62fdc37d733b6b2",until:null,who:"Rox"},
-    {h:"ebaa7b8815ba15fe19757294e6d27857bceced70633443d6a23f06611c9cd0d2",until:"2026-11-28T23:59:59+01:00",who:"Architekt, Testrunde 28.11.2026"}
+    {h:"ebaa7b8815ba15fe19757294e6d27857bceced70633443d6a23f06611c9cd0d2",until:"2026-11-28T23:59:59+01:00",who:"Architekt, Testrunde 28.11.2026"},
+    {h:"4b6e58e02a6dc74180747c2ee85975dcff96fef7f536015c40ca7d29e949aacf",until:"2026-12-12T23:59:59+01:00",who:"Architekt, Test 12.12.2026"}
   ],
   KEY:"arkitecton:access",
   /* on this computer while building: no gate, unless forced with localStorage arkitecton:gate=1 */

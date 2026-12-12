@@ -119,8 +119,8 @@ function viewWelcome(){
     ${CORRUPT?`<div class="notice"><span class="ic crit" aria-hidden="true">!</span><span>${L("Der gespeicherte Stand liess sich nicht lesen. Er ist nicht gelöscht, sondern als Kopie aufbewahrt. Laden Sie Ihre letzte Sicherung oder laden Sie die Kopie herunter, damit sie gerettet werden kann.","The saved state could not be read. It was kept as a copy. Restore your last backup, or download the copy so it can be recovered.")}</span></div>
     <div class="acts"><label class="btn block">${L("Sicherung laden","Restore backup")}<input type="file" accept=".json" data-imp="backup" hidden></label><button type="button" class="btn block" data-act="dl-bad">${L("Kopie herunterladen","Download the copy")}</button></div>`:""}
     <div class="acts">
-      <button type="button" class="btn primary block" data-act="start-example">${L("Mit Beispielprojekt starten","Start with an example project")}</button>
-      <button type="button" class="btn block" data-act="start-empty">${L("Leer starten","Start empty")}</button>
+      <button type="button" class="btn primary block" data-act="start-empty">${L("Büro einrichten","Set up your office")}</button>
+      <button type="button" class="btn block" data-act="start-example">${L("Mit Beispielprojekt starten","Start with an example project")}</button>
     </div>
     <span class="fine">${L("Testversion. Ihre Daten bleiben in diesem Browser auf diesem Gerät.","Test version. Your data stays in this browser on this device.")}</span>
   </div></div>`;

@@ -1727,3 +1727,12 @@ p.hint:empty{display:none}
 .mcopy:disabled{opacity:.35;cursor:not-allowed}
 .mtextw>.remtxt{margin-top:10px}.mtextw:has(>.remtxt)>.mcopy{top:14px}
 .qtools .mgmail{display:inline-flex;align-items:center;gap:8px}
+/* mail windows (Rox 12.12.2026): open text shows no grey heading above «Betreff», only the fields;
+   all labels one size, «Betreff» and «Text» content one size */
+.mtext[open]>summary{display:none}
+.mtext[open]{padding-top:14px}
+.msheet .mtext .f label{font-size:.78rem}
+.msheet #mSub,.msheet #mBody{font-size:1rem;line-height:1.5;font-family:inherit}
+@media (max-width:820px){.msheet #mSub,.msheet #mBody{font-size:1.125rem}}
+.mtext[open]>.f:first-of-type>label{display:flex;align-items:flex-end;min-height:44px;margin-top:-14px;padding-right:52px}
+.mtextw:has(>.mtext[open])>.mcopy{top:6px}

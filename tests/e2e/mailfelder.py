@@ -35,6 +35,11 @@ async def main():
         await pg.click(o+'.mtext>summary');await pg.wait_for_timeout(100)
         ed=await pg.locator(o+'#mSub').is_editable() and await pg.locator(o+'#mBody').is_editable()
         ok(f'{tag}: {name}: Betreff und Text bearbeitbar',ed)
+        # Rox 12.12.2026: no grey heading above «Betreff», labels one size, content one size, the copy icon does not cover a field
+        st=await pg.evaluate('''(()=>{const o=document.getElementById('overlay'),cs=e=>e&&getComputedStyle(e).fontSize,sm=o.querySelector('.mtext>summary'),
+          ls=[...o.querySelectorAll('.mtext .f label')].map(cs),r=e=>e.getBoundingClientRect(),c=r(o.querySelector('.mcopy')),i=r(o.querySelector('#mSub'));
+          return [sm.getBoundingClientRect().height===0,new Set(ls).size===1&&ls.length===2,cs(o.querySelector('#mSub'))===cs(o.querySelector('#mBody')),c.bottom<=i.top+1]})()''')
+        ok(f'{tag}: {name}: offen ohne graue Überschrift, gleiche Schriftgrössen, Symbol deckt kein Feld',all(st),st)
         # the copy icon has a tap target of at least 40 px
         bb=await pg.locator(o+'.mcopy').bounding_box();ok(f'{tag}: {name}: Kopier-Symbol mindestens 40 px',bb and bb['width']>=40 and bb['height']>=40,bb)
         if tag=='Desktop':RESULTS.append((name,'in Ordnung' if good and ed else 'FEHLER'))

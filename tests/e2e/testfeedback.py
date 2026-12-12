@@ -76,24 +76,23 @@ async def main():
         async with pg.expect_download() as d: await pg.evaluate(f"contractPDF(QT('{q}'))")
         txt=pdftext(await (await d.value).path()).replace('\n',' ')
         ok('Werkvertrag-PDF: Abzug 1.5 % vom Betrag nach Rabatt und Skonto, Skonto CHF als Zahlungsbedingung',"Allgemeiner Abzug 1.5 % vom Betrag nach Rabatt und Skonto" in txt and "CHF 500.00 Skonto bei Zahlung innert 10 Tagen" in txt,txt[:900])
-      # 4: reason «Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt», on top, not preselected
+      # 4 (Rox 12.12.2026, revised): no extra keyword; the PDF always states exactly this sentence under «Begründung»
       ZK='Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt'
-      q2=await pg.evaluate("QUOTES().find(q=>q.bkp==='281'&&!q.va&&true)?.id||QUOTES().find(q=>q.bkp==='281').id")
+      q2=await pg.evaluate("QUOTES().find(q=>q.bkp==='281').id")
       await pg.evaluate(f"QT('{q2}').va=null;saveData();S.quote='{q2}';openForm('q-va','{q2}')");await pg.wait_for_timeout(300)
-      opts=await pg.evaluate("[...document.querySelectorAll('.pks[data-for=fVAW] .pk')].map(e=>[e.innerText.trim(),e.getAttribute('aria-pressed')||e.getAttribute('aria-checked')])")
-      ok(tag+': Begründung: neues Stichwort zuoberst, ein Eintrag, nicht vorausgewählt, bisherige bleiben',opts[0][0]==ZK and opts[0][1]!='true' and [o[0] for o in opts][1:5]==['Bestes Angebot','Alles angeboten','Festpreis bis Bauvollendung','Gute Erfahrungen'] and sum(1 for o in opts if 'Zuschlagskriterien' in o[0])==1,opts)
-      await pg.locator('#overlay .pks[data-for=fVAF] .pk').first.click();await pg.locator('#overlay .pks[data-for=fVAW] .pk').first.click()
-      if w==320:
-        await pg.screenshot(path='/tmp/tf/begruendung_320.png')
+      opts=await pg.evaluate("[...document.querySelectorAll('.pks[data-for=fVAW] .pk')].map(e=>e.innerText.trim())")
+      ok(tag+': Stichworte zum Antippen wie bisher, ohne den Satz',opts[:4]==['Bestes Angebot','Alles angeboten','Festpreis bis Bauvollendung','Gute Erfahrungen'] and not any('Zuschlagskriterien' in o for o in opts),opts)
+      await pg.locator('#overlay .pks[data-for=fVAF] .pk').first.click();await pg.click('#overlay .pk[data-for=fVAW][data-v=fix]')
       await pg.click('#frmSave');await pg.wait_for_timeout(500)
-      ok(tag+': gespeichert als eigenes Stichwort',await pg.evaluate(f"JSON.stringify(QT('{q2}').va.why)")=='["zk"]')
       if w==1440:
         async with pg.expect_download() as d: await pg.evaluate(f"quotePDF(QT('{q2}'))")
         import shutil;shutil.copy(await (await d.value).path(),'/tmp/tf/va_zk.pdf')
-        txt=' '.join(pdftext('/tmp/tf/va_zk.pdf').split())
-        ok('Vergabeantrag-PDF: Begründung vollständig, nicht abgeschnitten','Beste Erfüllung der Zuschlagskriterien /' in txt and 'Verhandelt und bereinigt' in txt and '…' not in txt.split('Begründung')[-1][:120],txt[txt.find('Begründung'):txt.find('Begründung')+160])
-      await pg.evaluate(f"(()=>{{const x=QT('{q2}');x.vaSent='2026-12-12';(x.log=x.log||[]).push({{k:'va',d:'2026-12-12'}});closeAll();S.quote='{q2}';renderOverlay()}})()");await pg.wait_for_timeout(300);await pg.evaluate("document.querySelectorAll('#overlay details.qlog').forEach(d=>d.open=true)")
-      ok(tag+': Verlauf und Antrag zeigen das Stichwort',(await pg.inner_text('#overlay')).count('Begründung: '+ZK)>=2)
+        txt=' '.join(pdftext('/tmp/tf/va_zk.pdf').split());seg=txt[txt.find('Begründung'):]
+        ok('Vergabeantrag-PDF: unter «Begründung» genau der Satz, nicht die angetippten Stichworte',ZK in seg[:160] and 'Festpreis' not in seg[:200],seg[:200])
+        await pg.evaluate(f"QT('{q2}').va.why=[];saveData()")
+        async with pg.expect_download() as d: await pg.evaluate(f"quotePDF(QT('{q2}'))")
+        txt=' '.join(pdftext(await (await d.value).path()).split());seg=txt[txt.find('Begründung'):]
+        ok('Vergabeantrag-PDF ohne Stichworte: derselbe Satz, kein «keine Angabe»',ZK in seg[:160] and 'keine Angabe' not in seg[:160],seg[:200])
       ok(tag+': keine Skriptfehler',not errs,errs)
       await ctx.close()
     await b.close()

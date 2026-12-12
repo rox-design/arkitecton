@@ -70,8 +70,9 @@ function qState(q){
   if(q.vaSent)return {k:"decide",t:L(`Vergabeantrag zur Unterschrift, gesendet am ${fdate(q.vaSent)}`,`Award proposal out for signature, sent on ${fdate(q.vaSent)}`),c:"warn"};
   return {k:"decide",t:L(`Entscheid der Bauherrschaft ausstehend, Vergleich gesendet am ${fdate(q.sentBH)}`,`Client's decision pending, comparison sent on ${fdate(q.sentBH)}`),c:"warn"};}
 /* reasons for the proposal, as in the offices' award proposals; several can be chosen, plus «Anderer» with a text */
-/* «Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt»: one entry, on top (test with the architect, 12.12.2026) */
-const VA_WHY=[["zk",["Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt","Best fulfilment of the award criteria / negotiated and adjusted"]],["best",["Bestes Angebot","Best offer"]],["all",["Alles angeboten","Everything offered"]],["fix",["Festpreis bis Bauvollendung","Fixed price until completion"]],["exp",["Gute Erfahrungen","Good experience"]]];
+/* the reasons to tap stay for the office; the proposal sent to the client always states the same sentence (Rox 12.12.2026) */
+const VA_PDF_WHY=["Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt","Best fulfilment of the award criteria / negotiated and adjusted"];
+const VA_WHY=[["best",["Bestes Angebot","Best offer"]],["all",["Alles angeboten","Everything offered"]],["fix",["Festpreis bis Bauvollendung","Fixed price until completion"]],["exp",["Gute Erfahrungen","Good experience"]]];
 const vaWhy=va=>!va?[]:(va.why||[]).map(k=>{const w=VA_WHY.find(x=>x[0]===k);return w?L(...w[1]):"";}).filter(Boolean).concat(va.other?[va.other]:[]);
 /* how the client's decision came in (Entscheid Rox 09.12.2026) */
 const DEC_SRC={signed:["Unterschriebener Antrag","Signed proposal"],mail:["Zusage per Mail","Confirmation by email"],oral:["Mündlich","Verbally"]};
@@ -489,9 +490,9 @@ async function quotePDF(q){
     if(va.total){row(L("Regie und Rundung","Daywork and rounding"),nf2.format(r2(va.total-r.totSk)),yy+5);doc.line(105,yy+7,175,yy+7);row(L("Total Arbeitsvergabe","Total award"),nf2.format(va.total),yy+11,true);yy+=11;}
     else{row(L("Total Arbeitsvergabe","Total award"),L("noch offen","still open"),yy+5);yy+=5;}
     row(kvl,nf2.format(av),yy+6);const ref=va.total||r.totSk,dk=r2(ref-av);font(8.5);gray(1);T(L("Abweichung zum KV","Deviation to the estimate"),105,yy+11);T((dk>0?"+ ":"- ")+nf2.format(Math.abs(dk))+(av?" ("+(dk>0?"+ ":"- ")+nf1(Math.abs(dk/av*100))+" %)":""),175,yy+11,{align:"right"});gray(0);
-    font(9,true);T(L("Begründung","Reasons"),190,y);font(9);const w=vaWhy(va);
-    /* long reasons wrap instead of being cut (e.g. «Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt») */
-    let wy=y+5;(w.length?w:[L("keine Angabe","not stated")]).forEach(t=>{doc.splitTextToSize("· "+t,85).forEach((ln,j)=>{T(j?"  "+ln:ln,190,wy);wy+=4.6;});});
+    font(9,true);T(L("Begründung","Reasons"),190,y);font(9);const w=[L(...VA_PDF_WHY)];
+    /* always exactly this sentence (Rox 12.12.2026), wrapped instead of cut */
+    let wy=y+5;w.forEach(t=>{doc.splitTextToSize(t,85).forEach(ln=>{T(ln,190,wy);wy+=4.6;});});
     y=Math.max(yy+11,wy)+9;}
   else{y+=6;font(9);gray(1);T(L("Noch keine Firma beantragt.","No firm proposed yet."),20,y);gray(0);y+=12;}
   /* three signatures as in the offices' proposals; a draft has none, so nobody signs it by mistake (Entscheid Rox 11.12.2026) */
@@ -514,27 +515,30 @@ function mailHTML(){const m=S.mail;if(!m)return "";const first=String(m.body||""
   return `<div class="scrim" data-act="mail-x"></div><div class="sheet msheet" role="dialog" aria-modal="true" aria-labelledby="mT">
     <div class="ohead"><div><h2 id="mT">${esc(m.title)}</h2><div class="sub">${esc(m.ctx||"")}</div></div><button type="button" class="x" data-act="mail-x" aria-label="${L("Schliessen","Close")}">×</button></div>
     <div class="obody">
+      <div class="mtextw"><button type="button" class="mcopy" data-act="mail-copy" title="${L("Betreff und Text kopieren","Copy subject and text")}" aria-label="${L("Betreff und Text kopieren","Copy subject and text")}"${mailNeedVA(m)?" disabled":""}>${ico("copy")}</button>
       <details class="mtext"><summary><b>${esc(m.subject)}</b><span>${esc(first)}</span><em>${L("Text bearbeiten","Edit text")}</em></summary>
         <div class="f"><label for="mSub">${L("Betreff","Subject")}</label><input id="mSub" value="${esc(m.subject)}"></div>
-        <div class="f"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div></details>
+        <div class="f"><label for="mBody">${L("Text","Text")}</label><textarea id="mBody" rows="9">${esc(m.body)}</textarea></div></details></div>
       ${m.note?`<p class="hint mnote">${esc(m.note)}</p>`:""}
-      ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF herunter, wenn Sie die Mail vorbereiten. Sie hängen es in Ihrem Mailprogramm an. Später kann arkitecton die Mail selbst senden.","arkitecton downloads the PDF when you prepare the email. You attach it in your mail program. Later arkitecton can send the email itself.")}</p>`:""}
+      ${m.att?`<div class="matt"><span>${esc(m.att.name)}</span><button type="button" class="btn sm" data-act="mail-att">${L("PDF herunterladen","Download PDF")}</button></div><p class="hint">${L("arkitecton lädt das PDF herunter, wenn Sie die Mail öffnen. Sie hängen es in Ihrem Mailprogramm an.","arkitecton downloads the PDF when you open the email. You attach it in your mail program.")}</p>`:""}
+    </div>
+    <div class="ofoot mfoot">
       ${(()=>{const q=mailNeedVA(m);if(!q)return "";return `<div class="mneed" role="status"><span class="ic warn" aria-hidden="true">!</span><span>${L("Zuerst eine Firma beantragen. Ohne Antrag ist es nur ein Entwurf und geht nicht an die Bauherrschaft.","First propose a firm. Without it the proposal is only a draft and does not go to the client.")}</span>${!q.dec&&!q.award?`<button type="button" class="btn sm primary" data-act="mail-va" data-id="${q.id}">${L("Firma beantragen","Propose a firm")}</button>`:""}</div>`;})()}
       <div class="msend">
         <button type="button" class="btn mgmail" data-act="mail-go" data-v="google"${mailNeedVA(m)?" disabled":""}>${GLOGO}<span>${L("Mit Gmail senden","Send with Gmail")}</span></button>
-        <div class="mor" aria-hidden="true">${L("oder","or")}</div>
-        <div class="f"><label class="vh" for="mTo">${L("E-Mail-Adresse","Email address")}</label><input id="mTo" type="email" inputmode="email" autocomplete="off"${mailNeedVA(m)?" disabled":""} value="${esc(m.to||"")}" placeholder="${L("E-Mail-Adresse","Email address")}" aria-describedby="mToErr"><div class="err" id="mToErr" role="alert"></div></div>
-        <button type="button" class="btn primary" data-act="mail-go" data-v="app"${mailNeedVA(m)?" disabled":""}>${L("Mail vorbereiten","Prepare email")}</button>
-        <div class="malt"><button type="button" class="btn" data-act="mail-copy"${mailNeedVA(m)?" disabled":""}>${L("Text kopieren","Copy text")}</button>${navigator.share?`<button type="button" class="btn" data-act="mail-share"${mailNeedVA(m)?" disabled":""}>${L("Teilen","Share")}</button>`:""}</div>
+        <button type="button" class="btn primary" data-act="mail-go" data-v="app"${mailNeedVA(m)?" disabled":""}>${L("Im Mailprogramm öffnen","Open in mail app")}</button>
       </div>
     </div></div>`;}
 const MAILRX=/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 /* a mail needs a recipient: without a valid address nothing opens and nothing is marked as sent (with the server the same check runs before sending) */
-function mailGo(v){const m=S.mail;if(!m)return;const to=val("mTo").trim(),su=val("mSub"),bo=val("mBody"),e=encodeURIComponent;
-  {const inp=document.getElementById("mTo"),box=document.getElementById("mToErr");if(!MAILRX.test(to)||!realMail(to)){if(box)box.textContent=to?L("Diese E-Mail-Adresse ist nicht gültig.","This email address is not valid."):L("Bitte geben Sie die E-Mail-Adresse ein.","Please enter the email address.");if(inp){inp.setAttribute("aria-invalid","true");inp.focus();}return;}}
-  if(v==="google")window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(bo)}`,"_blank","noopener");
-  else{const a=document.createElement("a");a.href="mailto:"+e(to).replace(/%40/g,"@")+"?subject="+e(su)+"&body="+e(bo);document.body.appendChild(a);a.click();a.remove();}
-  D.firm=D.firm||{};D.firm.mailMode=v;mailPrepared(m,to,"mail");}
+/* no address field (Rox 12.12.2026): both links open a new mail with subject and text and without recipient;
+   the office adds the address, attaches files and changes the text in its own mail program */
+const mailtoHref=(su,bo)=>"mailto:?subject="+encodeURIComponent(su)+"&body="+encodeURIComponent(bo);
+const gmailHref=(su,bo)=>"https://mail.google.com/mail/?view=cm&fs=1&su="+encodeURIComponent(su)+"&body="+encodeURIComponent(bo);
+function openMailApp(su,bo){const a=document.createElement("a");a.href=mailtoHref(su,bo);document.body.appendChild(a);a.click();a.remove();}
+function mailGo(v){const m=S.mail;if(!m)return;const su=val("mSub"),bo=val("mBody");
+  if(v==="google")window.open(gmailHref(su,bo),"_blank","noopener");else openMailApp(su,bo);
+  D.firm=D.firm||{};D.firm.mailMode=v;mailPrepared(m,"","mail");}
 /* the mail counts as prepared (never as sent) after opening it, copying the text or sharing it (Rox 09.12.2026: all mail windows);
    the office confirms the sending afterwards */
 function mailPrepared(m,to,how){
@@ -550,15 +554,13 @@ function mailPrepared(m,to,how){
   if(cp&&S.view==="budget"){if(isDesk())S.tsel="bud:all";else S.sheet="bud:all";}
   render();renderOverlay();
   const after=m.kind==="va"?L(" Danach «Ich habe den Vergabeantrag gesendet» antippen."," Then tap «I sent the award proposal»."):q||cp?L(" Danach «Ich habe die Mail gesendet» antippen."," Then tap «I sent the email»."):"";
-  toast((how==="copy"?(m.att?L("Text kopiert und PDF heruntergeladen: in Ihrem Mailprogramm einfügen, PDF anhängen, Adresse eintippen und senden.","Text copied and PDF downloaded: paste it into your mail program, attach the PDF, type the address and send."):L("Text kopiert: in Ihrem Mailprogramm einfügen, Adresse eintippen und senden.","Text copied: paste it into your mail program, type the address and send."))
+  toast((how==="copy"?(m.att?L("Betreff und Text kopiert, PDF heruntergeladen: in Ihrem Mailprogramm einfügen, PDF anhängen, Adresse eintragen und senden.","Subject and text copied, PDF downloaded: paste them into your mail program, attach the PDF, add the address and send."):L("Betreff und Text kopiert: in Ihrem Mailprogramm einfügen, Adresse eintragen und senden.","Subject and text copied: paste them into your mail program, add the address and send."))
     :how==="share"?(m.att?L("Text geteilt und PDF heruntergeladen: PDF anhängen und senden.","Text shared and PDF downloaded: attach the PDF and send."):L("Text geteilt: bitte senden.","Text shared: please send."))
-    :m.note?L("Mail vorbereitet: Unterlagen anhängen und senden.","Email prepared: attach the documents and send."):m.att?L("Mail vorbereitet und PDF heruntergeladen: PDF anhängen und senden.","Email prepared and PDF downloaded: attach the PDF and send."):L("Mail vorbereitet: bitte senden.","Email prepared: please send."))+after);}
+    :m.note?L("Mail geöffnet: Adresse eintragen, Unterlagen anhängen und senden.","Email opened: add the address, attach the documents and send."):m.att?L("Mail geöffnet und PDF heruntergeladen: Adresse eintragen, PDF anhängen und senden.","Email opened and PDF downloaded: add the address, attach the PDF and send."):L("Mail geöffnet: Adresse eintragen und senden.","Email opened: add the address and send."))+after);}
 /* copy or share the text instead of opening a mail program; only a successful copy or share counts as prepared */
 function mailCopy(){const m=S.mail;if(!m)return;const t=val("mSub")+"\n\n"+val("mBody");
   const ok=()=>mailPrepared(m,"","copy"),no=()=>toast(L("Kopieren nicht möglich. Text unter «Text bearbeiten» markieren und kopieren.","Copying not possible. Select and copy the text under «Edit text»."));
   try{if(!navigator.clipboard)return no();navigator.clipboard.writeText(t).then(ok,no);}catch(e){no();}}
-function mailShare(){const m=S.mail;if(!m||!navigator.share)return;
-  navigator.share({title:val("mSub"),text:val("mSub")+"\n\n"+val("mBody")}).then(()=>mailPrepared(m,"","share"),()=>{});}
 /* a prepared email per kind and firm; replaced when it is prepared again */
 const qPrepOf=(q,kind,fid)=>(q.prep||[]).find(p=>p.kind===kind&&(p.fid||null)===(fid||null));
 function qPrep(q,m,to){q.prep=(q.prep||[]).filter(p=>!(p.kind===m.kind&&(p.fid||null)===(m.fid||null)));q.prep.push({kind:m.kind,fid:m.fid||null,to,d:iso(TODAY),due:m.due||null});}

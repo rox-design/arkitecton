@@ -1714,3 +1714,16 @@ p.hint:empty{display:none}
 
 /* a long choice spans the whole row (12.12.2026) */
 .pks .pk.long{grid-column:1/-1}
+
+/* mail windows (Rox 12.12.2026): no address field, two ways to open the mail in the footer, a small copy icon at the text */
+#overlay .ofoot.mfoot{display:block}
+.mfoot .mneed{margin-bottom:12px}
+.mfoot .msend{padding:0;gap:10px}
+.mfoot .msend .btn{min-height:48px;flex:0 0 auto}
+.mtextw{position:relative}
+.mtextw>.mtext>summary,.mtextw>.remtxt,.mtextw>textarea{padding-right:52px}
+.mcopy{position:absolute;top:4px;right:4px;z-index:1;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.mcopy:hover:not(:disabled),.mcopy:focus-visible{background:var(--hover);color:var(--ink)}
+.mcopy:disabled{opacity:.35;cursor:not-allowed}
+.mtextw>.remtxt{margin-top:10px}.mtextw:has(>.remtxt)>.mcopy{top:14px}
+.qtools .mgmail{display:inline-flex;align-items:center;gap:8px}

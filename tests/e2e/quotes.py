@@ -22,8 +22,7 @@ async def main():
     await pg.click('#overlay [data-act=q-send]');await pg.wait_for_timeout(300)
     ok('Alter Weg ohne beantragte Firma: Versand gesperrt mit «Zuerst eine Firma beantragen»',await pg.locator('#overlay [data-act=mail-go][data-v=google]').is_disabled() and await pg.locator('#overlay .mneed').count()==1)
     await pg.evaluate(f"(()=>{{const x=QT('{q}');x.va={{d:iso(TODAY),fid:x.rec,why:['best'],other:'',total:null}};S.mail=null;mailOpen(mailBH(x));}})()");await pg.wait_for_timeout(300)
-    ok('Mail wie eine Anmeldung: Mit Gmail senden, oder Adresse und Senden, Betreff «Vergabeantrag …»',await pg.locator('#overlay [data-act=mail-go]').count()==2 and await pg.locator('#overlay .mor').count()==1 and (await pg.input_value('#mSub')).startswith('Vergabeantrag'))
-    await pg.fill('#mTo','bauherr@test-mail.ch')
+    ok('Mail: «Mit Gmail senden» und «Im Mailprogramm öffnen», Betreff «Vergabeantrag …»',await pg.locator('#overlay [data-act=mail-go]').count()==2 and await pg.locator('#overlay .mor').count()==0 and (await pg.input_value('#mSub')).startswith('Vergabeantrag'))
     async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
     ok('PDF für die Bauherrschaft',(await d.value).suggested_filename.endswith('.pdf'))
     ok('Gmail geöffnet, Wahl gemerkt, noch nicht als gesendet vermerkt (vorbereitet)',await pg.evaluate(f"window.__op.some(u=>String(u).startsWith('https://mail.google.com/'))&&D.firm.mailMode==='google'&&!QT('{q}').sentBH&&qState(QT('{q}')).k==='bhprep'"))
@@ -48,7 +47,6 @@ async def main():
     r=await pg.evaluate(f"(()=>{{const x=QT('{q}'),w=W(x.w);return [w&&w.bkp,w&&w.k===QFIRM(x,x.award).k,w&&w.sum===qCalc(QFIRM(x,x.award)).totWV,x.awardDate]}})()")
     ok('Werkvertrag mit Werkpreis ohne Skonto und Datum des Entscheids',r==['421',True,True,'2026-12-05'],r)
     ok('Danach öffnet sich gleich die Mail mit dem Werkvertrag',await pg.evaluate("S.mail&&S.mail.kind")=='wv')
-    await pg.fill('#mTo','bauherr@test-mail.ch')
     async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
     dv=await d.value;ok('Werkvertrag als PDF, benannt wie im Büro (WV Nr, BKP, Firma)',dv.suggested_filename.startswith('WV '))
     import subprocess,tempfile,os;fp=os.path.join(tempfile.gettempdir(),'wv.pdf');await dv.save_as(fp);ok('Werkvertrag nennt das Datum des Entscheids','Entscheid der Bauherrschaft vom 05.12.2026' in subprocess.run(['pdftotext',fp,'-'],capture_output=True,text=True).stdout.replace(chr(10),' '))
@@ -59,7 +57,7 @@ async def main():
     for i in range(4):
       bt=pg.locator('#overlay .qacts [data-act=q-no]').first
       if await bt.count():
-        await bt.click();await pg.wait_for_timeout(200);await pg.fill('#mTo','firma@test-mail.ch');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(250)
+        await bt.click();await pg.wait_for_timeout(200);await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(250)
         await pg.locator('#overlay [data-act=q-sent][data-v=abs]').first.click();await pg.wait_for_timeout(250)
     ok('Alle Absagen gesendet, Vergleich erledigt',await pg.evaluate(f"qState(QT('{q}')).k")=='done')
     ok('Absage enthält keine Preise',await pg.evaluate(f"(()=>{{const x=QT('{q}'),f=x.firms.find(f=>f.id!==x.award),m=mailAbs(x,f);return !/CHF|\\d'\\d{{3}}/.test(m.subject+m.body)}})()"))
@@ -78,7 +76,7 @@ async def main():
     ok('Gewählte Firmen stehen als Marken über dem Feld',await pg.locator('#overlay .cbc').count()==2)
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
     ok('Nach dem Anfragen öffnet sich gleich die Offertanfrage',await pg.evaluate("S.mail&&S.mail.kind")=='req')
-    await pg.fill('#mTo','info@spezialabbruch.ch');await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
+    await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
     ok('Anfrage vorbereitet, noch nicht als angefragt vermerkt',await pg.evaluate(f"!QT('{q2}').firms.some(f=>f.reqSent===iso(TODAY))&&(QT('{q2}').prep||[]).some(p=>p.kind==='req')"))
     await pg.evaluate(f"S.quote='{q2}';renderOverlay()");await pg.wait_for_timeout(200)
     await pg.locator('#overlay [data-act=q-sent][data-v=req]').first.click();await pg.wait_for_timeout(300)
@@ -101,15 +99,13 @@ async def main():
     ok('Skonto auch als «2 % Skonto» erkannt, Rabatt als «5 % Rabatt»',await pg.evaluate("(()=>{const g=guessOffer(['Total 10000.00','5 % Rabatt','2 % Skonto innert 10 Tagen']);return g.rabatt===5&&g.skonto===2})()"))
     ok('Firmenangaben aus dem Briefkopf der Offerte',await pg.evaluate("(()=>{const g=guessFirm(['Holzbau Muster AG','Seestrasse 55','8805 Richterswil','Tel. 044 784 11 22','info@holzbau-muster.ch']);return g.zip==='8805'&&g.city==='Richterswil'&&g.street==='Seestrasse 55'&&g.email==='info@holzbau-muster.ch'})()"))
     await pg.evaluate("closeAll();const q=QUOTES().find(q=>q.bkp==='421'),f=q.firms[0];K(f.k).email='offerten@test.example';mailOpen(mailAbs(q,f))");await pg.wait_for_timeout(200)
-    ok('Erfundene Beispieladressen (.example) stehen nie im Adressfeld',await pg.input_value('#mTo')=='')
-    # a mail needs a valid recipient: nothing opens and nothing is marked as sent without one
+    ok('Kein Adressfeld, auch nicht mit gespeicherter Adresse der Firma',await pg.locator('#mTo').count()==0 and '@' not in await pg.inner_text('#overlay'))
+    # without an address field the mail opens right away, without recipient; it counts as prepared, never as sent
     n0=await pg.evaluate("(QUOTES().find(q=>q.bkp==='421').log||[]).length")
+    await pg.evaluate("window.__op=[];HTMLAnchorElement.prototype.click=function(){window.__op.push(this.href)}")
     await pg.click('#overlay [data-act=mail-go][data-v=app]');await pg.wait_for_timeout(200)
-    ok('Senden ohne Adresse: Meldung, Mail bleibt offen, nichts vermerkt',await pg.evaluate("!!S.mail")and(await pg.text_content('#mToErr')).strip()!='' and await pg.evaluate("(QUOTES().find(q=>q.bkp==='421').log||[]).length")==n0)
-    await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(200)
-    ok('Mit Gmail ohne Adresse: ebenfalls Meldung',await pg.evaluate("!!S.mail"))
-    await pg.fill('#mTo','nicht-gueltig');await pg.click('#overlay [data-act=mail-go][data-v=app]');await pg.wait_for_timeout(200)
-    ok('Ungültige Adresse wird gemeldet',await pg.evaluate("!!S.mail") and 'nicht gültig' in await pg.text_content('#mToErr'))
+    st=await pg.evaluate("[!S.mail,window.__op,(QUOTES().find(q=>q.bkp==='421').log||[]).length]")
+    ok('Im Mailprogramm öffnen: mailto ohne Empfänger, nichts als gesendet vermerkt',st[0] and str(st[1][-1]).startswith('mailto:?') and st[2]==n0,[st[0],str(st[1])[:200],st[2],n0])
     await pg.evaluate("closeAll()")
     # Rabatt and Skonto are typed (Rox 09.12.2026): existing values appear in the field, empty counts as 0
     await pg.evaluate("(()=>{const q=QUOTES().find(q=>q.bkp==='421'),f=q.firms[0];f.rabatt=8;S.quote=q.id;openForm('q-offer',q.id,f.id)})()");await pg.wait_for_timeout(300)

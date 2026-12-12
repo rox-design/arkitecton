@@ -91,7 +91,6 @@ document.addEventListener("click",e=>{
     case "q-wv":{const q=QT(id);if(q&&q.award)mailOpen(mailWV(q));break;}
     case "q-wvpdf":{const q=QT(id);if(q&&q.award)contractPDF(q);break;}
     case "mail-copy":if(!mailNeedVA(S.mail))mailCopy();break;
-    case "mail-share":if(!mailNeedVA(S.mail))mailShare();break;
     case "mail-go":if(!mailNeedVA(S.mail))mailGo(el.dataset.v);break;
     /* the way straight from the mail window to choosing the proposed firm */
     case "mail-va":{const q=QT(id);if(!q||q.award||q.dec)break;S.mail=null;S.quote=id;openForm("q-va",id);break;}
@@ -152,12 +151,13 @@ document.addEventListener("click",e=>{
     case "fee-pdf":{const f=FE(id);feePDF(f,0).then(()=>{if(!(f.log||[]).some(x=>x.t===L("PDF erstellt","PDF created"))){logInv(f,L("PDF erstellt","PDF created"));render();}}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
     case "fee-remind":{const f=FE(id);if(!f||!remLevel(f))break;openForm("remind",id);break;}
     /* the reminder text copied or shared counts as prepared, like opening it as an email (Rox 09.12.2026) */
-    case "rem-copy":case "rem-share":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;const t=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no+"\n\n"+remText(f,n);
-      const ok=()=>{remPrep(f,n);toast(a==="rem-copy"?L("Text kopiert: einfügen, Adresse eintippen und senden. Dann bestätigen.","Text copied: paste, type the address and send. Then confirm."):L("Text geteilt: senden, dann bestätigen.","Text shared: send it, then confirm."));};
-      if(a==="rem-share"){if(navigator.share)navigator.share({title:remName(n),text:t}).then(ok,()=>{});break;}
+    case "rem-copy":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;const t=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no+"\n\n"+remText(f,n);
+      const ok=()=>{remPrep(f,n);toast(L("Betreff und Text kopiert: einfügen, Adresse eintragen und senden. Dann bestätigen.","Subject and text copied: paste, add the address and send. Then confirm."));};
       try{navigator.clipboard.writeText(t).then(ok,()=>toast(L("Kopieren nicht möglich. Text markieren und kopieren.","Copying not possible. Select and copy the text.")));}catch(e){toast(L("Kopieren nicht möglich. Text markieren und kopieren.","Copying not possible. Select and copy the text."));}break;}
     case "rem-pdf":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;feePDF(f,n).then(()=>{remPrep(f,n);toast(remName(n)+L(" als PDF erstellt. Senden, dann bestätigen."," created as PDF. Send it, then confirm."));}).catch(()=>toast(L("PDF konnte nicht erstellt werden","Could not create PDF")));break;}
-    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;remPrep(f,n);location.href=el.dataset.href;break;}
+    case "rem-mail":{const f=FE(S.form&&S.form.id),n=f&&remLevel(f);if(!n)break;remPrep(f,n);const su=remName(n)+" · "+L("Rechnung ","Invoice ")+f.no,bo=remText(f,n);
+      if(el.dataset.v==="google")window.open(gmailHref(su,bo),"_blank","noopener");else openMailApp(su,bo);
+      toast(L("Mail geöffnet: Adresse eintragen, PDF anhängen und senden. Dann bestätigen.","Email opened: add the address, attach the PDF and send. Then confirm."));break;}
     case "fee-demo":{addDemoFees();render();toast(L("3 Beispielrechnungen angelegt","3 example invoices added"));break;}
     case "fee-del":{snap();D.fees=FEES().filter(x=>x.id!==id);closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;}
     case "logo-del":readFirmForm();delete D.firm.logo;renderOverlay();break;
@@ -248,9 +248,8 @@ document.addEventListener("click",e=>{
     case "del-inv":snap();D.invoices=D.invoices.filter(x=>x.id!==id);DOCS().filter(d=>d.scope==="inv"&&d.ref===id).forEach(d=>fileDel(d.id));D.docs=DOCS().filter(d=>!(d.scope==="inv"&&d.ref===id));closeAll();render();toast(L("Rechnung gelöscht","Invoice deleted"),0,0,1);break;
     case "query":S.queryOpen=true;renderOverlay();{const q=document.getElementById("qtext");if(q)q.scrollIntoView({block:"nearest"});}break;
     case "copy-query":{const i=INV(S.drawer),q=document.getElementById("qtext");copy(q?q.value:"",L("Kopiert","Copied")).then(ok=>{if(ok)prepQuery(i);});break;}
-    case "share-query":{const i=INV(S.drawer),q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id);if(!navigator.share){toast(L("Teilen nicht möglich","Sharing not possible"));break;}navigator.share({title:L("Rechnung ","Invoice ")+(inv?inv.no:""),text:q?q.value:""}).then(()=>prepQuery(i)).catch(()=>{});break;}
-    case "gmail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),inv=D.invoices.find(x=>x.id===id),k=inv&&K(W(inv.w).k);if(!k)break;window.open("https://mail.google.com/mail/?view=cm&fs=1&su="+encodeURIComponent(L("Rechnung ","Invoice ")+inv.no)+"&body="+encodeURIComponent(q?q.value:""),"_blank","noopener");break;}
-    case "mail-query":{prepQuery(INV(S.drawer));const q=document.getElementById("qtext");if(q)el.href=el.href.split("&body=")[0]+"&body="+encodeURIComponent(q.value);break;}
+    case "gmail-query":case "mail-query":{const inv=D.invoices.find(x=>x.id===id);if(!inv)break;prepQuery(INV(S.drawer));const q=document.getElementById("qtext"),su=L("Rechnung ","Invoice ")+inv.no,bo=q?q.value:"";
+      if(a==="gmail-query")window.open(gmailHref(su,bo),"_blank","noopener");else openMailApp(su,bo);break;}
     case "mark-query":{const i=INV(id);if(!i||!i.qprep)break;i.status="rueckfrage";delete i.qprep;logInv(i,L("Rückfrage gesendet","Query sent"));S.queryOpen=false;render();toast(L("Rückfrage gesendet · wartet auf Antwort","Query sent · waiting for reply"));break;}
     case "answer":openForm("answer",id);break;
     case "capture":closeAll();S.modal={step:1,data:null,err:"",busy:false,fileFirst:window.matchMedia("(hover:hover) and (pointer:fine)").matches};renderOverlay();break;

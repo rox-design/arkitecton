@@ -124,7 +124,7 @@ async def run(b,w,h,tag):
   if fid2:
     t=await pg.inner_text('#overlay')
     ok(tag+' N7: Mahntext nennt Rechnungsnummer',await pg.evaluate(f"FE('{fid2}').no") in t)
-    ok(tag+' Mahnung: «Als Mail öffnen» immer, ohne Adresse',(await pg.get_attribute('#overlay [data-act=rem-mail]','data-href') or '').startswith('mailto:?'))
+    ok(tag+' Mahnung: «Mit Gmail senden» und «Im Mailprogramm öffnen», ohne Adresse','Im Mailprogramm öffnen' in t and 'Mit Gmail senden' in t and '@' not in t)
     await pg.screenshot(path=f'{SHOT}/{tag}-n3.png');await act(pg,'close')
   else: ok(tag+' Mahnung: Beispiel mit fälliger Mahnung',False)
   # N4: approval window shows firm, number and payout
@@ -137,7 +137,7 @@ async def run(b,w,h,tag):
     await pg.screenshot(path=f'{SHOT}/{tag}-n4.png');await act(pg,'close')
   # N8: mail window
   await pg.evaluate("D.pid='p1';closeAll();go('budget')");await pg.wait_for_timeout(300);await act(pg,'cost-send');await pg.wait_for_timeout(300)
-  t=await pg.inner_text('#overlay');ok(tag+' N8: «Mail vorbereiten», kein «Server»','Mail vorbereiten' in t and 'Server' not in t and 'Später kann arkitecton die Mail selbst senden' in t)
+  t=await pg.inner_text('#overlay');ok(tag+' N8: «Im Mailprogramm öffnen», kein «Server», kein Adressfeld','Im Mailprogramm öffnen' in t and 'Server' not in t and 'E-Mail-Adresse' not in t)
   await pg.screenshot(path=f'{SHOT}/{tag}-n8.png');await pg.evaluate("closeAll();render()")
   # N10: overdue fee in the Home list and tile
   await pg.evaluate("go('buero')");await pg.wait_for_timeout(400)

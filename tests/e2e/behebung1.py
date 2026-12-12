@@ -18,14 +18,13 @@ async def main():
       bt=pg.locator('[data-act=cost-send]').first
       ok(f'{tag}: Kostenstand senden sichtbar auf der Budget-Seite',await bt.count()==1 and await bt.is_visible())
       await bt.click();await pg.wait_for_timeout(300)
-      await pg.fill('#mTo','bauherr@test-mail.ch')
       async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
       ok(f'{tag}: Kostenstand als PDF dazu',(await d.value).suggested_filename.endswith('.pdf'))
       ok(f'{tag}: Kostenstand vorbereitet, nicht gesendet',await pg.evaluate("!!P().costPrep&&!P().costSent"))
       cf=pg.locator('[data-act=cost-sent]').first
       ok(f'{tag}: «Ich habe die Mail gesendet» sichtbar',await cf.count()==1 and await cf.is_visible())
       await cf.click();await pg.wait_for_timeout(300)
-      ok(f'{tag}: erst jetzt als gesendet vermerkt',await pg.evaluate("!P().costPrep&&!!P().costSent&&P().costSent.to==='bauherr@test-mail.ch'"))
+      ok(f'{tag}: erst jetzt als gesendet vermerkt',await pg.evaluate("!P().costPrep&&!!P().costSent&&!P().costSent.to"))
       await pg.evaluate("closeAll()")
       # SG7: Unterlage ersetzen statt dazulegen
       await pg.evaluate("go('profil')");await pg.wait_for_timeout(300)

@@ -70,7 +70,8 @@ function qState(q){
   if(q.vaSent)return {k:"decide",t:L(`Vergabeantrag zur Unterschrift, gesendet am ${fdate(q.vaSent)}`,`Award proposal out for signature, sent on ${fdate(q.vaSent)}`),c:"warn"};
   return {k:"decide",t:L(`Entscheid der Bauherrschaft ausstehend, Vergleich gesendet am ${fdate(q.sentBH)}`,`Client's decision pending, comparison sent on ${fdate(q.sentBH)}`),c:"warn"};}
 /* reasons for the proposal, as in the offices' award proposals; several can be chosen, plus «Anderer» with a text */
-const VA_WHY=[["best",["Bestes Angebot","Best offer"]],["all",["Alles angeboten","Everything offered"]],["fix",["Festpreis bis Bauvollendung","Fixed price until completion"]],["exp",["Gute Erfahrungen","Good experience"]]];
+/* «Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt»: one entry, on top (test with the architect, 12.12.2026) */
+const VA_WHY=[["zk",["Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt","Best fulfilment of the award criteria / negotiated and adjusted"]],["best",["Bestes Angebot","Best offer"]],["all",["Alles angeboten","Everything offered"]],["fix",["Festpreis bis Bauvollendung","Fixed price until completion"]],["exp",["Gute Erfahrungen","Good experience"]]];
 const vaWhy=va=>!va?[]:(va.why||[]).map(k=>{const w=VA_WHY.find(x=>x[0]===k);return w?L(...w[1]):"";}).filter(Boolean).concat(va.other?[va.other]:[]);
 /* how the client's decision came in (Entscheid Rox 09.12.2026) */
 const DEC_SRC={signed:["Unterschriebener Antrag","Signed proposal"],mail:["Zusage per Mail","Confirmation by email"],oral:["Mündlich","Verbally"]};
@@ -88,8 +89,8 @@ function quoteTasks(){if(!ERF||!P())return [];const out=[];
 /* the history of the comparison: what was sent and decided, with dates (folded) */
 function qLogHTML(q){const li=(q.log||[]).slice().reverse();if(!li.length&&!q.dec)return "";
   const nm=fid=>esc(qFirmName(QFIRM(q,fid))||"");
-  const t=e=>({req:L("Anfrage an ","Inquiry to ")+nm(e.fid)+L(" gesendet"," sent"),abs:L("Absage an ","Rejection to ")+nm(e.fid)+L(" gesendet"," sent"),wv:L("Werkvertrag an ","Contract to ")+nm(e.fid)+L(" gesendet"," sent"),bh:L("Vergleich an die Bauherrschaft gesendet","Comparison sent to the client"),va:L("Vergabeantrag an die Bauherrschaft gesendet","Award proposal sent to the client"),
-    vanew:L("Vergabeantrag erstellt: Antrag an ","Award proposal created: proposed ")+nm(e.fid),
+  const t=e=>({req:L("Anfrage an ","Inquiry to ")+nm(e.fid)+L(" gesendet"," sent"),abs:L("Absage an ","Rejection to ")+nm(e.fid)+L(" gesendet"," sent"),wv:L("Werkvertrag an ","Contract to ")+nm(e.fid)+L(" gesendet"," sent"),bh:L("Vergleich an die Bauherrschaft gesendet","Comparison sent to the client"),va:L("Vergabeantrag an die Bauherrschaft gesendet","Award proposal sent to the client")+(q.va&&vaWhy(q.va).length?" · "+L("Begründung: ","Reasons: ")+esc(vaWhy(q.va).join(", ")):""),
+    vanew:L("Vergabeantrag erstellt: Antrag an ","Award proposal created: proposed ")+nm(e.fid)+(e.why&&vaWhy(e).length?" · "+L("Begründung: ","Reasons: ")+esc(vaWhy(e).join(", ")):""),
     dec:L("Entscheid der Bauherrschaft erfasst: Zuschlag an ","Client's decision recorded: award to ")+nm(e.fid)+L(", Entscheid vom ",", decision of ")+fdate(e.dd)+(e.src?" · "+esc(decSrc(e))+(e.doc?L(", Scan angehängt",", scan attached"):""):"")+(e.note?" ("+esc(e.note)+")":""),
     decchg:L("Entscheid geändert: Zuschlag an ","Decision changed: award to ")+nm(e.fid)+L(", Entscheid vom ",", decision of ")+fdate(e.dd)+(e.src?" · "+esc(decSrc(e))+(e.doc?L(", Scan angehängt",", scan attached"):""):"")+(e.note?" ("+esc(e.note)+")":""),
     wvnew:L("Werkvertrag erstellt für ","Contract created for ")+nm(e.fid),rank:L("Rangfolge neu berechnet (mit Skonto), zur Kenntnis genommen","Ranking recalculated (with cash discount), acknowledged")})[e.k]||esc(e.k);
@@ -228,7 +229,8 @@ function firmLine(kid){const ps=[...new Set(D.contracts.filter(w=>w.k===kid).map
 const firmItemsByTrade=()=>D.contractors.map(k=>({v:k.id,l:k.name,s:firmLine(k.id),g:firmCodes(k.id)})).sort((a,b)=>a.l.localeCompare(b.l));
 const tradeHead=c=>c?(bkpCat(c)||"")+" · BKP "+c:L("Ohne Fachgebiet","No trade yet");
 /* ---------- forms of the comparison, the combined contract form and the simpler entries ---------- */
-const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}${o.pct?" pct":""}${o.chip?" pkchip":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);return `<button type="button" class="pk${on?" on":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
+const pks=(id,opts,cur,o={})=>`<div class="pks${o.multi?" multi":""}${o.sm?" sm":""}${o.pct?" pct":""}${o.chip?" pkchip":""}" role="${o.multi?"group":"radiogroup"}" data-for="${id}">${opts.map(([v,l,s])=>{const on=o.multi?(cur||[]).includes(v):String(cur)===String(v);/* a long label takes the whole row instead of breaking into four lines (Begründung im Vergabeantrag, 12.12.2026) */
+    const lg=String(l).replace(/<[^>]*>/g,"").length>34;return `<button type="button" class="pk${on?" on":""}${lg?" long":""}" role="${o.multi?"checkbox":"radio"}" aria-checked="${on}" data-act="pk" data-for="${id}" data-v="${esc(v)}"${o.multi?' data-m="1"':""}><span>${l}</span>${s?`<small>${s}</small>`:""}</button>`;}).join("")}</div><input type="hidden" id="${id}" value="${esc(o.multi?(cur||[]).join(","):cur==null?"":cur)}">`;
 /* percent picker: the usual values to tap, «Anderer» opens a field for any other value (10 %, 2.5 %) */
 const pf=v=>new Intl.NumberFormat("de-CH",{maximumFractionDigits:2}).format(+v||0);
 /* typed percentage: empty counts as 0, only 0 to 100 */
@@ -369,7 +371,7 @@ function erfSubmit(F,fail,backTo){
     if(why.includes("x")&&!other)return fail(L("Andere Begründung eingeben oder «Anderer» abwählen.","Enter the other reason or untap «Other»."),"fVAO");
     if(!why.length)return fail(L("Mindestens eine Begründung antippen.","Tap at least one reason."));
     const tt=String(val("fVAT")||"").trim(),total=tt?num(tt):null;if(tt&&!(total>0))return fail(L("Total Arbeitsvergabe als Betrag eingeben oder leer lassen.","Enter the total award as an amount or leave it empty."),"fVAT");
-    snap();const neu=!q.va;q.va={d:iso(TODAY),fid,why:why.filter(k=>k!=="x"),other,total:total?r2(total):null};q.rec=fid;(q.log=q.log||[]).push({d:iso(TODAY),k:"vanew",fid});saveData();
+    snap();const neu=!q.va;q.va={d:iso(TODAY),fid,why:why.filter(k=>k!=="x"),other,total:total?r2(total):null};q.rec=fid;(q.log=q.log||[]).push({d:iso(TODAY),k:"vanew",fid,why:q.va.why.slice(),other:q.va.other||""});saveData();
     S.form=null;S.quote=q.id;render();
     /* straight on to sending, prepared until the office confirms (Grundsatz «vorbereitet statt gesendet») */
     if(neu&&!q.sentBH){mailOpen(mailVA(q));return;}
@@ -487,8 +489,10 @@ async function quotePDF(q){
     if(va.total){row(L("Regie und Rundung","Daywork and rounding"),nf2.format(r2(va.total-r.totSk)),yy+5);doc.line(105,yy+7,175,yy+7);row(L("Total Arbeitsvergabe","Total award"),nf2.format(va.total),yy+11,true);yy+=11;}
     else{row(L("Total Arbeitsvergabe","Total award"),L("noch offen","still open"),yy+5);yy+=5;}
     row(kvl,nf2.format(av),yy+6);const ref=va.total||r.totSk,dk=r2(ref-av);font(8.5);gray(1);T(L("Abweichung zum KV","Deviation to the estimate"),105,yy+11);T((dk>0?"+ ":"- ")+nf2.format(Math.abs(dk))+(av?" ("+(dk>0?"+ ":"- ")+nf1(Math.abs(dk/av*100))+" %)":""),175,yy+11,{align:"right"});gray(0);
-    font(9,true);T(L("Begründung","Reasons"),190,y);font(9);const w=vaWhy(va);(w.length?w:[L("keine Angabe","not stated")]).forEach((t,n)=>T("· "+fit(t,85),190,y+5+n*4.6));
-    y=Math.max(yy+11,y+5+Math.max(1,w.length)*4.6)+9;}
+    font(9,true);T(L("Begründung","Reasons"),190,y);font(9);const w=vaWhy(va);
+    /* long reasons wrap instead of being cut (e.g. «Beste Erfüllung der Zuschlagskriterien / Verhandelt und bereinigt») */
+    let wy=y+5;(w.length?w:[L("keine Angabe","not stated")]).forEach(t=>{doc.splitTextToSize("· "+t,85).forEach((ln,j)=>{T(j?"  "+ln:ln,190,wy);wy+=4.6;});});
+    y=Math.max(yy+11,wy)+9;}
   else{y+=6;font(9);gray(1);T(L("Noch keine Firma beantragt.","No firm proposed yet."),20,y);gray(0);y+=12;}
   /* three signatures as in the offices' proposals; a draft has none, so nobody signs it by mistake (Entscheid Rox 11.12.2026) */
   if(y>180)newPage();

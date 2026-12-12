@@ -1711,3 +1711,6 @@ p.hint:empty{display:none}
 #toast.withundo{white-space:normal;overflow:visible;text-overflow:clip}
 #toast.withundo>span{flex:1 1 auto;min-width:0}
 #toast .tundo{flex:0 0 auto;white-space:nowrap;min-height:40px}
+
+/* a long choice spans the whole row (12.12.2026) */
+.pks .pk.long{grid-column:1/-1}

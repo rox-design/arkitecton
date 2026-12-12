@@ -3,6 +3,14 @@
 arkitecton ist eine Web-App für die Bauadministration kleiner Schweizer Architekturbüros (1 bis 9 Personen): Projekte, Handwerker, Werkverträge, Rechnungen mit QR-Einzahlungsschein, Budget nach BKP, Honorare, Ausschreibungen (simap.ch), Büroprofil.
 Live: https://rox-design.github.io/arkitecton/ · Inhaber: Rox (rox-design).
 
+## Grundsatz (seit 12.12.2026, gilt vor allen anderen Regeln)
+Einfach vor vollständig. Pro Aufgabe ein klarer Weg, keine doppelten Knöpfe, keine Ausweichwege. Nur bauen, was Rox ausdrücklich verlangt hat. Eigene Ideen als Frage an Rox, nie direkt eingebaut. Getestet wird mit echten Nutzern, nicht mit Agenten. Grundlage: https://www.anthropic.com/research/writing-tools-for-agents
+
+## Arbeitsweise seit 12.12.2026
+- Keine neuen Funktionen, bis alle Fenster vereinfacht sind.
+- Fenster für Fenster in der Reihenfolge des Nutzers: zuerst alles auflisten, was im Fenster steht (Titel, Texte, Felder, Knöpfe, Hinweise). Rox entscheidet, was bleibt. Nichts bauen, bevor Rox entschieden hat.
+- Agenten-Versuche ruhen: `agent-sandbox`, `kontrollrunde` und `ux-agent` bleiben, wie sie sind. Nichts löschen, nichts weiterbauen.
+
 ## Zusammenarbeit
 - Antworten auf Deutsch, direkt und präzise. Keine Gedankenstriche (— oder –) in Texten für Rox oder in der App: Komma, Doppelpunkt oder Punkt verwenden.
 - Keine gendergerechte Schreibweise (keine :innen/*innen). Begriffe wie «Bauherrschaft» sind in Ordnung.

@@ -497,7 +497,9 @@ const K_SPEC={name:h=>/firma|name|unternehm|company|handwerker|contractor/.test(
    Reading single positions from PDFs is left for later (AI on a server, see BACKLOG.md). */
 async function pdfText(file){const lib=await loadPdfJs();const doc=await lib.getDocument({data:await file.arrayBuffer()}).promise;let out=[];
   for(let i=1;i<=Math.min(doc.numPages,30);i++){const tc=await (await doc.getPage(i)).getTextContent();const lines={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(lines[i+":"+y]=lines[i+":"+y]||[]).push(it);});
-    Object.keys(lines).sort((a,b)=>Number(b.split(":")[1])-Number(a.split(":")[1])).forEach(k=>out.push(lines[k].sort((a,b)=>a.transform[4]-b.transform[4]).map(t=>t.str).join(" ")));}
+    /* page by page, top to bottom; items up to 3 points apart in height are one line (label and amount often sit a point apart) */
+    const ys=Object.keys(lines).map(k=>+k.split(":")[1]).sort((a,b)=>b-a),rows=[];ys.forEach(y=>{const r=rows[rows.length-1];if(r&&r.y-y<=3)r.items.push(...lines[i+":"+y]);else rows.push({y,items:[...lines[i+":"+y]]});});
+    rows.forEach(r=>out.push(r.items.sort((a,b)=>a.transform[4]-b.transform[4]).map(t=>t.str).join(" ").replace(/\s+/g," ").trim()));}
   return out;}
 function guessOfferSum(lines){
   const amt=t=>[...String(t).matchAll(/(?:CHF|Fr\.?)?\s*(\d{1,3}(?:['’ ]\d{3})+|\d{4,})(?:[.,](\d{2}))?(?!\d)/g)].map(m=>Number(m[1].replace(/['’ ]/g,"")+"."+(m[2]||"00"))).filter(n=>n>=100&&n<1e8);

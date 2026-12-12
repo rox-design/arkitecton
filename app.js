@@ -68,7 +68,7 @@ document.addEventListener("click",e=>{
       /* the firm list follows the chosen trade (B54) */
       if(el.dataset.for==="fBkp"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=bkp3(el.dataset.v);CBX.fKid.o.open={};const q=document.getElementById("fKid_q"),l=document.getElementById("fKid_l");if(q&&l&&!l.hidden)cbRender(q);}
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
-      formNeedUpdate();if(el.dataset.for==="fVAF")vaRegieUpdate();if(el.dataset.for==="fQRu"){const x=document.getElementById("fQRv");if(x)x.focus();qCalcUpdate();}return;}
+      formNeedUpdate();if(el.dataset.for==="fVAF")vaRegieUpdate();if(el.dataset.for==="fQAc"&&S.qDraft&&S.qDraft.cands){const c=S.qDraft.cands[+el.dataset.v],x=document.getElementById("fQA");if(c&&x){x.value=nf2.format(c.amount);qCalcUpdate();}return;}if(el.dataset.for==="fQRu"||el.dataset.for==="fQSu"||el.dataset.for==="fQAu"){const x=document.getElementById({fQRu:"fQRv",fQSu:"fQSv",fQAu:"fQAb"}[el.dataset.for]);if(x)x.focus();qCalcUpdate();}return;}
     case "form-e":openForm(el.dataset.f,id);break;
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;

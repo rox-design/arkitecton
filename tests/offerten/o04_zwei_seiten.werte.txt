@@ -1,0 +1,15 @@
+# Korrekte Werte für o04_zwei_seiten.pdf
+# Bitte nach dem Doppelpunkt eintragen. Beträge in CHF wie 12500.00 (ohne Tausendertrenner).
+# «kein» eintragen, wenn es den Wert in der Offerte nicht gibt. Leer lassen = noch nicht ausgefüllt, wird nicht gezählt.
+# Offertbetrag ohne MWST = so wie arkitecton ihn im Feld «Offertbetrag CHF, ohne MWST» erwartet.
+
+Offertbetrag ohne MWST:
+Rabatt Wert:
+Rabatt Einheit (% oder CHF):
+Skonto Wert:
+Skonto Einheit (% oder CHF):
+Allgemeiner Abzug Wert:
+Allgemeiner Abzug Einheit (% oder CHF):
+MWST-Betrag:
+Total inkl. MWST:
+Datum (TT.MM.JJJJ):

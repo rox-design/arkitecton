@@ -2,3 +2,6 @@
 node_modules/
 tests/agent/
 tests/ux-agent/
+
+# Auswertung der Offerten: ausgelesener Text, nie ins Repo
+tests/offerten/ausgabe/

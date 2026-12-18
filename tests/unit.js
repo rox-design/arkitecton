@@ -283,7 +283,11 @@ test("Offertvergleich: Rangfolge netto nach Skonto, «nicht komplett» am Schlus
   const q={firms:[{id:"a",status:"erhalten",amount:10000,rabatt:0,skonto:0,mwst:8.1},{id:"b",status:"erhalten",amount:10100,rabatt:0,skonto:3,mwst:8.1},
     {id:"c",status:"erhalten",amount:9000,skonto:0,mwst:8.1,bem:"nk"},{id:"d",status:"absage"},{id:"e",status:"nein"},{id:"f",status:"angefragt"}]};
   eq(qRanked(q).map(x=>x.f.id).join(""),"bacfed","b vor a dank Skonto, c (nicht komplett) danach, dann ausstehend, nicht eingereicht, abgemeldet");
-  eq(qCheapest(q),qCalc(q.firms[2]).totSk,"Abweichung misst zur günstigsten Offerte, auch wenn nicht komplett");
+  eq(qCheapest(q),qCalc(q.firms[1]).totSk,"Abweichung misst zur günstigsten kompletten Offerte, «nicht komplett» ist keine Referenz (Rox 18.12.2026)");
+  yes(qRefLab(q).includes("kompletten"),"Beschriftung «zur günstigsten kompletten Offerte»");
+  const qn={firms:[{id:"x",status:"erhalten",amount:9000,skonto:0,mwst:8.1,bem:"nk"},{id:"y",status:"erhalten",amount:9500,skonto:0,mwst:8.1,bem:"nk"}]};
+  eq(qCheapest(qn),qCalc(qn.firms[0]).totSk,"alle «nicht komplett»: die günstigste bleibt die Referenz, wie bisher");
+  yes(!qRefLab(qn).includes("kompletten"),"alle «nicht komplett»: Beschriftung wie bisher");
   eq(qRankOld(q).join(""),"cab","alte Rangfolge ohne Skonto");
   q.rk0=["a","b","c"];yes(qRankChanged(q),"geänderte Rangfolge erkannt");q.rk0ok="x";yes(!qRankChanged(q),"nach «Verstanden» kein Hinweis mehr");
   const q2={firms:q.firms.slice(0,2),rk0:["b","a"]};yes(!qRankChanged(q2),"gleiche Rangfolge: kein Hinweis");});

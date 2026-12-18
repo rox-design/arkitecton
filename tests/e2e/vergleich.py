@@ -21,7 +21,7 @@ async def main():
       ok(tag+': «Verstanden» blendet den Hinweis aus und steht im Verlauf','Rangfolge neu berechnet' not in (await pg.inner_text('#overlay .qlist')) and await pg.locator('#overlay .qrank').count()==0 and await pg.evaluate(f"QT('{q285}').log.some(e=>e.k==='rank')"))
       # BKP 112: two deviations, remarks, firms without offer
       await pg.evaluate(f"S.quote='{q112}';renderOverlay()");await pg.wait_for_timeout(300);t=await ov()
-      ok(tag+': Abweichung zur günstigsten und zum KV','günstigste Offerte' in t and 'zur günstigsten' in t and 'unter KV' in t)
+      ok(tag+': Abweichung zur günstigsten (kompletten) Offerte und zum KV',('günstigste Offerte' in t or 'günstigste komplette Offerte' in t) and 'zur günstigsten' in t and 'unter KV' in t)
       ok(tag+': Datum, Kontaktperson und Bemerkung','Offerte vom' in t and 'Sandra Keller' in t and 'nicht bereinigt' in t and 'nicht komplett' in t)
       ok(tag+': «nicht eingereicht» und «abgemeldet»','nicht eingereicht' in t and 'abgemeldet' in t)
       order=await pg.evaluate(f"qRanked(QT('{q112}')).map(x=>x.f.status==='erhalten'?(x.f.bem||'k'):x.f.status).join()")

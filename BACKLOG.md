@@ -186,3 +186,7 @@ To do together with the server and sync decision:
 
 ## Texte der Oberfläche prüfen (ohne KI)
 - Alle Texte der App gegen die Schreibregeln aus `CLAUDE.md` prüfen: keine Gedankenstriche, keine Genderformen, feste Begriffe. Als Skript über die Texte in `L(de,en)`, ohne Agenten. Vorgemerkt am 04.12.2026 (Auftrag UX-Agent, Abschnitt «Separat»).
+
+## Plausibilitätsprüfung beim Hochladen einer Offerte (Rox 18.12.2026)
+
+Plausibilitätsprüfung beim Hochladen einer Offerte: prüfen, ob Betrag ohne MWST plus MWST das Total inkl. MWST ergibt. Wenn nicht, Hinweis an den Nutzer. Erst bauen, wenn die Messung mit `eval-offerten` abgeschlossen ist.

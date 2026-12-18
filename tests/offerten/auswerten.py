@@ -5,10 +5,16 @@ aus dem Code), und zwar für beide Fassungen nebeneinander: main (live) und test
 gelesen (git show), der Ordner muss also nicht umgeschaltet werden. Kein KI-Modell, keine Kosten, kein Server nötig.
 
 Verglichen wird mit den Werten, die Rox in <name>.werte.txt eingetragen hat. Leere Felder werden nicht gezählt.
-Bei jedem Fehler steht, wo er entsteht:
+Jedes Feld fällt in eine von vier Kategorien (Entscheid Rox 18.12.2026):
+  richtig                 der gelesene Wert stimmt (oder es gibt keinen und die App liest keinen)
+  falsch                  ein Wert wurde still übernommen, stimmt aber nicht: die gefährlichste Kategorie, der Nutzer merkt es nicht
+  nicht gelesen           kein Wert gefunden
+  zur Auswahl angeboten   mehrere Werte zur Auswahl, der richtige ist dabei
+Mehrere Werte zur Auswahl ohne den richtigen passen in keine der vier und werden getrennt gezählt («noch nicht eingeteilt»).
+Bei falsch, nicht gelesen und noch nicht eingeteilt steht, wo der Fehler entsteht:
   Auslesen  = der korrekte Wert steht nirgends im Text, den pdf.js aus dem PDF holt
   Bestimmen = der korrekte Wert steht im Text, die App hat aber einen anderen (oder keinen) gewählt
-Felder, für die die App keine Regel hat (allgemeiner Abzug, MWST-Betrag, Total inkl. MWST, Datum), zählen als «nicht gelesen».
+Felder, für die die App keine Regel hat (allgemeiner Abzug, MWST-Betrag, Total inkl. MWST, Datum), sind «nicht gelesen».
 
 Aufruf im Repo:  python3 tests/offerten/auswerten.py
 Der ausgelesene Text jeder Offerte liegt danach in tests/offerten/ausgabe/<fassung>/ (nicht im Repo)."""
@@ -192,21 +198,27 @@ def gleich(soll, ist):
     return isinstance(ist, (int, float)) and abs(ist - soll) < 0.005
 
 
+RICHTIG, FALSCH, NICHT, AUSWAHL, OFFEN = "richtig", "falsch", "nicht gelesen", "zur Auswahl angeboten", "noch nicht eingeteilt"
+KATEGORIEN = [RICHTIG, FALSCH, NICHT, AUSWAHL]
+ZEICHEN = {RICHTIG: "✓", FALSCH: "✗ falsch", NICHT: "· nicht gelesen", AUSWAHL: "? Auswahl", OFFEN: "! Auswahl ohne richtigen"}
+
+
 def bewerten(key, soll, res):
-    """Ergebnis eines Feldes: (Kurzwort, Ursache)"""
+    """Kategorie eines Feldes und, ausser bei richtig und Auswahl, die Ursache (Auslesen oder Bestimmen)"""
     g, text = res.get("g", {}), "\n".join(res.get("lines", []))
     ist = gelesen(key, g)
-    if soll == "kein":
-        return ("richtig", "") if ist is None else ("falsch", "Bestimmen")
-    if key in OHNE_REGEL:
-        return ("nicht gelesen", "im Text" if im_text(key, soll, text) else "nicht im Text")
+    urs = lambda: "Bestimmen" if soll != "kein" and im_text(key, soll, text) else ("Bestimmen" if soll == "kein" else "Auslesen")
     if isinstance(ist, tuple) and ist and ist[0] == "auswahl":
-        dabei = any(abs(x - soll) < 0.005 for x in ist[1])
-        return ("Auswahl, richtiger dabei" if dabei else "Auswahl, richtiger fehlt",
-                "" if dabei else ("Bestimmen" if im_text(key, soll, text) else "Auslesen"))
-    if ist is not None and gleich(soll, ist):
-        return ("richtig", "")
-    return ("falsch" if ist is not None else "nicht gefunden", "Bestimmen" if im_text(key, soll, text) else "Auslesen")
+        if soll != "kein" and not isinstance(soll, tuple) and any(abs(x - soll) < 0.005 for x in ist[1]):
+            return AUSWAHL, ""
+        return OFFEN, urs()
+    if soll == "kein":
+        return (RICHTIG, "") if ist is None else (FALSCH, "Bestimmen")
+    if ist is None:
+        if key in OHNE_REGEL:
+            return NICHT, "keine Regel in der App, Wert steht " + ("im Text" if im_text(key, soll, text) else "nicht im Text")
+        return NICHT, urs()
+    return (RICHTIG, "") if gleich(soll, ist) else (FALSCH, urs())
 
 
 async def main():
@@ -245,25 +257,25 @@ async def main():
                     continue
                 wort, ursache = bewerten(key, s, res)
                 zaehl[n][wort] = zaehl[n].get(wort, 0) + 1
-                zeile += f"{(zeig(ist) + '  ' + ('✓' if wort == 'richtig' else '✗' if wort in ('falsch', 'nicht gefunden', 'Auswahl, richtiger fehlt') else '·'))[:33]:<34}"
-                if wort not in ("richtig",):
+                zeile += f"{(zeig(ist) + '  ' + ZEICHEN[wort])[:33]:<34}"
+                if wort != RICHTIG:
                     fehler.append((n, base, label.split(" (")[0], zeig(s), zeig(ist), wort, ursache))
             print(zeile)
 
     print("\n================ Übersicht ================")
-    reihen = ["richtig", "Auswahl, richtiger dabei", "Auswahl, richtiger fehlt", "falsch", "nicht gefunden", "nicht gelesen"]
     print(f"  {'':<28}" + "".join(f"{n:<16}" for n, _ in FASSUNGEN))
-    for w in reihen:
-        print(f"  {w:<28}" + "".join(f"{zaehl[n].get(w, 0):<16}" for n, _ in FASSUNGEN))
-    for n, _ in FASSUNGEN:
-        tot = sum(zaehl[n].values())
-        if tot:
-            print(f"  {n}: {zaehl[n].get('richtig', 0)} von {tot} ausgefüllten Werten richtig")
-    if fehler:
-        print("\n================ Fehler ================")
-        print("  (Ursache: Auslesen = Wert steht nicht im Text aus dem PDF · Bestimmen = Wert steht im Text, andere Wahl)")
-        for n, base, feld, s, ist, wort, urs in fehler:
-            print(f"  [{n}] {base} · {feld}: erwartet {s}, gelesen {ist} · {wort}" + (f" · {urs}" if urs else ""))
+    for w in KATEGORIEN + ([OFFEN] if any(zaehl[n].get(OFFEN) for n, _ in FASSUNGEN) else []):
+        print(f"  {w:<28}" + "".join(f"{zaehl[n].get(w, 0):<16}" for n, _ in FASSUNGEN) + ("  ← gefährlich: still übernommen" if w == FALSCH else ""))
+    print(f"  {'Werte gezählt':<28}" + "".join(f"{sum(zaehl[n].values()):<16}" for n, _ in FASSUNGEN))
+    for w in [FALSCH, NICHT, OFFEN, AUSWAHL]:
+        liste = [x for x in fehler if x[5] == w]
+        if not liste:
+            continue
+        print(f"\n================ {w} ================")
+        if w != AUSWAHL:
+            print("  (Ursache: Auslesen = Wert steht nicht im Text aus dem PDF · Bestimmen = Wert steht im Text, andere oder keine Wahl)")
+        for n, base, feld, s, ist, wort, urs in liste:
+            print(f"  [{n}] {base} · {feld}: erwartet {s}, gelesen {ist}" + (f" · {urs}" if urs else ""))
     if offen:
         print("\nNoch ohne korrekte Werte (Vorlage leer): " + ", ".join(offen))
 

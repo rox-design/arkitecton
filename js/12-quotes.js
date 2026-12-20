@@ -299,6 +299,7 @@ function erfFormDef(F){
     const egPick=`<div class="f wide">${pkLab(L("Eingang","Received"))}${pks("fQE",[["erhalten",L("Offerte erhalten","Offer received")],["nein",L("Nicht eingereicht","Not submitted")],["absage",L("Abgemeldet","Withdrew")]],eg,{sm:true})}</div>`;
     const offer=(f.doc||dr.doc?"":`<div class="f wide"><label class="btn">${L("Offerte hochladen: PDF, Excel oder Foto","Upload offer: PDF, Excel or photo")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label></div>`)
         +`<div class="f wide"><label for="fQA">${L("Offertbetrag CHF, ohne MWST","Offer amount CHF, excl. VAT")}${tag("amount")}</label><input id="fQA" inputmode="decimal" autocomplete="off" value="${v("amount","")===""?"":nf2.format(v("amount",""))}" data-q="1"></div>`
+        +(dr.check?`<p class="hint wide l-crit" role="status"><b>${L("Beträge prüfen","Check the amounts")}</b> · ${L("Die Beträge der Offerte passen nicht zu einer vollständigen Kette. Nichts wurde übernommen.","The offer's amounts do not form a complete chain. Nothing was taken over.")}</p>`:"")
         +(v("amountNA",null)&&!(v("amount","")>0)?`<p class="hint wide">${L("Betrag vor Rabatt: in der Offerte nicht ausgewiesen.","Amount before discount: not shown in the offer.")}</p>`:"")
         /* the three amounts as the offer shows them (Rox 20.12.2026) */
         +`<div class="f wide"><label for="fQNx">${L("Total exkl. MWST laut Offerte, nach Rabatt und Skonto","Total excl. VAT as per offer, after discounts")}${tag("netEx")}</label><input id="fQNx" inputmode="decimal" autocomplete="off" value="${v("netEx","")===""||v("netEx","")==null?"":nf2.format(v("netEx",""))}" data-q="1"></div>`
@@ -438,7 +439,7 @@ function guessOffer(lines){
   const stf=txt.match(/(\d{1,4})\s*(?:mitarbeitende|mitarbeiter(?:innen)?|angestellte|beschäftigte|fachleute)/i)||txt.match(/(?:mitarbeitende|mitarbeiter|angestellte|beschäftigte)[^\n\d]{0,20}(\d{1,4})/i);
   if(stf){out.staff=+stf[1];out.found.staff=1;}
   /* Amounts (rules Rox 20.12.2026, measured with 19 real offers on branch eval-offerten):
-     2. 1'390.01, 1’390.01, 1.390,01 and 1390.01 mean the same; a space is no thousands separator (two numbers grew into one).
+     2. 1'234.50, 1’234.50, 1.234,50 and 1234.50 mean the same; a space is no thousands separator (two numbers grew into one).
      1./3. An amount has exactly two decimals: postcodes, phone, offer and project numbers have none and drop out.
      Amounts in brackets are optional positions and not part of the total. */
   /* A narrow or protected space counts as thousands separator when the whole number uses it (41 286.15, test 12.12.2026).
@@ -447,7 +448,6 @@ function guessOffer(lines){
   const numRe=/(\(?)(?<![\d'’ʼ.,])(\d{1,3}(?:(['’ʼ\u00A0\u202F\u2009])\d{3})(?:\3\d{3})*|\d{1,3}(?:\.\d{3})+(?=,)|\d+)([.,])(\d{2})(?!\d|[.,]\d)/g;
   const nums=t=>{t=String(t);return [...t.matchAll(numRe)].filter(m=>!m[1]&&!(m[3]&&m[4]===","&&/['’ʼ]/.test(m[3]))&&!(/^\d{3}$/.test(m[2])&&/\d[ \u00A0\u202F\u2009]$/.test(t.slice(0,m.index))))
     .map(m=>Number(m[2].replace(/['’ʼ.\u00A0\u202F\u2009]/g,"")+"."+m[5]));};
-  const isEx=l=>/(exkl|ohne|excl|zzgl|zuzügl)/i.test(l),isIn=l=>/(inkl|incl)/i.test(l)||/(mwst|mehrwertsteuer)/i.test(l)&&!isEx(l);
   const spl=lines.filter(l=>/(fahrt|übernachtung|uebernachtung|reise|spesen|hotel)/i.test(l)&&nums(l).length);
   if(spl.length){const sp=spl.map(l=>Math.max(...nums(l))).reduce((x,y)=>x+y,0);if(sp>0){out.spesen=r2(sp);out.found.spesen=1;}}
   /* 6. first check: amount excl. VAT + VAT = total incl. VAT (8.1, 7.7 or 2.6 %, 10 Rappen tolerance, Rox 20.12.2026).
@@ -460,29 +460,33 @@ function guessOffer(lines){
   for(let i=vals.length-1;i>=0;i--){const x=vals[i];if(x<100)break;
     for(const rate of [8.1,7.7,2.6]){const m=near(x*rate/100,0.10);if(m==null||m<=0)continue;const y=near(x+m,0.10);
       if(y!=null&&y>x&&y>=top*0.5&&(!tri||y>tri.y))tri={x,m,y,rate};}}
-  if(tri){out.netEx=tri.x;out.mwB=tri.m;out.totIn=tri.y;out.found.netEx=out.found.mwB=out.found.totIn=1;out.mwst=tri.rate;}
-  else{/* rules 1 to 5 as fallback: an amount on a line with a total word, not incl. VAT, not a subtotal carried over */
-    const word=/(total|summe|brutto|netto|exkl|angebotssumme|eingabesumme|offerierter betrag|offertbetrag|offertsumme)/i,sub=/(übertrag|uebertrag|kapitel|pos\.|position)/i;
-    const c=lines.map(l=>({l,v:nums(l)})).filter(x=>x.v.length&&word.test(x.l)&&!sub.test(x.l)&&!isIn(x.l)&&!/brutto/i.test(x.l))
-      .map(x=>({label:x.l.replace(/\s+/g," ").trim().slice(0,70),amount:x.v[x.v.length-1]})).filter(x=>x.amount>=100);
-    const u=c.filter((x,k)=>c.findIndex(y=>Math.abs(y.amount-x.amount)<0.01)===k);
-    if(u.length===1){out.netEx=u[0].amount;out.found.netEx=1;}else if(u.length>1){out.cands=u.slice(0,6);out.candsFor="netEx";}
-    const ti=uniqA(lines.filter(l=>/(inkl|incl)/i.test(l)&&word.test(l)).map(l=>{const v=nums(l);return v[v.length-1];}).filter(v=>v>=100));
-    if(ti.length===1){out.totIn=ti[0];out.found.totIn=1;}}
-  /* Cash discount (Rox 20.12.2026): a line with «Skonto», a percentage and an amount in CHF means the discount is deducted in the
-     offer's total; that amount (skoFr) gives the contract sum before cash discount. A percentage without such a line means
-     the discount stands only in the payment terms: arkitecton deducts it itself and says so. Lines without a percentage
-     («Unberechtigte Skontoabzüge werden nachbelastet») trigger nothing. */
-  const skl=lines.find(l=>/skonto/i.test(l)&&/%/.test(l)&&nums(l).length);
-  if(skl){out.skoInTot=1;const v=nums(skl);out.skoFr=r2(Math.abs(v[v.length-1]));out.found.skoFr=1;}
-  else if((+out.skonto||0)>0&&lines.some(l=>/skonto/i.test(l)&&/%/.test(l)))out.skoInTot=0;
-  /* the amount before discount only when the offer shows it with «brutto»; never calculated back (Rox 20.12.2026).
-     Without discount and cash discount the total excl. VAT is that amount. Otherwise the field stays empty: «nicht ausgewiesen». */
-  const br=uniqA(lines.filter(l=>/brutto/i.test(l)&&!/(inkl|incl)/i.test(l)).map(l=>{const v=nums(l);return v[v.length-1];}).filter(v=>v>=100&&(out.netEx==null||v>=out.netEx-0.01&&v<=out.netEx*1.6)));
-  const disc=(+out.rabatt||0)>0||(+out.skonto||0)>0&&out.skoInTot!==0;
-  if(br.length){const v=out.netEx!=null?br.sort((x,y)=>x-y)[0]:br.length===1?br[0]:null;if(v!=null){out.amount=v;out.found.amount=1;}}
-  else if(!disc&&out.netEx!=null){out.amount=r2(out.netEx-(out.spesen&&out.spesen<out.netEx?out.spesen:0));out.found.amount=1;}
-  if(out.amount==null&&(out.netEx!=null||out.cands))out.amountNA=1;
+  /* Every offer follows the same chain (Rox 20.12.2026):
+       Brutto − Rabatt = Netto − Skonto = Betrag exkl. MWST + MWST = Total inkl. MWST
+     It is read as one structure, from the numbers that add up (10 Rappen per step), not line by line: labels and amounts may
+     stand apart, as in table layouts. Discount or cash discount may be missing: then the step is 0. A step counts only when
+     both its numbers stand in the offer and the deduction is a round percentage (steps of 0.25 %) of the amount before it.
+     From the chain: amount before discount = Brutto, contract sum = Netto, comparison and ranking = Total inkl. MWST.
+     No chain, nothing is taken over silently: «Beträge prüfen» (check). */
+  const pcts=[];for(let k=1;k<=120;k++)pcts.push(k/4);
+  /* a step back from x: the amount before (n) stands in the offer, and the deduction (d) either stands there too or its percentage
+     is written in the offer; total and VAT of the chain are never reused as a step */
+  const back=(x,maxP,readP,not)=>{let best=null;
+    for(const p of pcts){if(p>maxP)break;const n=near(x/(1-p/100),0.15);if(n==null||n<=x||not.some(v=>Math.abs(v-n)<0.01))continue;const d=r2(n-x);
+      const said=readP!=null&&Math.abs(readP-p)<1e-9;
+      if(Math.abs(d-n*p/100)>0.10+1e-9||not.some(v=>Math.abs(v-d)<0.01)||(!said&&near(d,0.10)==null))continue;const sc=said?0:1;if(!best||sc<best.sc)best={n,d,p,sc};}
+    return best;};
+  if(tri){out.netEx=tri.x;out.mwB=tri.m;out.totIn=tri.y;out.mwst=tri.rate;out.found.netEx=out.found.mwB=out.found.totIn=1;
+    const not=[tri.y,tri.m];let sk=back(tri.x,5,out.skonto,not),net=sk?sk.n:tri.x,rb=back(net,30,out.rabatt,not);
+    /* one step only: it is the discount, not the cash discount, when the offer names this percentage as «Rabatt» and not as «Skonto» */
+    if(sk&&!rb&&out.rabatt!=null&&Math.abs(out.rabatt-sk.p)<1e-9&&!(out.skonto!=null&&Math.abs(out.skonto-sk.p)<1e-9)){rb=sk;sk=null;net=tri.x;}
+    out.netto=net;out.amount=rb?rb.n:net;out.found.amount=1;
+    if(rb){out.rabatt=rb.p;out.rabFr=rb.d;out.found.rabatt=1;}else{delete out.rabatt;delete out.found.rabatt;}
+    /* cash discount in the chain: deducted. Only in the payment terms (a percentage next to «Skonto», not in the chain):
+       arkitecton deducts it itself and says so. «Skonto» without a percentage triggers nothing. */
+    if(sk){out.skonto=sk.p;out.skoFr=sk.d;out.skoInTot=1;out.found.skonto=out.found.skoFr=1;}
+    else if((+out.skonto||0)>0&&lines.some(l=>/skonto/i.test(l)&&/%/.test(l)))out.skoInTot=0;
+    else{delete out.skonto;delete out.found.skonto;delete out.skoDays;}}
+  else{out.check=1;delete out.rabatt;delete out.skonto;delete out.found.rabatt;delete out.found.skonto;}
   if(out.spesen&&out.amount&&out.spesen>=out.amount){delete out.spesen;delete out.found.spesen;}
   return out;}
 /* the firm's details from its offer letterhead: only fills what arkitecton does not know yet */
@@ -503,6 +507,7 @@ async function readOffer(file,qid,fid){
   /* address, phone, email and IBAN of the firm come from the offer: no more typing them in */
   let filled=[];if(lines&&lines.length){const k=K(f.k),gf=guessFirm(lines);if(k)Object.keys(gf).forEach(x=>{if(!k[x]&&gf[x]){k[x]=gf[x];filled.push(x);}});}
   const read=kind==="img"?L("Foto als Dokument abgelegt. Texterkennung von Fotos kommt mit dem Server; bitte den Betrag eintragen.","Photo stored as a document. Reading photos comes with the server; please enter the amount."):
+    g.check?L("Beträge prüfen: Die Beträge der Offerte ergeben keine vollständige Kette (Brutto, Rabatt, Netto, Skonto, exkl. MWST, MWST, inkl. MWST). Nichts übernommen, bitte eintragen.","Check the amounts: the offer's amounts do not form a complete chain. Nothing taken over, please enter them."):
     g.cands?L("Mehrere Beträge gefunden. Bitte den Offertbetrag ohne MWST antippen und die übrigen Angaben prüfen.","Several amounts found. Please tap the offer amount excl. VAT and check the other details."):
     g.amount||g.totIn||g.netEx?L(`${n} Angaben erkannt. Bitte prüfen und bestätigen.`,`${n} details recognised. Please check and confirm.`):L("Im Dokument wurde kein Betrag gefunden. Bitte eintragen.","No amount found in the document. Please enter it.");
   const fl=filled.length?L(" Firmenangaben übernommen: "," Firm details taken over: ")+filled.map(x=>({street:L("Strasse","street"),zip:L("PLZ","postcode"),city:L("Ort","town"),phone:L("Telefon","phone"),email:"E-Mail",iban:"IBAN"})[x]).join(", ")+".":"";

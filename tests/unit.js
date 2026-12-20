@@ -295,11 +295,14 @@ test("Offerte lesen (Rox 20.12.2026): Regel 6 zuerst, Formate, drei Beträge lau
   /* nur erfundene Zahlen, nie Werte aus echten Offerten */
   const g=guessOffer(["9999 Musterdorf","Offerte 1234567","Total exkl. MWSt 4.250,00","+MWSt 8,1 % 344,25","Total inkl. MWSt 4.594,25"]);
   eq(g.netEx,4250,"Total exkl. aus Betrag + MWST = Total inkl., deutsches Format");eq(g.mwB,344.25,"MWST-Betrag");eq(g.totIn,4594.25,"Total inkl.");eq(g.amount,4250,"ohne Rabatt ist das Total der Betrag vor Rabatt");
-  const h=guessOffer(["Brutto-Betrag 50'000.00","Rabatt 5 % -2'500.00","Skonto 2 % -950.00","Nettobetrag 2 46'550.00","MWST 8.1 % 3'770.55","Total inkl. MWST 50'320.55"]);
-  eq(h.netEx,46550,"Total nach Rabatt und Skonto laut Offerte");eq(h.amount,50000,"Brutto nur, wenn ausgewiesen");
+  /* Kette (Rox 20.12.2026): Brutto − Rabatt = Netto − Skonto = exkl. MWST + MWST = inkl. MWST, auch wenn Bezeichnungen und Beträge getrennt stehen */
+  const h=guessOffer(["Brutto Rabatt Netto Skonto Netto exkl. MWST MWST Total inkl. MWST","50'000.00 -2'500.00 47'500.00 -950.00 46'550.00 3'770.55 50'320.55"]);
+  eq(h.netEx,46550,"exkl. MWST aus der Kette");eq(h.amount,50000,"Betrag vor Rabatt = Brutto");eq(h.netto,47500,"Netto = Werkvertragssumme");eq(h.rabatt,5,"Rabatt aus der Kette");eq(h.skonto,2,"Skonto aus der Kette");eq(h.skoInTot,1,"Skonto in der Kette: abgezogen");
   const k=guessOffer(["Angebot Netto exkl. MWST 12'000.00","Rabatt 5 %","MWST 8.1 % 972.00","Total inkl. MWST 12'972.00"]);
-  eq(k.netEx,12000,"Netto heisst nicht vor Rabatt");yes(k.amount==null&&k.amountNA===1,"Betrag vor Rabatt nicht zurückgerechnet: nicht ausgewiesen");
-  yes(guessOffer(["Total exkl. MWST 7'000.00 (1'200.00)"]).netEx===7000,"Beträge in Klammern sind optional");
+  eq(k.netEx,12000,"Netto heisst nicht vor Rabatt");yes(k.amount===12000&&k.rabatt==null,"Rabatt nicht in der Kette: Schritt 0");
+  const r=guessOffer(["Total exkl. MWST 20'000.00","Rabatt 5 % -1'000.00","Total 19'000.00","MWST 8.1 % 1'539.00","Total inkl. MWST 20'539.00"]);yes(r.amount===20000&&r.rabatt===5&&r.skonto==null,"ein Schritt, als Rabatt bezeichnet: Rabatt, nicht Skonto");
+  yes(guessOffer(["Total exkl. MWST 7'000.00","Total inkl. MWST 7'500.00"]).check===1,"keine vollständige Kette: Beträge prüfen, nichts übernommen");
+  yes(guessOffer(["Total exkl. MWST 7'000.00 (1'200.00)","MWST 8.1 % 567.00","Total inkl. MWST 7'567.00"]).netEx===7000,"Beträge in Klammern sind optional");
   const c=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5138});
   eq(c.totSk,5138,"Rangfolge mit dem Total inkl. MWST laut Offerte");yes(c.kdiff==null,"eigene Rechnung weicht höchstens 10 Rappen ab: kein Hinweis");
   const d=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5200});yes(d.kdiff!=null&&d.kdiff<0,"mehr als 10 Rappen: Hinweis");

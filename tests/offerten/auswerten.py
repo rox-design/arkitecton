@@ -27,7 +27,7 @@ from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-FASSUNGEN = [("main", "origin/main"), ("test-feedback", "origin/test-feedback"), ("offerten-lesen", "origin/offerten-lesen")]
+FASSUNGEN = [("main", "origin/main"), ("test-feedback", "origin/test-feedback"), ("offerten-lesen", "offerten-lesen")]
 FELDER = [  # Schlüssel, Bezeichnung in der Vorlage, Art
     # a) Betrag vor Rabatt, so wie die App ihn ins Feld «Offertbetrag» schreibt
     ("brutto", "Brutto exkl. MWST", "chf"),

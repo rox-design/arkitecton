@@ -425,9 +425,12 @@ function guessOffer(lines){
      2. 1'390.01, 1’390.01, 1.390,01 and 1390.01 mean the same; a space is no thousands separator (two numbers grew into one).
      1./3. An amount has exactly two decimals: postcodes, phone, offer and project numbers have none and drop out.
      Amounts in brackets are optional positions and not part of the total. */
-  const numRe=/(\(?)(?<![\d'’ʼ.,])(\d{1,3}(?:(['’ʼ])\d{3})(?:\3\d{3})*|\d{1,3}(?:\.\d{3})+(?=,)|\d+)([.,])(\d{2})(?!\d|[.,]\d)/g;
-  const nums=t=>[...String(t).matchAll(numRe)].filter(m=>!m[1]&&!(m[4]==="."&&/^\d{1,3}(\.\d{3})+$/.test(m[2]))&&!(m[3]&&m[4]===","))
-    .map(m=>Number(m[2].replace(/['’ʼ.]/g,"")+"."+m[5]));
+  /* A narrow or protected space counts as thousands separator when the whole number uses it (31 527.35, test 12.12.2026).
+     A plain space never does: pdf.js joins table columns with it, so «120 500.00» are two numbers.
+     A three-digit number right after «digit space» is left out: it may be the rest of «31 527.35», never read as 527.35. */
+  const numRe=/(\(?)(?<![\d'’ʼ.,])(\d{1,3}(?:(['’ʼ\u00A0\u202F\u2009])\d{3})(?:\3\d{3})*|\d{1,3}(?:\.\d{3})+(?=,)|\d+)([.,])(\d{2})(?!\d|[.,]\d)/g;
+  const nums=t=>{t=String(t);return [...t.matchAll(numRe)].filter(m=>!m[1]&&!(m[3]&&m[4]===","&&/['’ʼ]/.test(m[3]))&&!(/^\d{3}$/.test(m[2])&&/\d[ \u00A0\u202F\u2009]$/.test(t.slice(0,m.index))))
+    .map(m=>Number(m[2].replace(/['’ʼ.\u00A0\u202F\u2009]/g,"")+"."+m[5]));};
   const isEx=l=>/(exkl|ohne|excl|zzgl|zuzügl)/i.test(l),isIn=l=>/(inkl|incl)/i.test(l)||/(mwst|mehrwertsteuer)/i.test(l)&&!isEx(l);
   const spl=lines.filter(l=>/(fahrt|übernachtung|uebernachtung|reise|spesen|hotel)/i.test(l)&&nums(l).length);
   if(spl.length){const sp=spl.map(l=>Math.max(...nums(l))).reduce((x,y)=>x+y,0);if(sp>0){out.spesen=r2(sp);out.found.spesen=1;}}
@@ -452,7 +455,7 @@ function guessOffer(lines){
   const br=uniqA(lines.filter(l=>/brutto/i.test(l)&&!/(inkl|incl)/i.test(l)).map(l=>{const v=nums(l);return v[v.length-1];}).filter(v=>v>=100&&(out.netEx==null||v>=out.netEx-0.01&&v<=out.netEx*1.6)));
   const disc=(+out.rabatt||0)>0||(+out.skonto||0)>0;
   if(br.length){const v=out.netEx!=null?br.sort((x,y)=>x-y)[0]:br.length===1?br[0]:null;if(v!=null){out.amount=v;out.found.amount=1;}}
-  else if(!disc&&out.netEx!=null){out.amount=out.netEx;out.found.amount=1;}
+  else if(!disc&&out.netEx!=null){out.amount=r2(out.netEx-(out.spesen&&out.spesen<out.netEx?out.spesen:0));out.found.amount=1;}
   if(out.amount==null&&(out.netEx!=null||out.cands))out.amountNA=1;
   if(out.spesen&&out.amount&&out.spesen>=out.amount){delete out.spesen;delete out.found.spesen;}
   return out;}

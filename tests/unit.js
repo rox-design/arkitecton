@@ -291,6 +291,19 @@ test("Offertvergleich: Rangfolge netto nach Skonto, «nicht komplett» am Schlus
   eq(qRankOld(q).join(""),"cab","alte Rangfolge ohne Skonto");
   q.rk0=["a","b","c"];yes(qRankChanged(q),"geänderte Rangfolge erkannt");q.rk0ok="x";yes(!qRankChanged(q),"nach «Verstanden» kein Hinweis mehr");
   const q2={firms:q.firms.slice(0,2),rk0:["b","a"]};yes(!qRankChanged(q2),"gleiche Rangfolge: kein Hinweis");});
+test("Offerte lesen (Rox 20.12.2026): Regel 6 zuerst, Formate, drei Beträge laut Offerte, eigene Rechnung nur Kontrolle",()=>{
+  /* nur erfundene Zahlen, nie Werte aus echten Offerten */
+  const g=guessOffer(["9999 Musterdorf","Offerte 1234567","Total exkl. MWSt 4.250,00","+MWSt 8,1 % 344,25","Total inkl. MWSt 4.594,25"]);
+  eq(g.netEx,4250,"Total exkl. aus Betrag + MWST = Total inkl., deutsches Format");eq(g.mwB,344.25,"MWST-Betrag");eq(g.totIn,4594.25,"Total inkl.");eq(g.amount,4250,"ohne Rabatt ist das Total der Betrag vor Rabatt");
+  const h=guessOffer(["Brutto-Betrag 50'000.00","Rabatt 5 % -2'500.00","Skonto 2 % -950.00","Nettobetrag 2 46'550.00","MWST 8.1 % 3'770.55","Total inkl. MWST 50'320.55"]);
+  eq(h.netEx,46550,"Total nach Rabatt und Skonto laut Offerte");eq(h.amount,50000,"Brutto nur, wenn ausgewiesen");
+  const k=guessOffer(["Angebot Netto exkl. MWST 12'000.00","Rabatt 5 %","MWST 8.1 % 972.00","Total inkl. MWST 12'972.00"]);
+  eq(k.netEx,12000,"Netto heisst nicht vor Rabatt");yes(k.amount==null&&k.amountNA===1,"Betrag vor Rabatt nicht zurückgerechnet: nicht ausgewiesen");
+  yes(guessOffer(["Total exkl. MWST 7'000.00 (1'200.00)"]).netEx===7000,"Beträge in Klammern sind optional");
+  const c=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5138});
+  eq(c.totSk,5138,"Rangfolge mit dem Total inkl. MWST laut Offerte");yes(c.kdiff==null,"eigene Rechnung weicht höchstens 10 Rappen ab: kein Hinweis");
+  const d=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5200});yes(d.kdiff!=null&&d.kdiff<0,"mehr als 10 Rappen: Hinweis");
+  const e=qCalc({amount:null,skonto:0,mwst:8.1,netEx:1000,mwB:81,totIn:1081});eq(e.tot,1081,"ohne Betrag vor Rabatt und ohne Skonto: Werkvertrag mit dem Total laut Offerte");yes(e.kdiff==null,"ohne Betrag vor Rabatt keine Kontrolle");});
 test("Mahnung: Jetzt schon mahnen, möglich ab (B39)",()=>{D=base();D.settings={rem:[60,90,120],feeTerm:30};
   const f={id:"h1",pid:"p1",no:"2026-019",date:addDays(iso(TODAY),-36),term:30,lines:[{t:"A",q:1,u:"p",p:1000}],vat:false,rem:[],paid:null};D.fees=[f];
   eq(remDue(f),0,"laut Einstellung noch nicht fällig");eq(remEarly(f),1,"überfällig: jetzt schon mahnen möglich");eq(remFrom(f),addDays(f.date,60),"ab dem Datum der Einstellung");

@@ -24,9 +24,19 @@ function qCalc(o){const a=+o.amount||0,sp=+o.spesen||0,vr=o.mwst==null||o.mwst==
   /* the three amounts as the offer shows them (Rox 20.12.2026): total excl. VAT after discount and cash discount, VAT, total incl. VAT.
      The ranking uses the total incl. VAT, the amount that is paid. arkitecton's own calculation stays as a control only:
      more than 10 Rappen apart gives a hint (kdiff). Without the amount before discount there is no control. */
-  if(+o.totIn>0){const own=a>0?totSk:null;r.netSk=+o.netEx>0?r2(+o.netEx):r2(+o.totIn-(+o.mwB||0));r.mwSk=+o.mwB>=0&&o.mwB!=null?r2(+o.mwB):r2(+o.totIn-r.netSk);r.totSk=r2(+o.totIn);
-    r.kdiff=own!=null&&Math.abs(own-r.totSk)>0.10+1e-9?r2(own-r.totSk):null;r.offer=1;
-    if(!(a>0)){r.a=null;if(!((+o.skonto||0)>0||(+o.skontoFr||0)>0)){r.net=r.netWV=r.netSk;r.mw=r.mwWV=r.mwSk;r.tot=r.totWV=r.totSk;}}}
+  if(+o.totIn>0){const own=a>0?totSk:null,ex=+o.netEx>0?r2(+o.netEx):r2(+o.totIn-(+o.mwB||0)),mb=o.mwB!=null&&+o.mwB>=0?r2(+o.mwB):r2(+o.totIn-ex),rate=+(o.mwst==null||o.mwst===""?8.1:o.mwst);
+    r.offer=1;if(!(a>0))r.a=null;
+    /* Skonto is always deducted for comparison, ranking and award proposal (Rox 20.12.2026). */
+    const skP=+o.skonto||0;
+    if(o.skoInTot===0&&skP>0){r.skoSelf=r05(ex*skP/100);r.netSk=r2(ex-r.skoSelf);r.mwSk=r05(r.netSk*rate/100);r.totSk=r2(r.netSk+r.mwSk);
+      r.net=r.netWV=ex;r.mw=r.mwWV=mb;r.tot=r.totWV=r2(+o.totIn);r.sko=r.skoSelf;}
+    else{r.netSk=ex;r.mwSk=mb;r.totSk=r2(+o.totIn);
+      /* contract and invoice check: after discount, before cash discount; from the two amounts the offer shows, never from percentages */
+      if(o.skoInTot===1){if(+o.skoFr>0){r.netWV=r.net=r2(ex+(+o.skoFr));r.mwWV=r.mw=r05(r.netWV*rate/100);r.totWV=r.tot=r2(r.netWV+r.mwWV);r.sko=r2(+o.skoFr);}
+        else if(+o.wvSum>0){r.totWV=r.tot=r2(+o.wvSum);r.netWV=r.net=r2(r.totWV/(1+rate/100));r.mwWV=r.mw=r2(r.totWV-r.netWV);}
+        else{r.netWV=r.mwWV=r.totWV=null;r.net=ex;r.mw=mb;r.tot=r.totSk;r.wvOpen=1;}}
+      else{r.net=r.netWV=ex;r.mw=r.mwWV=mb;r.tot=r.totWV=r2(+o.totIn);}}
+    r.kdiff=own!=null&&Math.abs(own-r.totSk)>0.10+1e-9?r2(own-r.totSk):null;}
   return r;}
 /* the amount without cash discount, shown small below «netto nach Skonto» */
 const skLine=x=>x&&x.sko?L("ohne Skonto ","without cash discount ")+nf2.format(x.tot):"";
@@ -120,7 +130,7 @@ function quoteHTML(){
     const dl=has&&low?x.totSk-low:null,cmpL=dl==null?"":Math.abs(dl)<0.005?(qRefComplete(q)?L("günstigste komplette Offerte","cheapest complete offer"):L("günstigste Offerte","cheapest offer")):`${dl>0?"+":"-"} ${nf1(Math.abs(dl)/low*100)} % (${nf2.format(Math.abs(dl))}) `+qRefLab(q);
     const tag=isAw?`<span class="qtag aw">${L("Zuschlag","Awarded")}</span>`:isRec?`<span class="qtag">${L("Empfehlung","Recommended")}</span>`:"";
     const main=`<span class="qrk" aria-hidden="true">${has&&!off?i+1:""}</span><span class="qm"><span class="qnm">${esc(qFirmName(f))}${tag}</span><small>${esc(meta)}</small></span>`
-      +(has?`<span class="qv"><b class="${x.totSk>av?"l-crit":""}">${nf2.format(x.totSk)}</b>${x.sko?`<small>${esc(skLine(x))}</small>`:""}<small>${esc(cmpL)}</small><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small>${x.kdiff!=null?`<small class="l-crit">${esc(L("Eigene Rechnung weicht ab um ","Own calculation differs by ")+(x.kdiff>0?"+ ":"- ")+nf2.format(Math.abs(x.kdiff)))}</small>`:""}</span>`:off||!f.reqSent?"":`<span class="qv"><small class="qpend${f.reqSent&&f.due&&f.due<iso(TODAY)?" l-crit":""}">${f.reqSent?(f.due&&f.due<iso(TODAY)?L("überfällig","overdue"):L("ausstehend","outstanding")):L("nicht gesendet","not sent")}</small></span>`);
+      +(has?`<span class="qv"><b class="${x.totSk>av?"l-crit":""}">${nf2.format(x.totSk)}</b>${x.sko?`<small>${esc(skLine(x))}</small>`:""}<small>${esc(cmpL)}</small><small class="${dv>0?"l-crit":""}">${esc(cmp)}</small>${x.skoSelf?`<small>${esc(L(`${pf(f.skonto)} % Skonto laut Zahlungskondition abgezogen`,`${pf(f.skonto)} % cash discount deducted as per payment terms`))}</small>`:""}${x.kdiff!=null?`<small class="l-crit">${esc(L("Eigene Rechnung weicht ab um ","Own calculation differs by ")+(x.kdiff>0?"+ ":"- ")+nf2.format(Math.abs(x.kdiff)))}</small>`:""}</span>`:off||!f.reqSent?"":`<span class="qv"><small class="qpend${f.reqSent&&f.due&&f.due<iso(TODAY)?" l-crit":""}">${f.reqSent?(f.due&&f.due<iso(TODAY)?L("überfällig","overdue"):L("ausstehend","outstanding")):L("nicht gesendet","not sent")}</small></span>`);
     const body=pick?`<button type="button" class="qpick" data-act="q-rec" data-id="${q.id}" data-c="${f.id}" aria-pressed="${isRec}" aria-label="${esc(qFirmName(f)+L(" als Empfehlung markieren"," mark as recommended"))}">${main}</button>`:`<div class="qpick">${main}</div>`;
     const b=(act,t,pri)=>`<button type="button" class="btn sm${pri?" primary":""}" data-act="${act}" data-id="${q.id}" data-c="${f.id}">${t}</button>`;
     const upl=()=>`<label class="btn sm">${L("Offerte hochladen","Upload offer")}<input type="file" accept=".pdf,application/pdf,.xlsx,.xls,.csv,image/*" data-imp="qoffer" data-id="${q.id}|${f.id}"></label>`;
@@ -337,7 +347,9 @@ function erfFormDef(F){
   if(F.f==="q-award"){const q=QT(F.id);if(!q||!q.dec)return null;const f=QFIRM(q,q.dec.fid);if(!f)return null;const c=qCalc(f);
     return {title:L("Werkvertrag erstellen","Create contract"),save:L("Werkvertrag erstellen","Create contract"),
       body:fctx(esc(qFirmName(f))+" · "+esc(qName(q)))
-        +`<div class="f wide"><dl class="kv"><dt>${L("Entscheid der Bauherrschaft","Client's decision")}</dt><dd>${fdate(q.dec.d)}${q.dec.note?" · "+esc(q.dec.note):""}</dd><dt>${L("Werkpreis inkl. MWST","Contract price incl. VAT")}</dt><dd>CHF ${nf2.format(c.totWV)}</dd>${c.rab?`<dt>${L("Rabatt","Discount")}</dt><dd>${+f.rabattFr>0?"Fr. "+nf2.format(c.rab):pf(f.rabatt)+" %"} ${L("abgezogen","deducted")}</dd>`:""}${c.abz?`<dt>${L("Allgemeiner Abzug","General deduction")}</dt><dd>Fr. ${nf2.format(c.abz)} ${L("abgezogen","deducted")}</dd>`:""}${c.sko?`<dt>${L("Skonto","Cash discount")}</dt><dd>${pf(f.skonto)} % ${f.skoDays?L("bei Zahlung innert "+f.skoDays+" Tagen","if paid within "+f.skoDays+" days"):L("laut Offerte","per offer")}, ${L("nicht abgezogen","not deducted")}</dd>`:""}${c.sp?`<dt>${L("Spesen","Expenses")}</dt><dd>${L("nach effektivem Aufwand","as effectively spent")}</dd>`:""}</dl></div>`
+        +`<div class="f wide"><dl class="kv"><dt>${L("Entscheid der Bauherrschaft","Client's decision")}</dt><dd>${fdate(q.dec.d)}${q.dec.note?" · "+esc(q.dec.note):""}</dd><dt>${L("Werkpreis inkl. MWST","Contract price incl. VAT")}</dt><dd>${c.totWV==null?L("in der Offerte nicht ausgewiesen","not shown in the offer"):"CHF "+nf2.format(c.totWV)}</dd>${c.rab?`<dt>${L("Rabatt","Discount")}</dt><dd>${+f.rabattFr>0?"Fr. "+nf2.format(c.rab):pf(f.rabatt)+" %"} ${L("abgezogen","deducted")}</dd>`:""}${c.abz?`<dt>${L("Allgemeiner Abzug","General deduction")}</dt><dd>Fr. ${nf2.format(c.abz)} ${L("abgezogen","deducted")}</dd>`:""}${c.sko?`<dt>${L("Skonto","Cash discount")}</dt><dd>${pf(f.skonto)} % ${f.skoDays?L("bei Zahlung innert "+f.skoDays+" Tagen","if paid within "+f.skoDays+" days"):L("laut Offerte","per offer")}, ${L("nicht abgezogen","not deducted")}</dd>`:""}${c.sp?`<dt>${L("Spesen","Expenses")}</dt><dd>${L("nach effektivem Aufwand","as effectively spent")}</dd>`:""}</dl></div>`
+        /* the offer shows only the total after cash discount without the discount in CHF: the office enters the sum (Rox 20.12.2026) */
+        +(c.totWV==null?fld("fWVS",L("Werkvertragssumme inkl. MWST, vor Skonto","Contract sum incl. VAT, before cash discount"),"",{mode:"decimal",req:1,hint:L("Die Offerte weist nur das Total nach Skonto aus. Summe vor Skonto eintragen.","The offer only shows the total after cash discount. Enter the sum before cash discount.")}):"")
         +fld("fRet",L("Rückbehalt in %","Retention in %"),SET().ret,{mode:"decimal",hint:L("Aus den Einstellungen.","From the settings.")})
         +`<p class="hint wide">${L("arkitecton erstellt den Werkvertrag nach SIA-Norm 118 mit der Offerte im Anhang und bereitet die Mail an die Firma vor.","arkitecton creates the contract based on SIA 118 with the offer attached and prepares the email to the firm.")}</p>`};}
   if(F.f==="person"&&!F.id){return null;}
@@ -347,7 +359,9 @@ function qCalcUpdate(){const el=document.getElementById("qCalc");if(!el)return;c
   /* with the offer's own amounts these are shown; arkitecton's calculation is only the control (Rox 20.12.2026) */
   if(c.offer){el.innerHTML=ln(L("Offerte vor Rabatt","Offer before discount"),c.a==null?L("nicht ausgewiesen","not shown"):nf2.format(c.a))
       +ln(L("Total exkl. MWST laut Offerte","Total excl. VAT as per offer"),nf2.format(c.netSk))+ln(L("MWST laut Offerte","VAT as per offer"),nf2.format(c.mwSk))
-      +ln(L("Total inkl. MWST laut Offerte","Total incl. VAT as per offer"),"CHF "+nf2.format(c.totSk),"tot")
+      +(c.skoSelf?ln(L(`${pf(o.skonto)} % Skonto laut Zahlungskondition abgezogen`,`${pf(o.skonto)} % cash discount deducted as per payment terms`),"− "+nf2.format(c.skoSelf))+ln(L("Total inkl. MWST nach Skonto","Total incl. VAT after cash discount"),"CHF "+nf2.format(c.totSk),"tot")
+        :ln(L("Total inkl. MWST laut Offerte","Total incl. VAT as per offer"),"CHF "+nf2.format(c.totSk),"tot"))
+      +(c.wvOpen?ln(L("Werkvertragssumme vor Skonto","Contract sum before cash discount"),L("nicht ausgewiesen, beim Werkvertrag eintragen","not shown, enter with the contract"),"sub"):c.totWV!=null&&Math.abs(c.totWV-c.totSk)>0.004?ln(L("vor Skonto (Werkvertrag)","before cash discount (contract)"),nf2.format(c.totWV),"sub"):"")
       +(c.kdiff!=null?ln(L("Eigene Rechnung weicht ab um","Own calculation differs by"),(c.kdiff>0?"+ ":"- ")+nf2.format(Math.abs(c.kdiff)),"warn"):"");}
   else el.innerHTML=ln(L("Offerte","Offer"),nf2.format(c.a))+ln(fr?L("Rabatt CHF","Discount CHF"):L("Rabatt ","Discount ")+pf(o.rabatt)+" %","− "+nf2.format(c.rab))+ln(skoTxt(o),"− "+nf2.format(c.sko))
     +(c.abz?ln(abzTxt(o),"− "+nf2.format(c.abz)):"")+(c.sp?ln(L("Spesen, ohne Rabatt","Expenses, no discount"),"+ "+nf2.format(c.sp)):"")
@@ -381,7 +395,7 @@ function erfSubmit(F,fail,backTo){
     const fr=val("fQRu")==="chf",rfr=fr?Math.max(0,num(val("fQRv"))||0):null;
     snap();const dr=S.qDraft&&S.qDraft.fid===f.id?S.qDraft:{};
     if(none)Object.assign(f,{status:eg});
-    else Object.assign(f,{status:"erhalten",amount:a>0?r2(a):null,amountNA:!(a>0)&&!!dr.amountNA,netEx:num(val("fQNx"))>0?r2(num(val("fQNx"))):null,mwB:num(val("fQMb"))!=null&&ti>0?r2(num(val("fQMb"))):null,totIn:ti>0?r2(ti):null,spesen:r2(num(val("fQSp"))||0),rabatt:fr?0:pctIn("fQRv"),rabattFr:fr&&rfr>0?r2(rfr):null,skonto:val("fQSu")==="chf"?0:pctIn("fQSv"),skontoFr:val("fQSu")==="chf"&&num(val("fQSv"))>0?r2(num(val("fQSv"))):null,skoDays:parseInt(val("fQSD"),10)||null,
+    else Object.assign(f,{status:"erhalten",amount:a>0?r2(a):null,amountNA:!(a>0)&&!!dr.amountNA,skoInTot:dr.skoInTot!=null?dr.skoInTot:(f.skoInTot!=null?f.skoInTot:null),skoFr:dr.skoFr!=null?dr.skoFr:(f.skoFr||null),netEx:num(val("fQNx"))>0?r2(num(val("fQNx"))):null,mwB:num(val("fQMb"))!=null&&ti>0?r2(num(val("fQMb"))):null,totIn:ti>0?r2(ti):null,spesen:r2(num(val("fQSp"))||0),rabatt:fr?0:pctIn("fQRv"),rabattFr:fr&&rfr>0?r2(rfr):null,skonto:val("fQSu")==="chf"?0:pctIn("fQSv"),skontoFr:val("fQSu")==="chf"&&num(val("fQSv"))>0?r2(num(val("fQSv"))):null,skoDays:parseInt(val("fQSD"),10)||null,
       abzug:val("fQAu")==="pct"?0:r2(Math.abs(num(val("fQAb"))||0)),abzugPct:val("fQAu")==="pct"&&pctIn("fQAb")>0?pctIn("fQAb"):null,
       mwst:num(val("fQM"))==null?8.1:num(val("fQM")),date:val("fQD")||iso(TODAY),contact:(val("fQC")||"").trim(),bem:val("fQB")||"k",note:val("fQN")});
     if(dr.doc)f.doc=dr.doc;const st=num(val("fQStaff")),k=K(f.k);if(k&&st>0){k.staff=Math.round(st);f.staff=k.staff;}
@@ -405,8 +419,10 @@ function erfSubmit(F,fail,backTo){
     snap();const ch=q.dec&&(q.dec.fid!==fid||q.dec.d!==d||q.dec.src!==src),doc=(S.qDecDoc&&S.qDecDoc.qid===q.id?S.qDecDoc.did:null)||(q.dec&&q.dec.doc)||null;S.qDecDoc=null;
     q.dec={fid,d,src,note,doc};(q.log=q.log||[]).push({d:iso(TODAY),k:ch?"decchg":"dec",fid,dd:d,src,doc,note});saveData();
     S.form=null;S.quote=q.id;render();renderOverlay();return toast(L("Zuschlag an ","Awarded to ")+qFirmName(QFIRM(q,fid))+L(" erfasst · jetzt Werkvertrag erstellen"," recorded · now create the contract"),0,0,1);}
-  if(F.f==="q-award"){if(!q.dec)return fail(L("Zuerst den Entscheid der Bauherrschaft erfassen.","First record the client's decision."));const f=QFIRM(q,q.dec.fid);if(!f)return fail(L("Firma fehlt.","Firm missing."));const c=qCalc(f),rt=num(val("fRet"));
-    snap();withP(q.pid,()=>ensureBkp(q.bkp));const w={id:newId("w"),pid:q.pid,k:f.k,bkp:q.bkp,sum:c.totWV,ret:rt!=null&&rt>=0?rt:SET().ret,offer:null,quote:q.id,no:wvNext(q.pid)};if(f.doc){const dd=DOCS().find(x=>x.id===f.doc);w.offerPdf={doc:f.doc,sum:r2(c.a),date:f.date||iso(TODAY),name:dd?dd.name:""};}D.contracts.push(w);
+  if(F.f==="q-award"){if(!q.dec)return fail(L("Zuerst den Entscheid der Bauherrschaft erfassen.","First record the client's decision."));const f=QFIRM(q,q.dec.fid);if(!f)return fail(L("Firma fehlt.","Firm missing."));const rt=num(val("fRet"));
+    if(qCalc(f).totWV==null){const ws=num(val("fWVS"));if(!(ws>0))return fail(L("Werkvertragssumme vor Skonto eintragen.","Enter the contract sum before cash discount."),"fWVS");f.wvSum=r2(ws);}
+    const c=qCalc(f);
+    snap();withP(q.pid,()=>ensureBkp(q.bkp));const w={id:newId("w"),pid:q.pid,k:f.k,bkp:q.bkp,sum:c.totWV,ret:rt!=null&&rt>=0?rt:SET().ret,offer:null,quote:q.id,no:wvNext(q.pid)};if(f.doc){const dd=DOCS().find(x=>x.id===f.doc);w.offerPdf={doc:f.doc,sum:r2(c.a!=null?c.a:c.netSk),date:f.date||iso(TODAY),name:dd?dd.name:""};}D.contracts.push(w);
     Object.assign(q,{award:f.id,awardDate:q.dec.d,w:w.id});(q.log=q.log||[]).push({d:iso(TODAY),k:"wvnew",fid:f.id});saveData();
     S.form=null;S.quote=q.id;contractPDF(q,{download:false}).catch(()=>{});mailOpen(mailWV(q));render();return toast(L("Werkvertrag für ","Contract for ")+qFirmName(f)+L(" erstellt"," created"),0,0,1);}
 }
@@ -425,9 +441,9 @@ function guessOffer(lines){
      2. 1'390.01, 1’390.01, 1.390,01 and 1390.01 mean the same; a space is no thousands separator (two numbers grew into one).
      1./3. An amount has exactly two decimals: postcodes, phone, offer and project numbers have none and drop out.
      Amounts in brackets are optional positions and not part of the total. */
-  /* A narrow or protected space counts as thousands separator when the whole number uses it (31 527.35, test 12.12.2026).
+  /* A narrow or protected space counts as thousands separator when the whole number uses it (41 286.15, test 12.12.2026).
      A plain space never does: pdf.js joins table columns with it, so «120 500.00» are two numbers.
-     A three-digit number right after «digit space» is left out: it may be the rest of «31 527.35», never read as 527.35. */
+     A three-digit number right after «digit space» is left out: it may be the rest of «41 286.15», never read as 286.15. */
   const numRe=/(\(?)(?<![\d'’ʼ.,])(\d{1,3}(?:(['’ʼ\u00A0\u202F\u2009])\d{3})(?:\3\d{3})*|\d{1,3}(?:\.\d{3})+(?=,)|\d+)([.,])(\d{2})(?!\d|[.,]\d)/g;
   const nums=t=>{t=String(t);return [...t.matchAll(numRe)].filter(m=>!m[1]&&!(m[3]&&m[4]===","&&/['’ʼ]/.test(m[3]))&&!(/^\d{3}$/.test(m[2])&&/\d[ \u00A0\u202F\u2009]$/.test(t.slice(0,m.index))))
     .map(m=>Number(m[2].replace(/['’ʼ.\u00A0\u202F\u2009]/g,"")+"."+m[5]));};
@@ -438,9 +454,12 @@ function guessOffer(lines){
      The amount excl. VAT found this way is the total after discount and cash discount, as the offer shows it. */
   const vals=[...new Set(lines.flatMap(nums).map(v=>Math.round(v*100)))].sort((x,y)=>x-y).map(v=>v/100);
   const near=(t,tol)=>{let lo=0,hi=vals.length-1;while(lo<hi){const m=(lo+hi)>>1;if(vals[m]<t-tol-1e-9)lo=m+1;else hi=m;}return lo<vals.length&&Math.abs(vals[lo]-t)<=tol+1e-9?vals[lo]:null;};
-  let tri=null;
-  for(let i=vals.length-1;i>=0&&!tri;i--){const x=vals[i];if(x<100)break;
-    for(const rate of [8.1,7.7,2.6]){const m=near(x*rate/100,0.10);if(m==null||m<=0)continue;const y=near(x+m,0.10);if(y!=null&&y>x){tri={x,m,y,rate};break;}}}
+  /* several matching triples: the one with the largest total. Protection (Rox 20.12.2026): the total incl. VAT is at least half
+     of the largest amount in the document, so three small position amounts never count as the offer total. */
+  let tri=null;const top=vals.length?vals[vals.length-1]:0;
+  for(let i=vals.length-1;i>=0;i--){const x=vals[i];if(x<100)break;
+    for(const rate of [8.1,7.7,2.6]){const m=near(x*rate/100,0.10);if(m==null||m<=0)continue;const y=near(x+m,0.10);
+      if(y!=null&&y>x&&y>=top*0.5&&(!tri||y>tri.y))tri={x,m,y,rate};}}
   if(tri){out.netEx=tri.x;out.mwB=tri.m;out.totIn=tri.y;out.found.netEx=out.found.mwB=out.found.totIn=1;out.mwst=tri.rate;}
   else{/* rules 1 to 5 as fallback: an amount on a line with a total word, not incl. VAT, not a subtotal carried over */
     const word=/(total|summe|brutto|netto|exkl|angebotssumme|eingabesumme|offerierter betrag|offertbetrag|offertsumme)/i,sub=/(übertrag|uebertrag|kapitel|pos\.|position)/i;
@@ -450,10 +469,17 @@ function guessOffer(lines){
     if(u.length===1){out.netEx=u[0].amount;out.found.netEx=1;}else if(u.length>1){out.cands=u.slice(0,6);out.candsFor="netEx";}
     const ti=uniqA(lines.filter(l=>/(inkl|incl)/i.test(l)&&word.test(l)).map(l=>{const v=nums(l);return v[v.length-1];}).filter(v=>v>=100));
     if(ti.length===1){out.totIn=ti[0];out.found.totIn=1;}}
+  /* Cash discount (Rox 20.12.2026): a line with «Skonto», a percentage and an amount in CHF means the discount is deducted in the
+     offer's total; that amount (skoFr) gives the contract sum before cash discount. A percentage without such a line means
+     the discount stands only in the payment terms: arkitecton deducts it itself and says so. Lines without a percentage
+     («Unberechtigte Skontoabzüge werden nachbelastet») trigger nothing. */
+  const skl=lines.find(l=>/skonto/i.test(l)&&/%/.test(l)&&nums(l).length);
+  if(skl){out.skoInTot=1;const v=nums(skl);out.skoFr=r2(Math.abs(v[v.length-1]));out.found.skoFr=1;}
+  else if((+out.skonto||0)>0&&lines.some(l=>/skonto/i.test(l)&&/%/.test(l)))out.skoInTot=0;
   /* the amount before discount only when the offer shows it with «brutto»; never calculated back (Rox 20.12.2026).
      Without discount and cash discount the total excl. VAT is that amount. Otherwise the field stays empty: «nicht ausgewiesen». */
   const br=uniqA(lines.filter(l=>/brutto/i.test(l)&&!/(inkl|incl)/i.test(l)).map(l=>{const v=nums(l);return v[v.length-1];}).filter(v=>v>=100&&(out.netEx==null||v>=out.netEx-0.01&&v<=out.netEx*1.6)));
-  const disc=(+out.rabatt||0)>0||(+out.skonto||0)>0;
+  const disc=(+out.rabatt||0)>0||(+out.skonto||0)>0&&out.skoInTot!==0;
   if(br.length){const v=out.netEx!=null?br.sort((x,y)=>x-y)[0]:br.length===1?br[0]:null;if(v!=null){out.amount=v;out.found.amount=1;}}
   else if(!disc&&out.netEx!=null){out.amount=r2(out.netEx-(out.spesen&&out.spesen<out.netEx?out.spesen:0));out.found.amount=1;}
   if(out.amount==null&&(out.netEx!=null||out.cands))out.amountNA=1;

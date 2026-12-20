@@ -303,6 +303,15 @@ test("Offerte lesen (Rox 20.12.2026): Regel 6 zuerst, Formate, drei Beträge lau
   const c=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5138});
   eq(c.totSk,5138,"Rangfolge mit dem Total inkl. MWST laut Offerte");yes(c.kdiff==null,"eigene Rechnung weicht höchstens 10 Rappen ab: kein Hinweis");
   const d=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5200});yes(d.kdiff!=null&&d.kdiff<0,"mehr als 10 Rappen: Hinweis");
+  /* Skonto (Rox 20.12.2026): immer abgezogen für Vergleich und Rangfolge; Werkvertrag nach Rabatt, vor Skonto */
+  const s0=qCalc({amount:null,skonto:2,skoInTot:0,mwst:8.1,netEx:2800,mwB:226.8,totIn:3026.8});
+  eq(s0.skoSelf,56,"Skonto nur in der Zahlungskondition: selbst abgezogen, auf 5 Rappen");eq(s0.netSk,2744,"Total exkl. nach Skonto");eq(s0.totWV,3026.8,"Werkvertrag vor Skonto: Total laut Offerte");
+  const s1=qCalc({amount:10000,skonto:2,skoInTot:1,skoFr:200,mwst:8.1,netEx:9800,mwB:793.8,totIn:10593.8});
+  eq(s1.totSk,10593.8,"Skonto im Total: Total laut Offerte");eq(s1.netWV,10000,"Werkvertrag: Total plus ausgewiesener Skonto in CHF");yes(s1.skoSelf==null,"nichts selbst abgezogen");
+  const s2=qCalc({amount:null,skonto:2,skoInTot:1,mwst:8.1,netEx:9800,mwB:793.8,totIn:10593.8});yes(s2.totWV==null&&s2.wvOpen===1,"Skonto im Total ohne CHF-Betrag: Werkvertragssumme leer, nichts aus Prozenten zurückgerechnet");
+  eq(qCalc(Object.assign({wvSum:10812.5},{amount:null,skonto:2,skoInTot:1,mwst:8.1,netEx:9800,mwB:793.8,totIn:10593.8})).totWV,10812.5,"eingetragene Werkvertragssumme gilt");
+  const sg=guessOffer(["Total exkl. MWST 2'800.00","MWST 8.1 % 226.80","Total inkl. MWST 3'026.80","Zahlung 45 Tage 2% Skonto"]);yes(sg.skoInTot===0&&sg.amount===2800,"Skonto nur in der Kondition erkannt");
+  yes(guessOffer(["Total exkl. MWST 2'800.00","MWST 8.1 % 226.80","Total inkl. MWST 3'026.80","Unberechtigte Skontoabzüge werden nachbelastet"]).skoInTot==null,"ohne Prozentsatz löst «Skonto» nichts aus");
   const e=qCalc({amount:null,skonto:0,mwst:8.1,netEx:1000,mwB:81,totIn:1081});eq(e.tot,1081,"ohne Betrag vor Rabatt und ohne Skonto: Werkvertrag mit dem Total laut Offerte");yes(e.kdiff==null,"ohne Betrag vor Rabatt keine Kontrolle");});
 test("Mahnung: Jetzt schon mahnen, möglich ab (B39)",()=>{D=base();D.settings={rem:[60,90,120],feeTerm:30};
   const f={id:"h1",pid:"p1",no:"2026-019",date:addDays(iso(TODAY),-36),term:30,lines:[{t:"A",q:1,u:"p",p:1000}],vat:false,rem:[],paid:null};D.fees=[f];

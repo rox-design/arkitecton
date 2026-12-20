@@ -5,3 +5,6 @@ tests/ux-agent/
 
 # Auswertung der Offerten: ausgelesener Text, nie ins Repo
 tests/offerten/ausgabe/
+
+# Testofferten (Rox 20.12.2026): echte Offerten nie ins öffentliche Repo. Die schon erfassten erfundenen Dateien bleiben verfolgt, neue Dateien hier werden nicht aufgenommen.
+tests/offerten/

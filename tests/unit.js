@@ -302,6 +302,7 @@ test("Offerte lesen (Rox 20.12.2026): Regel 6 zuerst, Formate, drei Beträge lau
   eq(k.netEx,12000,"Netto heisst nicht vor Rabatt");yes(k.amount===12000&&k.rabatt==null,"Rabatt nicht in der Kette: Schritt 0");
   const r=guessOffer(["Total exkl. MWST 20'000.00","Rabatt 5 % -1'000.00","Total 19'000.00","MWST 8.1 % 1'539.00","Total inkl. MWST 20'539.00"]);yes(r.amount===20000&&r.rabatt===5&&r.skonto==null,"ein Schritt, als Rabatt bezeichnet: Rabatt, nicht Skonto");
   yes(guessOffer(["Total exkl. MWST 7'000.00","Total inkl. MWST 7'500.00"]).check===1,"keine vollständige Kette: Beträge prüfen, nichts übernommen");
+  const u=guessOffer(["Bruttobetrag 10'000.00","Rabatt CHF -333.00","Nettobetrag 9'667.00","MWST 8.1 % 783.05","Total inkl. MWST 10'450.05"]);yes(u.check===1&&u.netEx==null&&u.totIn==null,"Abzug mit Betrag ausserhalb der Kette: Beträge prüfen, nichts übernommen");
   yes(guessOffer(["Total exkl. MWST 7'000.00 (1'200.00)","MWST 8.1 % 567.00","Total inkl. MWST 7'567.00"]).netEx===7000,"Beträge in Klammern sind optional");
   const c=qCalc({amount:5000,rabatt:3,skonto:2,mwst:8.1,netEx:4753,mwB:385,totIn:5138});
   eq(c.totSk,5138,"Rangfolge mit dem Total inkl. MWST laut Offerte");yes(c.kdiff==null,"eigene Rechnung weicht höchstens 10 Rappen ab: kein Hinweis");

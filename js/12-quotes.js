@@ -36,6 +36,8 @@ function qCalc(o){const a=+o.amount||0,sp=+o.spesen||0,vr=o.mwst==null||o.mwst==
         else if(+o.wvSum>0){r.totWV=r.tot=r2(+o.wvSum);r.netWV=r.net=r2(r.totWV/(1+rate/100));r.mwWV=r.mw=r2(r.totWV-r.netWV);}
         else{r.netWV=r.mwWV=r.totWV=null;r.net=ex;r.mw=mb;r.tot=r.totSk;r.wvOpen=1;}}
       else{r.net=r.netWV=ex;r.mw=r.mwWV=mb;r.tot=r.totWV=r2(+o.totIn);}}
+    /* the discount as the chain shows it: amount before discount minus Netto, so contract and PDF add up to the offer */
+    if(a>0&&r.netWV!=null&&!(r.abz>0)&&!(r.sp>0))r.rab=r2(a-r.netWV);
     r.kdiff=own!=null&&Math.abs(own-r.totSk)>0.10+1e-9?r2(own-r.totSk):null;}
   return r;}
 /* the amount without cash discount, shown small below «netto nach Skonto» */
@@ -485,7 +487,12 @@ function guessOffer(lines){
        arkitecton deducts it itself and says so. «Skonto» without a percentage triggers nothing. */
     if(sk){out.skonto=sk.p;out.skoFr=sk.d;out.skoInTot=1;out.found.skonto=out.found.skoFr=1;}
     else if((+out.skonto||0)>0&&lines.some(l=>/skonto/i.test(l)&&/%/.test(l)))out.skoInTot=0;
-    else{delete out.skonto;delete out.found.skonto;delete out.skoDays;}}
+    else{delete out.skonto;delete out.found.skonto;delete out.skoDays;}
+    /* a discount, cash discount or deduction written with an amount that is not part of the chain: the chain is incomplete
+       (e.g. «Rabatt CHF -1'200.00» that is no round percentage): nothing is taken over, «Beträge prüfen» */
+    const ok=[out.amount,out.netto,tri.x,tri.m,tri.y,out.rabFr,out.skoFr,0].filter(v=>v!=null);
+    if(lines.some(l=>/(rabatt|skonto|abzug)/i.test(l)&&nums(l.replace(/-?\d+(?:[.,]\d+)?\s*%/g," ")).some(v=>!ok.some(o=>Math.abs(Math.abs(v)-o)<=0.10+1e-9))))
+      ["netEx","mwB","totIn","mwst","netto","amount","rabatt","rabFr","skonto","skoFr","skoInTot","skoDays"].forEach(k=>{delete out[k];delete out.found[k];}),out.check=1;}
   else{out.check=1;delete out.rabatt;delete out.skonto;delete out.found.rabatt;delete out.found.skonto;}
   if(out.spesen&&out.amount&&out.spesen>=out.amount){delete out.spesen;delete out.found.spesen;}
   return out;}

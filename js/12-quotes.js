@@ -404,7 +404,7 @@ function guessOffer(lines){
   const stf=txt.match(/(\d{1,4})\s*(?:mitarbeitende|mitarbeiter(?:innen)?|angestellte|beschäftigte|fachleute)/i)||txt.match(/(?:mitarbeitende|mitarbeiter|angestellte|beschäftigte)[^\n\d]{0,20}(\d{1,4})/i);
   if(stf){out.staff=+stf[1];out.found.staff=1;}
   /* the offer amount before discount and VAT (test 12.12.2026: a wrong amount was taken over silently).
-     An amount has Rappen, a thousands separator or «CHF»/«Fr.» in front: a postcode, year or offer number (3360, 2026) is no amount.
+     An amount has Rappen, a thousands separator or «CHF»/«Fr.» in front: a postcode, year or offer number (9999, 2026) is no amount.
      Candidates are the total lines; one clear candidate is filled in, several are shown to tap, never one chosen silently. */
   const SEP="['’ʼ \u00A0\u202F\u2009]";
   const amtRe=new RegExp("(CHF|Fr\\.?)?\\s*(\\d{1,3}(?:"+SEP+"\\d{3})+|\\d+)(?:[.,](\\d{2}))?(?![\\d.,'’])","g");

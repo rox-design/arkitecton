@@ -38,9 +38,10 @@ FELDER = [  # Schlüssel, Bezeichnung in der Vorlage, Art
     ("abzug", "Allgemeiner Abzug", "wert"),
     ("mwst", "MWST-Betrag", "chf"),
     ("total", "Total inkl. MWST", "chf"),
+    ("skoselbst", "Skonto selbst abgezogen (CHF)", "chf"),  # berechnet, nicht gelesen (Rox 20.12.2026)
     ("datum", "Datum (TT.MM.JJJJ)", "datum"),
 ]
-OHNE_REGEL = {"abzug", "mwst", "total", "datum"}  # die App liest diese Felder heute nicht
+OHNE_REGEL = {"abzug", "mwst", "total", "datum", "skoselbst"}  # die App liest diese Felder heute nicht
 
 
 def git(ref, path):
@@ -79,6 +80,8 @@ def leselogik(ref):
             # offerten-lesen liest das Total exkl. MWST laut Offerte direkt (netEx); die älteren Fassungen rechnen es aus dem Betrag
             'g.nach=g.netEx!=null?g.netEx:g.amount!=null?nach(g.amount):null;'
             'g.nachCands=g.cands?(g.candsFor==="netEx"?g.cands.map(c=>c.amount):g.cands.map(c=>nach(c.amount))):null;'
+            # selbst abgezogener Skonto (nur offerten-lesen kennt ihn): die Rechnung der App mit den gelesenen Werten
+            'try{g.skoSelf=qCalc({amount:g.amount,rabatt:g.rabatt||0,skonto:g.skonto||0,spesen:g.spesen||0,mwst:g.mwst,netEx:g.netEx,mwB:g.mwB,totIn:g.totIn,skoInTot:g.skoInTot,skoFr:g.skoFr}).skoSelf;}catch(e){}'
             'return {lines,g};};')
 
 
@@ -185,6 +188,8 @@ def im_text(key, soll, text):
 
 # ---------- was die App gelesen hat ----------
 def gelesen(key, g):
+    if key == "skoselbst":
+        return g.get("skoSelf")
     if key == "mwst":
         return g.get("mwB")
     if key == "total":
@@ -204,7 +209,7 @@ def gelesen(key, g):
     return None
 
 
-KURZ = {"brutto": "a) Brutto vor Rabatt", "betrag": "b) Total exkl. nach Abzug"}
+KURZ = {"brutto": "a) Brutto vor Rabatt", "betrag": "b) Total exkl. nach Abzug", "skoselbst": "Skonto selbst abgezogen"}
 
 
 def zeig(v):
@@ -246,7 +251,7 @@ def bewerten(key, soll, res, fassung=""):
     if soll == "kein":
         return (RICHTIG, "") if ist is None else (FALSCH, "Bestimmen")
     if ist is None:
-        if key in OHNE_REGEL and not (fassung == "offerten-lesen" and key in ("mwst", "total")):
+        if key in OHNE_REGEL and not (fassung == "offerten-lesen" and key in ("mwst", "total", "skoselbst")):
             return NICHT, "keine Regel in der App, Wert steht " + ("im Text" if im_text(key, soll, text) else "nicht im Text")
         return NICHT, urs()
     return (RICHTIG, "") if gleich(soll, ist) else (FALSCH, urs())

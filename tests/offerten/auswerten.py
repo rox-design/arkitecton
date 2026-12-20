@@ -27,7 +27,7 @@ from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-FASSUNGEN = [("main", "origin/main"), ("test-feedback", "origin/test-feedback")]
+FASSUNGEN = [("main", "origin/main"), ("test-feedback", "origin/test-feedback"), ("offerten-lesen", "origin/offerten-lesen")]
 FELDER = [  # Schlüssel, Bezeichnung in der Vorlage, Art
     # a) Betrag vor Rabatt, so wie die App ihn ins Feld «Offertbetrag» schreibt
     ("brutto", "Brutto exkl. MWST", "chf"),
@@ -63,11 +63,12 @@ def leselogik(ref):
     r2 = re.search(r"const r2=.*?;\n", core).group(0)
     load = stueck(inv, "function loadPdfJs(", "\nconst isPdf")
     pdftext = stueck(forms, "async function pdfText(", "\nfunction guessOfferSum")
-    guess = stueck(quotes, "function guessOffer(", "/* the firm")
+    guess = stueck(quotes, "const uniqA=" if "const uniqA=" in quotes else "function guessOffer(", "/* the firm")
     shell = git(ref, "js/03-shell.js").decode()
     r05 = re.search(r"const r05=.*?;\n", shell).group(0)
     qa = quotes.index("function qCalc(o){")
-    qcalc = quotes[qa:quotes.index("totWV:tot};}", qa) + len("totWV:tot};}")]
+    ende = min(i for i in (quotes.find("totWV:tot};}", qa), quotes.find("return r;}", qa)) if i > 0)
+    qcalc = quotes[qa:quotes.index("}", ende + 8) + 1] if quotes.startswith("return r;}", ende) else quotes[qa:ende + len("totWV:tot};}")]
     return (f'const ROOT="/ref/";let pdfLib=null;{r2}{r05}\n{load}\n{pdftext}\n{guess}\n{qcalc}\n'
             'window.__lesen=async b64=>{const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));'
             'const file=new File([bin],"offerte.pdf",{type:"application/pdf"});'
@@ -75,7 +76,9 @@ def leselogik(ref):
             'const g=lines.length?guessOffer(lines):{found:{}};'
             # b) die eigene Rechnung der App: Total exkl. MWST nach Rabatt und Skonto, für den Betrag oder jeden Kandidaten
             'const nach=a=>qCalc({amount:a,rabatt:g.rabatt||0,skonto:g.skonto||0,spesen:g.spesen||0,mwst:g.mwst}).netSk;'
-            'g.nach=g.amount!=null?nach(g.amount):null;g.nachCands=g.cands?g.cands.map(c=>nach(c.amount)):null;'
+            # offerten-lesen liest das Total exkl. MWST laut Offerte direkt (netEx); die älteren Fassungen rechnen es aus dem Betrag
+            'g.nach=g.netEx!=null?g.netEx:g.amount!=null?nach(g.amount):null;'
+            'g.nachCands=g.cands?(g.candsFor==="netEx"?g.cands.map(c=>c.amount):g.cands.map(c=>nach(c.amount))):null;'
             'return {lines,g};};')
 
 
@@ -182,8 +185,12 @@ def im_text(key, soll, text):
 
 # ---------- was die App gelesen hat ----------
 def gelesen(key, g):
+    if key == "mwst":
+        return g.get("mwB")
+    if key == "total":
+        return g.get("totIn")
     if key == "brutto":
-        if g.get("cands"):
+        if g.get("cands") and g.get("candsFor") != "netEx":
             return ("auswahl", [c["amount"] for c in g["cands"]])
         return g.get("amount")
     if key == "betrag":
@@ -225,7 +232,7 @@ KATEGORIEN = [RICHTIG, FALSCH, NICHT, AUSWAHL]
 ZEICHEN = {RICHTIG: "✓", FALSCH: "✗ falsch", NICHT: "· nicht gelesen", AUSWAHL: "? Auswahl", OFFEN: "! Auswahl ohne richtigen"}
 
 
-def bewerten(key, soll, res):
+def bewerten(key, soll, res, fassung=""):
     """Kategorie eines Feldes und, ausser bei richtig und Auswahl, die Ursache (Auslesen oder Bestimmen)"""
     g, text = res.get("g", {}), "\n".join(res.get("lines", []))
     ist = gelesen(key, g)
@@ -239,7 +246,7 @@ def bewerten(key, soll, res):
     if soll == "kein":
         return (RICHTIG, "") if ist is None else (FALSCH, "Bestimmen")
     if ist is None:
-        if key in OHNE_REGEL:
+        if key in OHNE_REGEL and not (fassung == "offerten-lesen" and key in ("mwst", "total")):
             return NICHT, "keine Regel in der App, Wert steht " + ("im Text" if im_text(key, soll, text) else "nicht im Text")
         return NICHT, urs()
     return (RICHTIG, "") if gleich(soll, ist) else (FALSCH, urs())
@@ -261,6 +268,7 @@ async def main():
 
     zaehl = {n: {} for n, _ in FASSUNGEN}
     proFeld = {}
+    stand = {}
     fehler = []
     offen = []
     for f in pdfs:
@@ -270,7 +278,7 @@ async def main():
         if not soll:
             offen.append(base)
         print(f"\n{base}")
-        print(f"  {'Feld':<28}{'erwartet':<20}" + "".join(f"{n:<34}" for n, _ in FASSUNGEN))
+        print(f"  {'Feld':<28}{'erwartet':<20}" + "".join(f"{n:<30}" for n, _ in FASSUNGEN))
         for key, label, _ in FELDER:
             s = soll.get(key)
             zeile = f"  {KURZ.get(key, label.split(' (')[0]):<28}{zeig(s) if s is not None else '(leer)':<20}"
@@ -278,11 +286,12 @@ async def main():
                 res = erg[n][f]
                 ist = gelesen(key, res.get("g", {}))
                 if s is None:
-                    zeile += f"{zeig(ist):<34}"
+                    zeile += f"{zeig(ist):<30}"
                     continue
-                wort, ursache = bewerten(key, s, res)
+                wort, ursache = bewerten(key, s, res, n)
+                stand[(base, key, n)] = (wort, zeig(ist))
                 zaehl[n][wort] = zaehl[n].get(wort, 0) + 1
-                zeile += f"{(zeig(ist) + '  ' + ZEICHEN[wort])[:33]:<34}"
+                zeile += f"{(zeig(ist) + '  ' + ZEICHEN[wort])[:29]:<30}"
                 if wort != RICHTIG:
                     fehler.append((n, base, KURZ.get(key, label.split(" (")[0]), zeig(s), zeig(ist), wort, ursache))
                 proFeld.setdefault((n, key), {}).setdefault(wort, 0)
@@ -295,14 +304,14 @@ async def main():
         print(f"  {w:<28}" + "".join(f"{zaehl[n].get(w, 0):<16}" for n, _ in FASSUNGEN) + ("  ← gefährlich: still übernommen" if w == FALSCH else ""))
     print(f"  {'Werte gezählt':<28}" + "".join(f"{sum(zaehl[n].values()):<16}" for n, _ in FASSUNGEN))
     print("\n================ Pro Feld (richtig von gezählt) ================")
-    print(f"  {'':<28}" + "".join(f"{n:<34}" for n, _ in FASSUNGEN))
+    print(f"  {'':<28}" + "".join(f"{n:<30}" for n, _ in FASSUNGEN))
     for key, label, _ in FELDER:
         z = ""
         for n, _ in FASSUNGEN:
             d = proFeld.get((n, key), {})
             tot = sum(d.values())
             rest = ", ".join(f"{d[w]} {w}" for w in [FALSCH, NICHT, AUSWAHL, OFFEN] if d.get(w))
-            z += f"{(f'{d.get(RICHTIG, 0)} von {tot}' + (f' ({rest})' if rest else '')) if tot else 'nicht gezählt':<34}"
+            z += f"{(f'{d.get(RICHTIG, 0)} von {tot}' + (f' ({rest})' if rest else '')) if tot else 'nicht gezählt':<30}"
         print(f"  {KURZ.get(key, label.split(' (')[0]):<28}" + z)
     for w in [FALSCH, NICHT, OFFEN, AUSWAHL]:
         liste = [x for x in fehler if x[5] == w]
@@ -313,6 +322,26 @@ async def main():
             print("  (Ursache: Auslesen = Wert steht nicht im Text aus dem PDF · Bestimmen = Wert steht im Text, andere oder keine Wahl)")
         for n, base, feld, s, ist, wort, urs in liste:
             print(f"  [{n}] {base} · {feld}: erwartet {s}, gelesen {ist}" + (f" · {urs}" if urs else ""))
+    # pro Offerte: was sich gegenüber main und test-feedback verbessert oder verschlechtert hat
+    RANG = {RICHTIG: 3, AUSWAHL: 2, NICHT: 1, OFFEN: 1, FALSCH: 0}
+    neu = FASSUNGEN[-1][0]
+    if any(k[2] == neu for k in stand):
+        print(f"\n================ {neu}: besser oder schlechter, pro Offerte ================")
+        for f in pdfs:
+            base = os.path.basename(f)[:-4]
+            zeilen = []
+            for key, label, _ in FELDER:
+                if (base, key, neu) not in stand:
+                    continue
+                w3, ist3 = stand[(base, key, neu)]
+                for alt in [n for n, _ in FASSUNGEN[:-1]]:
+                    w0, ist0 = stand[(base, key, alt)]
+                    if RANG[w3] != RANG[w0] or (w3 != w0):
+                        richtung = "besser" if RANG[w3] > RANG[w0] else "schlechter" if RANG[w3] < RANG[w0] else "anders"
+                        zeilen.append(f"    {KURZ.get(key, label.split(' (')[0])} gegenüber {alt}: {richtung} ({w0}: {ist0}  →  {w3}: {ist3})")
+            if zeilen:
+                print("  " + base)
+                print("\n".join(zeilen))
     if offen:
         print("\nNoch ohne korrekte Werte (Vorlage leer): " + ", ".join(offen))
 

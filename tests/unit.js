@@ -326,6 +326,12 @@ test("Bauabrechnung: Rückbehalt einbehalten oder freigegeben mit der Schlussrec
   D.invoices=[inv("a1","w1","akonto",20000,"bezahlt"),inv("a2","w2","akonto",10000,"bezahlt"),inv("s2","w2","schluss",40000,"frei",{date:"2026-11-20"})];stampRet();
   const r=retStatus("p1"),x1=r.find(x=>x.bkp==="211"),x2=r.find(x=>x.bkp==="221");
   eq([x1.held,x1.rel],[2000,0],"ohne Schlussrechnung: einbehalten");eq([x2.held,x2.rel,x2.relDate],[0,500,"2026-11-20"],"mit Schlussrechnung freigegeben, mit Datum");});
+test("Kette im Fenster Offerte (Rox 21.12.2026): Vergleich nach Skonto, Werkvertrag vor Skonto",()=>{
+  /* invented numbers: Brutto 10000, Rabatt 500, Netto 9500, Skonto 190 laut Zahlungskondition, Abzug 100 */
+  const c=qCalc({chain:1,amount:10000,rabattFr:500,netto:9500,skontoFr:190,abzug:100,netEx:9210,mwB:746,totIn:9956,mwst:8.1,skoInTot:0});
+  eq(c.totSk,9956,"Vergleich: Total inkl. MWST nach Skonto");eq(c.netWV,9400,"Werkvertrag: Netto minus Abzug, vor Skonto");eq(c.mwWV,761.4,"MWST auf 5 Rappen");eq(c.totWV,10161.4,"Werkpreis inkl. MWST");
+  yes(c.skoCond,"Skonto laut Zahlungskondition");eq(c.N,9500,"Netto nach Rabatt, vor Skonto");
+  const d=qCalc({chain:1,amount:5000,rabattFr:0,netto:5000,netEx:5000,mwB:405,totIn:5405,mwst:8.1});eq(d.totWV,5405,"ohne Skonto: Werkvertrag = Total laut Offerte");});
 test("Nächster Schritt: fehlende IBAN ist kein Punkt mehr",()=>{D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:1000}];D.pid="p1";
   D.contractors[0].iban="";yes(!missingTasks().some(x=>x.m.includes("IBAN")),"IBAN nicht als Aufgabe");D.contractors[0].email="";yes(missingTasks().some(x=>x.m.some(m=>/E-Mail/.test(m))),"E-Mail bleibt");});
 D=keep;

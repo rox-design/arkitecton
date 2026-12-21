@@ -42,30 +42,29 @@ async def main():
       fid=await pg.evaluate(f"QT('{q}').firms.find(f=>/Roth/.test(qFirmName(f))).id")
       await pg.evaluate(f"openForm('q-offer','{q}','{fid}')");await pg.wait_for_timeout(300)
       # 1: cash discount in CHF (Roth: in the example «nicht eingereicht», now the offer came in)
-      await pg.click('#overlay [data-for=fQE][data-v=erhalten]');await pg.fill('#fQA',"40'000.00");await pg.fill('#fQRv','5')
-      await pg.click('#overlay [data-for=fQSu][data-v=chf]');await pg.fill('#fQSv','500');await pg.dispatch_event('#fQSv','input')
-      row=await pg.evaluate("(()=>{const a=document.getElementById('fQSv').getBoundingClientRect(),b=document.querySelector('.pks[data-for=fQSu]').getBoundingClientRect(),c=document.querySelector('.pks[data-for=fQRu]').getBoundingClientRect();return [Math.abs(a.top+a.height/2-(b.top+b.height/2))<4,b.left>=a.right-1,Math.abs(b.width-c.width)<1]})()")
-      ok(tag+': Skonto: Feld und Umschalter %/CHF auf derselben Zeile, gleich breit wie beim Rabatt',row==[True,True,True],row)
+      await pg.click('#overlay [data-for=fQE][data-v=erhalten]');await pg.fill('#fQA',"40'000.00");await pg.fill('#fQRp','5')
+      await pg.fill('#fQKc','500')
+      row=await pg.evaluate("(()=>{const a=document.getElementById('fQKp').getBoundingClientRect(),b=document.getElementById('fQKc').getBoundingClientRect(),c=document.getElementById('fQRp').getBoundingClientRect();return [Math.abs(a.top+a.height/2-(b.top+b.height/2))<4,b.left>=a.right-1,Math.abs(a.width-c.width)<1]})()")
+      ok(tag+': Skonto: % und CHF auf derselben Zeile, gleich breit wie beim Rabatt',row==[True,True,True],row)
       # 2: general deduction in %
-      await pg.click('#overlay [data-for=fQAu][data-v=pct]');await pg.fill('#fQAb','1.5');await pg.dispatch_event('#fQAb','input');await pg.wait_for_timeout(150)
-      row=await pg.evaluate("(()=>{const a=document.getElementById('fQAb').getBoundingClientRect(),b=document.querySelector('.pks[data-for=fQAu]').getBoundingClientRect();return [Math.abs(a.top+a.height/2-(b.top+b.height/2))<4,b.left>=a.right-1]})()")
-      ok(tag+': allgemeiner Abzug: Feld und Umschalter %/CHF auf derselben Zeile',row==[True,True],row)
-      calc=await pg.inner_text('#qCalc')
-      # Werkvertrag ohne Skonto: 38000 - 562.50 = 37437.50, MWST 3032.45 -> 40469.95
+      await pg.fill('#fQZp','1.5');await pg.wait_for_timeout(150)
+      row=await pg.evaluate("(()=>{const a=document.getElementById('fQZp').getBoundingClientRect(),b=document.getElementById('fQZc').getBoundingClientRect();return [Math.abs(a.top+a.height/2-(b.top+b.height/2))<4,b.left>=a.right-1]})()")
+      ok(tag+': allgemeiner Abzug: % und CHF auf derselben Zeile',row==[True,True],row)
       # 40000 - 5 % 2000 = 38000; Skonto CHF 500 -> 37500; Abzug 1.5 % of 37500 = 562.50 -> 36937.50; MWST 8.1 % 2991.95 -> 39929.45
-      ok(tag+': Rechnung: Rabatt, Skonto CHF, Abzug 1.5 % vom Betrag nach Rabatt und Skonto, MWST',"Skonto CHF 500.00" in calc and "Allgemeiner Abzug 1.5 %" in calc and "562.50" in calc and "39'929.45" in calc,calc.replace('\n',' | '))
+      ch=[await pg.input_value(x) for x in ('#fQRc','#fQNe','#fQZc','#fQNx','#fQMb','#fQTi')]
+      ok(tag+': Kette: Rabatt, Skonto CHF, Abzug 1.5 % vom Betrag nach Rabatt und Skonto, MWST',ch==["2'000.00","38'000.00","562.50","36'937.50","2'991.95","39'929.45"],ch)
       if w==320:
         ov=await pg.evaluate("document.querySelector('#overlay .sheet,#overlay .dlg,#overlay [role=dialog]').scrollWidth<=document.querySelector('#overlay .sheet,#overlay .dlg,#overlay [role=dialog]').clientWidth+1")
         ok(tag+': nichts ragt seitlich hinaus',ov)
-        await pg.locator('#fQSv').scroll_into_view_if_needed();await pg.screenshot(path='/tmp/tf/formular_320.png')
+        await pg.locator('#fQKc').scroll_into_view_if_needed();await pg.screenshot(path='/tmp/tf/formular_320.png')
       else:
-        await pg.locator('#fQSv').scroll_into_view_if_needed();await pg.screenshot(path='/tmp/tf/formular_d.png')
+        await pg.locator('#fQKc').scroll_into_view_if_needed();await pg.screenshot(path='/tmp/tf/formular_d.png')
       await pg.fill('#fQSD','10');await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
-      f=await pg.evaluate(f"(()=>{{const f=QFIRM(QT('{q}'),'{fid}'),c=qCalc(f);return [f.skonto,f.skontoFr,f.abzug,f.abzugPct,c.sko,c.abz,c.totSk,c.totWV]}})()")
-      ok(tag+': gespeichert: Skonto CHF 500, Abzug 1.5 %, Werkvertrag ohne Skonto',f==[0,500,0,1.5,500,562.5,39929.45,40469.95],f)
-      # an offer with % again keeps working
+      f=await pg.evaluate(f"(()=>{{const f=QFIRM(QT('{q}'),'{fid}'),c=qCalc(f);return [f.skontoFr,f.abzug,f.abzugPct,c.sko,c.abz,c.totSk,c.totWV]}})()")
+      # Werkvertrag ohne Skonto: 38000 - 562.50 = 37437.50, MWST 3032.45 -> 40469.95
+      ok(tag+': gespeichert: Skonto CHF 500, Abzug 1.5 %, Werkvertrag ohne Skonto',f==[500,562.5,1.5,500,562.5,39929.45,40469.95],f)
       await pg.evaluate(f"S.qDraft=null;openForm('q-offer','{q}','{fid}')");await pg.wait_for_timeout(300)
-      ok(tag+': beim Öffnen stehen CHF beim Skonto und % beim Abzug',await pg.evaluate("[document.querySelector('.pks[data-for=fQSu] .pk.on').dataset.v,document.querySelector('.pks[data-for=fQAu] .pk.on').dataset.v,document.getElementById('fQSv').value,document.getElementById('fQAb').value]")==['chf','pct','500.00','1.5'])
+      ok(tag+': beim Öffnen stehen Skonto CHF 500 und Abzug 1.5 %',await pg.evaluate("[document.getElementById('fQKc').value,document.getElementById('fQZp').value]")==['500.00','1.5'])
       await pg.evaluate("closeAll();render()")
       if w==1440:
         await pg.evaluate(f"QT('{q}').va={{fid:'{fid}',why:['best'],d:'2026-12-12'}};saveData()")

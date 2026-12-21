@@ -1756,3 +1756,4 @@ p.hint:empty{display:none}
 .chrow.tot{border-top:1px solid var(--ink);padding-top:8px;font-weight:500}
 .chrow.tot input{font-weight:500}
 @media (max-width:480px){.chrow{grid-template-columns:minmax(0,1fr) 50px 108px;gap:6px}.chs{width:8px}.chain .chrow input{padding-left:6px;padding-right:8px;font-size:16px}.chhead .chp,.chhead .chc{padding-right:10px}.chp .chu{display:none}}
+.chref{margin-top:8px;font-variant-numeric:tabular-nums}

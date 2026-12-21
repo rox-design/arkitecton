@@ -19,7 +19,10 @@ function toastPlaceSoon(){toastPlace();setTimeout(toastPlace,260);} /* nochmals 
 addEventListener("resize",()=>toastPlace());
 function toast(msg,ms,hint,undo){if(Date.now()<toastLock&&!String(msg).startsWith(L("Nicht gespeichert","Not saved")))return;const t=document.getElementById("toast");if(hint)t.dataset.hint="1";else delete t.dataset.hint;t.classList.toggle("top",!!document.querySelector("#overlay.on"));
   if(undo&&undoSnap){t.innerHTML=`<span>${esc(msg)}</span><button type="button" class="tundo" data-act="undo">${ico("undo")}${L("Rückgängig","Undo")}</button>`;t.classList.add("withundo");}else{t.textContent=msg;t.classList.remove("withundo");}
-  t.classList.add("on");toastPlaceSoon();clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("on");if(undo)undoCommit();},ms||(undo?7000:3000));}
+  t.classList.add("on");toastPlaceSoon();clearTimeout(toastT);toastT=setTimeout(()=>{t.classList.remove("on");if(undo)undoCommit();},ms||(undo?4000:2500));t._undo=!!undo;}
+/* messages must not cover anything (Rox 21.12.2026): short, and the next tap anywhere except «Rückgängig» closes them */
+addEventListener("pointerdown",e=>{const t=document.getElementById("toast");if(!t||!t.classList.contains("on")||e.target.closest(".tundo"))return;
+  clearTimeout(toastT);t.classList.remove("on");if(t._undo){t._undo=false;undoCommit();}},true);
 async function copy(text,ok){try{await navigator.clipboard.writeText(text);toast(ok);return true;}catch(e){toast(L("Kopieren nicht möglich","Copy failed"));return false;}}
 /* payout explanation: open the one under the clicked ⓘ, close the others; only classes change */
 function calcTip(btn,on){const box=btn.closest(".calc3");if(!box)return;
@@ -286,7 +289,7 @@ document.addEventListener("input",e=>{const t=e.target;if(!S.form)return;
   if(t.id==="fBkpO"&&CBX.fKid&&CBX.fKid.o.grouped){CBX.fKid.o.sel=t.value?bkp3(t.value):(val("fBkp")?bkp3(val("fBkp")):"");CBX.fKid.o.open={};}
   if(t.id==="fName"&&S.form.f==="project"&&ERF){const pl=document.getElementById("fPlace"),au=document.getElementById("fPlaceAuto");if(pl&&!pl.dataset.own){const v=placeFromName(t.value);pl.value=v;if(au)au.hidden=!v;}}
   if(t.id==="fPlace")t.dataset.own=t.value?"1":"";
-  if(t.dataset.ch||t.id==="fQSp")qChainInput(t.id);if(t.id==="fQSD")qSkoHintUpdate();if(t.id==="fVAT")vaRegieUpdate();});
+  if(t.dataset.ch||t.id==="fQSp")qChainInput(t.id);if(t.id==="fQD"){const m=document.querySelector('[data-mk="D"]');if(m&&t.value)m.remove();}if(t.id==="fQSD")qSkoHintUpdate();if(t.id==="fVAT")vaRegieUpdate();});
 document.addEventListener("change",e=>{if(e.target.closest&&e.target.closest("[data-kv]"))kvSum();});
 document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("aria-invalid")){e.target.removeAttribute("aria-invalid");if(e.target.id==="mTo"){const b=document.getElementById("mToErr");if(b)b.textContent="";}const fe=e.target.closest(".f")&&e.target.closest(".f").querySelector(".ferr");if(fe)fe.remove();}if(e.target.id==="pSearch"){const fold=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),q=fold(e.target.value.trim()),sh=document.querySelector(".psw");let n=0;sh.querySelectorAll(".pitem").forEach(b=>{const on=!q||fold(b.dataset.q).includes(q);b.hidden=!on;if(on)n++;});sh.querySelectorAll(".plist").forEach(l=>{l.hidden=![...l.querySelectorAll(".pitem")].some(b=>!b.hidden);});const dd=sh.querySelector(".pdone");if(dd&&q)dd.open=true;sh.querySelector(".pnone").hidden=n>0;return;}if(S.form&&S.form.f==="fee"&&e.target.closest&&e.target.closest("#frm"))feeCalcUpdate();});
 /* ---------- swipe between the main areas on a phone (same order as the tab bar) ----------

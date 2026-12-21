@@ -124,7 +124,7 @@ async def run(b,w,h,tag):
   if fid2:
     t=await pg.inner_text('#overlay')
     ok(tag+' N7: Mahntext nennt Rechnungsnummer',await pg.evaluate(f"FE('{fid2}').no") in t)
-    ok(tag+' Mahnung: «Mit Gmail senden» und «Im Mailprogramm öffnen», ohne Adresse','Im Mailprogramm öffnen' in t and 'Mit Gmail senden' in t and '@' not in t)
+    ok(tag+' Mahnung: nur «Im Mailprogramm öffnen», ohne Adresse','Im Mailprogramm öffnen' in t and 'Gmail' not in t and '@' not in t)
     await pg.screenshot(path=f'{SHOT}/{tag}-n3.png');await act(pg,'close')
   else: ok(tag+' Mahnung: Beispiel mit fälliger Mahnung',False)
   # N4: approval window shows firm, number and payout

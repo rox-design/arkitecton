@@ -1,5 +1,5 @@
-"""Mailfenster (Rox 12.12.2026): kein Adressfeld mehr, nirgends. Zwei Wege: «Mit Gmail senden» und «Im Mailprogramm öffnen»,
-beide öffnen eine neue Mail mit Betreff und Text, ohne Empfänger. Kopieren als kleines Symbol beim Text, «Teilen» gibt es nicht mehr.
+"""Mailfenster (Rox 12.12.2026): kein Adressfeld mehr, nirgends. Ein Weg (Rox 21.12.2026): «Im Mailprogramm öffnen»,
+es öffnet eine neue Mail mit Betreff und Text, ohne Empfänger. Kopieren als kleines Symbol beim Text, «Teilen» gibt es nicht mehr.
 Betreff und Text bleiben im Fenster bearbeitbar; die Bestätigung «Ich habe … gesendet» erscheint erst nach dem Öffnen oder Kopieren.
 Gilt auch für Rückfrage, Mahnung und Ausschreibung (Feste Regel seit 09.12.2026: nie ein Empfänger vorausgefüllt)."""
 import asyncio
@@ -25,12 +25,12 @@ async def main():
         o='#overlay '
         noaddr=await pg.locator(o+'#mTo').count()==0 and await pg.locator(o+'input[type=email]').count()==0
         txt=await pg.inner_text('#overlay')
-        links=await pg.locator(o+'[data-act=mail-go][data-v=google]').count()==1 and await pg.locator(o+'[data-act=mail-go][data-v=app]').count()==1
-        names='Mit Gmail senden' in txt and 'Im Mailprogramm öffnen' in txt
+        links=await pg.locator(o+'[data-act=mail-go][data-v=google]').count()==0 and await pg.locator(o+'[data-act=mail-go][data-v=app]').count()==1
+        names='Gmail' not in txt and 'Im Mailprogramm öffnen' in txt
         icon=await pg.locator(o+'.mcopy[data-act=mail-copy]').count()==1 and await pg.get_attribute(o+'.mcopy','aria-label')
         nogo='Teilen' not in txt and 'Text kopieren' not in txt and 'Mail vorbereiten' not in txt and 'E-Mail-Adresse' not in txt and '@' not in txt
         good=noaddr and links and names and bool(icon) and nogo
-        ok(f'{tag}: {name}: kein Adressfeld, zwei Links, Kopier-Symbol, kein Teilen',good,[noaddr,links,names,icon,nogo])
+        ok(f'{tag}: {name}: kein Adressfeld, nur «Im Mailprogramm öffnen», Kopier-Symbol, kein Teilen',good,[noaddr,links,names,icon,nogo])
         # subject and text stay editable
         await pg.click(o+'.mtext>summary');await pg.wait_for_timeout(100)
         ed=await pg.locator(o+'#mSub').is_editable() and await pg.locator(o+'#mBody').is_editable()
@@ -50,9 +50,9 @@ async def main():
       await sheet('Offertanfrage an eine Firma',f"(()=>{{const q={q112};S.quote=q.id;mailOpen(mailReq(q,q.firms[0]))}})()")
       # both links open without recipient, with the edited subject and text
       await pg.fill('#mSub','Betreff geändert');await pg.fill('#mBody','Text geändert')
-      await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
+      await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=mail-go][data-v=app]');await pg.wait_for_timeout(300)
       u=await pg.evaluate("window.__op.pop()||''")
-      ok(tag+': Gmail: neue Mail ohne Empfänger, mit geändertem Betreff und Text',norecip(u) and 'Betreff%20ge' in u and 'Text%20ge' in u,u[:120])
+      ok(tag+': Mailprogramm: neue Mail ohne Empfänger, mit geändertem Betreff und Text',norecip(u) and 'Betreff%20ge' in u and 'Text%20ge' in u,u[:120])
       ok(tag+': nach dem Öffnen: Fenster zu, Offertanfrage vorbereitet, noch nicht gesendet',await pg.evaluate(f"(()=>{{const q={q112};return !S.mail&&(q.prep||[]).some(p=>p.kind==='req'&&p.fid===q.firms[0].id)&&!q.firms[0].reqSent}})()"))
       await pg.evaluate(f"(()=>{{const q={q112};S.quote=q.id;mailOpen(mailReq(q,q.firms[1]||q.firms[0]))}})()");await pg.wait_for_timeout(300)
       await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=mail-go][data-v=app]');await pg.wait_for_timeout(300)
@@ -75,8 +75,8 @@ async def main():
       await pg.evaluate("closeAll();S.mail=null;render();openForm('person')");await pg.wait_for_timeout(300)
       await pg.fill('#fMName','Lea Test');await pg.fill('#fMEmail','lea@test-buero.ch');await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
       await check('Einladung an eine neue Person')
-      await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=mail-go][data-v=google]');await pg.wait_for_timeout(300)
-      u=await pg.evaluate("window.__op.pop()||''");ok(tag+': Einladung: Gmail ohne Empfänger',norecip(u),u[:100])
+      await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=mail-go][data-v=app]');await pg.wait_for_timeout(300)
+      u=await pg.evaluate("window.__op.pop()||''");ok(tag+': Einladung: Mailprogramm ohne Empfänger',norecip(u),u[:100])
       # copy instead of opening: counts as prepared only if the copy worked
       await pg.evaluate("closeAll();S.mail=null;D.pid='p1';P().costPrep=null;P().costSent=null;void(navigator.clipboard.writeText=()=>Promise.reject(new Error('x')));mailOpen(mailCost(P()))");await pg.wait_for_timeout(300)
       await pg.click('#overlay .mcopy');await pg.wait_for_timeout(300)
@@ -87,10 +87,10 @@ async def main():
       # Rückfrage zur Rechnung
       await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i));D.pid=W(i.w).pid;go('rechnungen');S.drawer=i.id;S.queryOpen=1;render();renderOverlay()})()");await pg.wait_for_timeout(400)
       t=await pg.inner_text('#overlay')
-      await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=gmail-query]');await pg.wait_for_timeout(200);await pg.click('#overlay [data-act=mail-query]');await pg.wait_for_timeout(200)
+      await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=mail-query]');await pg.wait_for_timeout(200)
       us=await pg.evaluate("window.__op")
-      good=len(us)==2 and all(norecip(u) for u in us) and 'Teilen' not in t and await pg.locator('#overlay .mcopy[data-act=copy-query]').count()==1 and 'Im Mailprogramm öffnen' in t
-      ok(tag+': Rückfrage zur Rechnung: Gmail und Mailprogramm ohne Empfänger, Kopier-Symbol, kein Teilen',good,[u[:60] for u in us])
+      good=len(us)==1 and await pg.locator('#overlay [data-act=gmail-query]').count()==0 and all(norecip(u) for u in us) and 'Teilen' not in t and await pg.locator('#overlay .mcopy[data-act=copy-query]').count()==1 and 'Im Mailprogramm öffnen' in t
+      ok(tag+': Rückfrage zur Rechnung: nur Mailprogramm, ohne Empfänger, Kopier-Symbol, kein Teilen',good,[u[:60] for u in us])
       if tag=='Desktop':RESULTS.append(('Rückfrage zur Rechnung','in Ordnung' if good else 'FEHLER'))
       await pg.evaluate("closeAll();S.drawer=null;render()")
       # Mahnung zur Honorarrechnung
@@ -98,7 +98,7 @@ async def main():
       ok(tag+': Mahnung vorhanden',bool(f))
       if f:
         t=await pg.inner_text('#overlay')
-        ok(tag+': Mahnung: Kopier-Symbol, zwei Links, kein Teilen, keine Adresse, Bestätigung erst danach',await pg.locator('#overlay .mcopy[data-act=rem-copy]').count()==1 and 'Teilen' not in t and 'Mit Gmail senden' in t and 'Im Mailprogramm öffnen' in t and '@' not in t and await pg.locator('#frmSave').is_hidden())
+        ok(tag+': Mahnung: Kopier-Symbol, nur Mailprogramm, kein Teilen, keine Adresse, Bestätigung erst danach',await pg.locator('#overlay .mcopy[data-act=rem-copy]').count()==1 and 'Teilen' not in t and 'Gmail' not in t and 'Im Mailprogramm öffnen' in t and '@' not in t and await pg.locator('#frmSave').is_hidden())
         await pg.evaluate("window.__op=[]");await pg.click('#overlay [data-act=rem-mail][data-v=app]');await pg.wait_for_timeout(300)
         u=await pg.evaluate("window.__op.pop()||''")
         ok(tag+': Mahnung: Mailprogramm ohne Empfänger, danach «Ich habe die Mahnung gesendet»',norecip(u) and await pg.locator('#frmSave').is_visible(),u[:60])

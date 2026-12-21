@@ -18,7 +18,7 @@ async def main():
       bt=pg.locator('[data-act=cost-send]').first
       ok(f'{tag}: Kostenstand senden sichtbar auf der Budget-Seite',await bt.count()==1 and await bt.is_visible())
       await bt.click();await pg.wait_for_timeout(300)
-      async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=google]')
+      async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-go][data-v=app]')
       ok(f'{tag}: Kostenstand als PDF dazu',(await d.value).suggested_filename.endswith('.pdf'))
       ok(f'{tag}: Kostenstand vorbereitet, nicht gesendet',await pg.evaluate("!!P().costPrep&&!P().costSent"))
       cf=pg.locator('[data-act=cost-sent]').first

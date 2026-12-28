@@ -186,3 +186,6 @@ To do together with the server and sync decision:
 
 ## Texte der Oberfläche prüfen (ohne KI)
 - Alle Texte der App gegen die Schreibregeln aus `CLAUDE.md` prüfen: keine Gedankenstriche, keine Genderformen, feste Begriffe. Als Skript über die Texte in `L(de,en)`, ohne Agenten. Vorgemerkt am 04.12.2026 (Auftrag UX-Agent, Abschnitt «Separat»).
+
+## Gescannte Offerten (Rox, 28.12.2026)
+- Gescannte Offerten: Die App liest sie nicht (6 von 19 in der Messung). Lösung vorschlagen, nachdem die neue Version live ist.

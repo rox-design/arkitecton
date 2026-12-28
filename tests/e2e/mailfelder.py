@@ -68,7 +68,7 @@ async def main():
       await sheet('Absage an eine Firma',f"(()=>{{const q={q285},f=q.firms.find(f=>f.id!==q.dec.fid);S.quote=q.id;mailOpen(mailAbs(q,f))}})()")
       await pg.evaluate(f"closeAll();S.mail=null;S.quote={q285}.id;openForm('q-award',{q285}.id)");await pg.wait_for_timeout(300)
       await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(600)
-      await check('Zusage und Werkvertrag an die Firma')
+      await check('Zuschlag und Werkvertrag an die Firma')
       await sheet('Kostenstand an die Bauherrschaft',"(()=>{D.pid='p1';mailOpen(mailCost(P()))})()")
       await sheet('Einladung an eine Person im Team',"(()=>{const m=(D.office.team||[]).find(m=>m.email)||Object.assign({},D.office.team[0],{email:'kollege@test-mail.ch'});mailOpen(mailInvite(m))})()")
       # a new colleague: the address typed in the form is not put into the mail either (no address field anymore)

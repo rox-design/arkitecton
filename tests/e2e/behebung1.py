@@ -68,7 +68,7 @@ async def main():
     await pg.locator('#overlay .pk').first.click()
     await pg.fill('#fKid_q','Neue Testfirma Xyz AG');await pg.fill('#fSum','12000');n0=await pg.evaluate("D.contractors.length")
     await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(300)
-    ok('B16: Frage «Neue Firma … anlegen?» statt still anlegen',await pg.evaluate("D.contractors.length")==n0 and 'Neue Firma «Neue Testfirma Xyz AG» anlegen?' in await pg.locator('#overlay').inner_text())
+    ok('B16: Frage «Neuen Handwerker … anlegen?» statt still anlegen',await pg.evaluate("D.contractors.length")==n0 and 'Neuen Handwerker «Neue Testfirma Xyz AG» anlegen?' in await pg.locator('#overlay').inner_text())
     await pg.locator('#overlay .cbask .btn.primary').click();await pg.click('#overlay button[type=submit]');await pg.wait_for_timeout(400)
     ok('B16: nach «Ja» angelegt',await pg.evaluate("D.contractors.some(k=>k.name==='Neue Testfirma Xyz AG')"))
     # B15: Werkvertrag ohne Vorauswahl

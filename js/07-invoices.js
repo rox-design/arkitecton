@@ -25,8 +25,8 @@ const hasQR=i=>!!(i.qr&&i.qr.iban)||(i.log||[]).some(l=>/^(Per QR erfasst|Captur
 const moneyWarn=i=>checksFor(i).filter(c=>c.s==="warn"&&c.money);
 const hintsOf=i=>checksFor(i).filter(c=>c.s==="warn"&&!c.money);
 /* B47: missing IBAN or address blocks nothing: the client pays from the original invoice attached to the payment release; it is a hint only */
-const APPR_WHY=[["firma","Mit Firma geklärt","Clarified with the firm"],["betrag","Betrag geprüft","Amount checked"],["rapporte","Rapporte geprüft","Time sheets checked"]];
-/* only reasons that fit a warning shown: «Mit Firma geklärt» always, «Betrag geprüft» for amounts, «Rapporte geprüft» for time and materials */
+const APPR_WHY=[["firma","Mit Handwerker geklärt","Clarified with the contractor"],["betrag","Betrag geprüft","Amount checked"],["rapporte","Rapporte geprüft","Time sheets checked"]];
+/* only reasons that fit a warning shown: «Mit Handwerker geklärt» always, «Betrag geprüft» for amounts, «Rapporte geprüft» for time and materials */
 const apprWhy=i=>{const ks=new Set(moneyWarn(i).map(c=>c.why).filter(Boolean));return APPR_WHY.filter(x=>x[0]==="firma"||ks.has(x[0]));};
 /* B53: cash discount only counts when paid in time: shown as possible, never deducted in advance */
 function skontoOf(i){
@@ -54,7 +54,7 @@ function drawerHTML(i){
   const w=W(i.w),k=K(w.k),cs=checksFor(i),crit=cs.some(c=>c.s==="crit");
   const issues=cs.filter(c=>c.s!=="ok"), oks=cs.filter(c=>c.s==="ok");
   const ICON={ok:"✓",warn:"!",crit:"✕",info:"i"}, ret=retention(i);
-  const li=c=>`<li><span class="ic ${c.s}" aria-hidden="true">${ICON[c.s]}</span><span>${esc(c.t)}${c.link?` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="open-cmp" data-id="${c.link}">${L("Vergleich","Comparison")}</button>`:""}${c.fix?` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="query">${L("Anfragen","Request")}</button> <button type="button" class="ghost" style="padding:0;margin-left:10px;text-decoration:underline" data-act="form" data-f="contractor" data-id="${c.fix}">${L("Selbst ergänzen","Add yourself")}</button>`:""}</span></li>`;
+  const li=c=>`<li><span class="ic ${c.s}" aria-hidden="true">${ICON[c.s]}</span><span>${esc(c.t)}${c.link?` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="open-cmp" data-id="${c.link}">${L("Vergleich","Comparison")}</button>`:""}${c.fix?` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="query">${L("Rückfrage","Query")}</button> <button type="button" class="ghost" style="padding:0;margin-left:10px;text-decoration:underline" data-act="form" data-f="contractor" data-id="${c.fix}">${L("Selbst ergänzen","Add yourself")}</button>`:""}</span></li>`;
   
   const cr=cs.find(c=>c.s==="crit"),why=cr?`<span class="act-hint">${cr.need?L("Erst ergänzen: ","First add: ")+esc(cr.need):L("Erst Doppelrechnung klären","Resolve the duplicate first")}</span>`:"";
   const money=cs.some(c=>c.money&&c.s==="warn"),apLbl=money?L("Trotzdem freigeben","Approve anyway"):L("Freigeben","Approve");
@@ -89,7 +89,7 @@ function drawerHTML(i){
         ${S.queryOpen?`<details open><summary>${L("Rückfrage an ","Query to ")+esc(k.name)}</summary><div class="in" style="display:flex;flex-direction:column;gap:10px"><div class="mtextw"><button type="button" class="mcopy" data-act="copy-query" title="${L("Text kopieren","Copy text")}" aria-label="${L("Text kopieren","Copy text")}">${ico("copy")}</button><textarea id="qtext" aria-label="${L("Nachricht","Message")}">${esc(queryText(i))}</textarea></div><div class="qtools"><button type="button" class="btn" data-act="mail-query" data-id="${i.id}">${L("Im Mailprogramm öffnen","Open in mail app")}</button><span class="qsep"></span><span class="hint" id="qWait"${i.qprep?" hidden":""}>${L("Zuerst die Mail öffnen oder den Text kopieren, dann bestätigen.","First open the email or copy the text, then confirm.")}</span><button type="button" class="btn" id="qConfirm" data-act="mark-query" data-id="${i.id}"${i.qprep?"":" hidden"}>${L("Ich habe die Rückfrage gesendet","I have sent the query")}</button></div></div></details>`:""}
       </div>
       ${nextInvRow(i)}
-      ${i.status==="ersetzt"?"":`<div class="dtools">${i.status==="frei"?`<button type="button" class="ghost" data-act="unapprove" data-id="${i.id}">${L("Freigabe zurücknehmen","Undo approval")}</button>`:""}${!counted(i)?`${i.status==="rueckfrage"&&!S.queryOpen?`<button type="button" class="ghost" data-act="query">${L("Nochmals nachfragen","Ask again")}</button>`:""}<button type="button" class="ghost" data-act="form" data-f="ded" data-id="${i.id}">${i.ded?L("Abzug ändern","Edit deduction"):L("Abzug erfassen","Add deduction")}</button><button type="button" class="ghost" data-act="replace" data-id="${i.id}">${L("Durch neue Rechnung ersetzen","Replace with new invoice")}</button>`:""}<span class="qsep"></span>${delBtn}</div>`}
+      ${i.status==="ersetzt"?"":`<div class="dtools">${i.status==="frei"?`<button type="button" class="ghost" data-act="unapprove" data-id="${i.id}">${L("Freigabe zurücknehmen","Undo approval")}</button>`:""}${!counted(i)?`${i.status==="rueckfrage"&&!S.queryOpen?`<button type="button" class="ghost" data-act="query">${L("Rückfrage","Query")}</button>`:""}<button type="button" class="ghost" data-act="form" data-f="ded" data-id="${i.id}">${i.ded?L("Abzug ändern","Edit deduction"):L("Abzug erfassen","Add deduction")}</button><button type="button" class="ghost" data-act="replace" data-id="${i.id}">${L("Durch neue Rechnung ersetzen","Replace with new invoice")}</button>`:""}<span class="qsep"></span>${delBtn}</div>`}
     </div>
     ${actions?`<div class="ofoot">${actions}</div>`:""}
   </div>`;
@@ -258,8 +258,8 @@ const srcTag=ok=>`<span class="src ${ok?"ok":"chk"}">${ico("spark")}${ok?L("erka
 function payCalc(i,ret){
   const rows=[["",L("Rechnungsbetrag","Invoice amount"),i.gross,"gross",L("Betrag gemäss Rechnung des Handwerkers, inkl. MwSt.","Amount as invoiced by the contractor, incl. VAT.")]];
   if(i.ded&&i.ded.amt)rows.push(["−",L("Abzug","Deduction")+(i.ded.why?` <span class="sp">· ${esc(i.ded.why)}</span>`:""),i.ded.amt,"ded",L("Von Ihnen erfasster Abzug, z.B. für Mängel oder Skonto.","Deduction you recorded, e.g. for defects or discount.")]);
-  if(i.type==="akonto")rows.push(["−",L("Rückbehalt ","Retention ")+invPct(i)+"%",ret,"ret",invPct(i)?L("Laut Werkvertrag zurückbehalten, ausbezahlt mit der Schlussrechnung.","Held back per contract, paid with the final invoice."):L("Im Werkvertrag ist kein Rückbehalt vereinbart.","No retention agreed in the contract.")]);
-  else if(i.type==="schluss")rows.push(["+",L("Freigabe Rückbehalt","Retention released"),-ret,"ret",L("Der bisher zurückbehaltene Betrag wird jetzt ausbezahlt.","The retention held so far is now paid out.")]);
+  if(i.type==="akonto")rows.push(["−",L("Rückbehalt ","Retention ")+invPct(i)+"%",ret,"ret",invPct(i)?L("Laut Werkvertrag zurückbehalten, bezahlt mit der Schlussrechnung.","Held back per contract, paid with the final invoice."):L("Im Werkvertrag ist kein Rückbehalt vereinbart.","No retention agreed in the contract.")]);
+  else if(i.type==="schluss")rows.push(["+",L("Freigabe Rückbehalt","Retention released"),-ret,"ret",L("Der bisher zurückbehaltene Betrag wird jetzt bezahlt.","The retention held so far is now paid out.")]);
   /* a click on ⓘ opens the explanation right under its line, gliding open; nothing is rebuilt, so the drawer does not jump */
   const payT=L("Dieser Betrag wird an den Handwerker überwiesen.","This amount is paid to the contractor.");
   const ib_=k=>`<button type="button" class="cinfo" data-act="calc-info" data-k="${k}" aria-expanded="false" aria-controls="cx-${k}" aria-label="${L("Erklärung","Explanation")}">ⓘ</button>`;
@@ -273,7 +273,7 @@ function captureHTML(){
   const repNote=RO?`<div class="notice"><span class="ic info" aria-hidden="true">i</span><span>${L("Ersetzt ","Replaces ")}${esc(RO.no)} · ${esc(RK.name)} · ${typeLabel(RO)}</span></div>`:"";
   if(M.batch&&P())return batchHTML(M);
   if(!P()){
-    body=`<div class="empty">${L("Bitte zuerst ein Projekt anlegen.","Please create a project first.")}<button type="button" class="btn primary" data-act="form" data-f="project">${L("Projekt anlegen","Create project")}</button></div>`;
+    body=`<div class="empty">${L("Bitte zuerst ein Projekt anlegen.","Please create a project first.")}<button type="button" class="btn primary" data-act="form" data-f="project">${L("Neues Projekt","New project")}</button></div>`;
   } else if(M.step===1){
     body=repNote+`<div class="scanbox">
       ${M.fileFirst?`<span class="camhint">${M.busy?L("Rechnung wird gelesen …","Reading invoice …"):L("Wählen Sie eine oder mehrere Rechnungen als PDF oder Foto, oder ziehen Sie die Dateien hierher. arkitecton liest den QR-Zahlteil.","Choose one or more invoices as PDF or photo, or drop the files here. arkitecton reads the QR payment part.")}</span>`:M.camErr?`<span class="err">${esc(M.camErr)}</span><button type="button" class="btn block" data-act="cam-retry">${L("Kamera erneut versuchen","Try camera again")}</button>`:`<div class="cam"><video id="camv" playsinline muted autoplay></video><div class="corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div><span class="camhint" id="camhint">${M.busy?L("Foto wird gelesen …","Reading photo …"):L("QR-Code des Zahlteils in den Rahmen halten","Hold the payment part's QR code in the frame")}</span>`}

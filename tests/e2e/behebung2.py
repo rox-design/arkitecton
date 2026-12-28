@@ -38,7 +38,7 @@ async def run(b,w,h,tag):
     s=await pg.evaluate(f"INV('{gid}').status");ok(tag+' ohne Grund keine Freigabe (ohne QR-Referenz)',s!='frei',s)
     await pg.click('#overlay [data-act="pk"][data-for="fWhy"]');await pg.wait_for_timeout(200)
     await pg.evaluate("submitForm()");await pg.wait_for_timeout(500)
-    s,why=await pg.evaluate(f"[INV('{gid}').status,INV('{gid}').why]");ok(tag+' mit Grund freigegeben',s=='frei' and why=='Mit Firma geklärt',(s,why))
+    s,why=await pg.evaluate(f"[INV('{gid}').status,INV('{gid}').why]");ok(tag+' mit Grund freigegeben',s=='frei' and why=='Mit Handwerker geklärt',(s,why))
     dis=await pg.evaluate("!!document.querySelector('#overlay [data-act=\"pay-pdf\"][disabled]')");ok(tag+' Zahlungsfreigabe nicht gesperrt',not dis)
     await pg.screenshot(path=f'{SHOT}/{tag}-gr0233-frei.png')
     await act(pg,'close')
@@ -131,7 +131,7 @@ async def run(b,w,h,tag):
   aid=await pg.evaluate("(()=>{const i=D.invoices.find(i=>i.status==='pruefen'&&live(i)&&(moneyWarn(i).length||hintsOf(i).length)&&!checksFor(i).some(c=>c.s==='crit'));if(!i)return null;D.pid=W(i.w).pid;closeAll();S.drawer=i.id;openForm('appr',i.id);return i.id})()")
   if aid:
     ws=await pg.evaluate(f"[moneyWarn(INV('{aid}')).map(c=>c.why||''),[...document.querySelectorAll('#overlay .pk[data-for=fWhy]')].map(b=>b.textContent.trim())]")
-    want={'Mit Firma geklärt'}|({'Rapporte geprüft'} if 'rapporte' in ws[0] else set())|({'Betrag geprüft'} if 'betrag' in ws[0] else set())
+    want={'Mit Handwerker geklärt'}|({'Rapporte geprüft'} if 'rapporte' in ws[0] else set())|({'Betrag geprüft'} if 'betrag' in ws[0] else set())
     ok(tag+' Gründe passend zur Warnung',set(ws[1])==want,ws)
     t=await pg.inner_text('#overlay');ok(tag+' N4: Freigabefenster mit Firma, Rechnung und Auszahlung',await pg.evaluate(f"K(W(INV('{aid}').w).k).name") in t and await pg.evaluate(f"INV('{aid}').no") in t and 'Auszahlung' in t)
     await pg.screenshot(path=f'{SHOT}/{tag}-n4.png');await act(pg,'close')

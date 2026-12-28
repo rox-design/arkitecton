@@ -53,8 +53,8 @@ function queryText(i){
 function drawerHTML(i){
   const w=W(i.w),k=K(w.k),cs=checksFor(i),crit=cs.some(c=>c.s==="crit");
   const issues=cs.filter(c=>c.s!=="ok"), oks=cs.filter(c=>c.s==="ok");
-  const ICON={ok:"✓",warn:"!",crit:"✕",info:"i"}, ret=retention(i);
-  const li=c=>`<li><span class="ic ${c.s}" aria-hidden="true">${ICON[c.s]}</span><span>${esc(c.t)}${c.link?` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="open-cmp" data-id="${c.link}">${L("Vergleich","Comparison")}</button>`:""}${c.fix?`${i.status==="rueckfrage"?"":` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="query">${L("Rückfrage","Query")}</button>`} <button type="button" class="ghost" style="padding:0;margin-left:${i.status==="rueckfrage"?6:10}px;text-decoration:underline" data-act="form" data-f="contractor" data-id="${c.fix}">${L("Selbst ergänzen","Add yourself")}</button>`:""}</span></li>`;
+  const ICON={ok:"✓",warn:"!",crit:"✕",info:"i"},openQ=!counted(i),/* «Rückfrage» stands once, at the bottom (Rox 28.12.2026) */ ret=retention(i);
+  const li=c=>`<li><span class="ic ${c.s}" aria-hidden="true">${ICON[c.s]}</span><span>${esc(c.t)}${c.link?` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="open-cmp" data-id="${c.link}">${L("Vergleich","Comparison")}</button>`:""}${c.fix?`${openQ?"":` <button type="button" class="ghost" style="padding:0;margin-left:6px;text-decoration:underline" data-act="query">${L("Rückfrage","Query")}</button>`} <button type="button" class="ghost" style="padding:0;margin-left:${openQ?6:10}px;text-decoration:underline" data-act="form" data-f="contractor" data-id="${c.fix}">${L("Selbst ergänzen","Add yourself")}</button>`:""}</span></li>`;
   
   const cr=cs.find(c=>c.s==="crit"),why=cr?`<span class="act-hint">${cr.need?L("Erst ergänzen: ","First add: ")+esc(cr.need):L("Erst Doppelrechnung klären","Resolve the duplicate first")}</span>`:"";
   const money=cs.some(c=>c.money&&c.s==="warn"),apLbl=money?L("Trotzdem freigeben","Approve anyway"):L("Freigeben","Approve");

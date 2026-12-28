@@ -38,7 +38,7 @@ async def main():
       ok(f'{tag}: ＋ bei Budget öffnet BKP-Position',await pg.evaluate("S.form&&S.form.f")=="bkp")
       await pg.evaluate("closeAll();render()");await pg.click('.pbact [data-k="pmenu"]');await pg.wait_for_timeout(250)
       items=await pg.evaluate("[...document.querySelectorAll('#overlay .mi')].map(e=>e.textContent)")
-      ok(f'{tag}: ··· enthält Projekt bearbeiten und Neues Projekt',any('Projekt bearbeiten' in t for t in items) and any('Neues Projekt' in t for t in items),items)
+      ok(f'{tag}: ··· enthält Neues Projekt, aber nicht Projekt bearbeiten',not any('Projekt bearbeiten' in t for t in items) and any('Neues Projekt' in t for t in items),items)
       await pg.evaluate("closeAll();render()")
       if mob:
         await pg.evaluate("D.swipeSeen=1;go('buero')");await pg.wait_for_timeout(200);seq=[]

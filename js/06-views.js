@@ -35,7 +35,7 @@ function projStats(){
   return D.projects.map(p=>withP(p.id,()=>{const rows=budgetRows(),t=totals(rows),fl=flags(),fo=PF().filter(f=>!f.paid);
     return {p,kv:t.kv,billed:t.billed,rest:t.rest,pct:t.kv?Math.round(t.billed/t.kv*100):0,fl:fl.length,flc:flagSum(fl),open:unpaid(PI()).length,over:rows.filter(r=>r.over).map(r=>({p,r})),fees:fo.reduce((a,f)=>a+feeTotal(f),0)};}));
 }
-const PJT={all:{l:()=>L("Laufende Projekte","Active projects"),f:x=>true},kv:{l:()=>L("Kostenvoranschlag","Cost estimate"),f:x=>x.kv>0},fl:{l:()=>L("Mehrkosten","Extra costs"),f:x=>x.flc>0},over:{l:()=>L("Über Kostenvoranschlag","Over estimate"),f:x=>x.over.length>0}};
+const PJT={kv:{l:()=>L("Kostenvoranschlag","Cost estimate"),f:x=>x.kv>0},fl:{l:()=>L("Mehrkosten","Extra costs"),f:x=>x.flc>0},over:{l:()=>L("Über KV","Over estimate"),f:x=>x.over.length>0}};
 const projCard=x=>{const p=x.p,bar=x.kv?Math.min(100,x.pct):0,warn=x.rest<0;
   const facts=[x.kv?L("Reserve ","Reserve ")+chf(x.rest,false):L("kein Kostenvoranschlag","no estimate"),x.flc?L("Mehrkosten ","Extra costs ")+chf(x.flc,false):"",x.open?x.open+" "+L("offen","open"):""].filter(Boolean);
   return `<button type="button" class="pcard" data-act="open-project" data-id="${p.id}"><span class="pc-h"><b>${esc(p.name)}</b><span>${esc(p.place||"")}</span></span>
@@ -47,8 +47,8 @@ function viewProjekte(){
   const kv=act.reduce((a,x)=>a+x.kv,0),bil=act.reduce((a,x)=>a+x.billed,0),flc=act.reduce((a,x)=>a+x.flc,0),ov=act.reduce((a,x)=>a+x.over.length,0);
   const tile=(k,v,ss,c)=>{const n=act.filter(PJT[k].f).length,inner=`<span class="sl">${PJT[k].l()}</span><span class="sv${c&&n?" "+c:""}">${n?v:"0"}</span><span class="ss">${n?ss:L("keine","none")}</span>`;
     return n?`<button type="button" class="stat" data-act="sheet" data-k="pj:${k}" aria-haspopup="dialog">${inner}</button>`:`<div class="stat ftile off">${inner}</div>`;};
-  return `<div class="page">${ph("",L("Projekte","Projects"),"",ib("plus",L("Neues Projekt","New project"),'data-act="form-project"'))}
-    <div class="stats s4">${tile("all",act.length,act.length===1?L("Projekt","project"):L("Projekte","projects"))}${tile("kv",chf(kv,false),kv?Math.round(bil/kv*100)+" % "+L("Kostenstand","cost status"):"")}${tile("fl",chf(flc,false),act.filter(PJT.fl.f).length+" "+L("Projekte","projects"),"warn")}${tile("over",ov,ov===1?L("Position","item"):L("Positionen","items"),"warn")}</div>
+  return `<div class="page">${ph("",L("Projekte","Projects"),"",`<span class="phoneonly">${ib("plus",L("Neues Projekt","New project"),'data-act="form-project"')}</span>`)}
+    <div class="stats s3">${tile("kv",chf(kv,false),kv?Math.round(bil/kv*100)+" % "+L("Kostenstand","cost status"):"")}${tile("fl",chf(flc,false),act.filter(PJT.fl.f).length+" "+L("Projekte","projects"),"warn")}${tile("over",ov,ov===1?L("Position","item"):L("Positionen","items"),"warn")}</div>
     <div class="pcards">${act.map(projCard).join("")||`<div class="empty">${L("Noch keine Projekte.","No projects yet.")}</div>`}</div>
     ${foldRows(L("Abgeschlossene Projekte","Completed projects"),dn.map(x=>row({act:"open-project",id:x.p.id,c:"ok",title:esc(x.p.name),meta:x.p.place?esc(x.p.place):"",amt:"",label:""})).join(""),dn.length)}
   </div>`;
@@ -408,13 +408,13 @@ function trimRail(){const b=document.querySelector('.rail .nrow>button[data-act=
 function popItems(kind,key){
   const it=(label,act,ex)=>({label,act,ex:ex||""}),im=(label,imp)=>({label,imp}),xl=" (Excel)";
   const navList=kind!=="nav"?[]:({
-    uebersicht:[it(L("Projekt bearbeiten","Edit project"),"form-project-edit",`data-id="${D.pid}"`),it(L("Kostenübersicht für die Bauherrschaft","Cost overview for the client")+xl,"x-report"),...popItems("proj",D.pid).filter(x=>x.act!=="form-project-edit")],
+    uebersicht:[it(L("Kostenübersicht für die Bauherrschaft","Cost overview for the client")+xl,"x-report"),...popItems("proj",D.pid).filter(x=>x.act!=="form-project-edit")],
     rechnungen:[it(L("Ohne QR erfassen","Add without QR"),"form",'data-f="invoice"'),it(L("Honorarrechnung erstellen","New fee invoice"),"form",'data-f="fee"'),it(L("Rechnungsliste","Invoice list")+xl,"x-invoices")],
     handwerker:[im(L("Handwerkerliste importieren","Import contractor list"),"contractors"),it(L("Handwerkerliste","Contractor list")+xl,"x-contractors")],
     budget:[it(L("Kostenstand an die Bauherrschaft senden","Send cost status to the client"),"cost-send"),it(L("Kostenstand als PDF","Cost status as PDF"),"cost-pdf"),it(L("Bauabrechnung (PDF)","Construction account (PDF)"),"final-pdf"),it(L("Kostenvoranschlag nach BKP","Cost estimate by BKP")+xl,"x-budget")],
     ausschreibungen:[it(L("Verfahrensliste","Procedure list")+xl,"x-tenders"),it(L("Referenzliste","Reference list")+xl,"x-refs")]})[key]||[];
   /* draft: the project switch under the project name */
-  if(kind==="switch")return activeProjects().map(x=>Object.assign(it((x.id===D.pid?"✓  ":"")+x.name+(x.place?" · "+x.place:""),"pick-project",`data-id="${x.id}"`),{cur:x.id===D.pid})).concat([Object.assign(it(L("＋ Neues Projekt","＋ New project"),"form-project"),{sep:true}),it(L("Alle Projekte","All projects"),"nav",'data-v="projekte"')]);
+  if(kind==="switch")return activeProjects().map(x=>Object.assign(it((x.id===D.pid?"✓  ":"")+x.name+(x.place?" · "+x.place:""),"pick-project",`data-id="${x.id}"`),{cur:x.id===D.pid}));
   if(kind==="qfirm"){const [qid,fid]=key.split("|"),q=QT(qid),f=q&&QFIRM(q,fid);if(!f)return [];
     const w=q.award===fid&&W(q.w);
     return [...(f.doc?[it(L("Offerte ansehen","View offer"),"doc-open",`data-id="${f.doc}"`)]:[]),...(w&&w.wvDoc?[it(L("Werkvertrag ansehen","View contract"),"doc-open",`data-id="${w.wvDoc}"`)]:[]),it(qGot(f)?L("Offerte ändern","Edit offer"):L("Offerte erfassen","Enter offer"),"q-offer",`data-id="${qid}" data-c="${fid}"`),Object.assign(it(L("Aus dem Vergleich entfernen","Remove from comparison"),"q-rm",`data-id="${qid}|${fid}"`),{danger:true})];}

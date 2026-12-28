@@ -278,7 +278,7 @@ const more=(t,body,open)=>`<details class="fmore wide"${open?" open":""}><summar
 const fctx=t=>`<p class="fctx wide">${t}</p>`;
 function erfFormDef(F){
   const p=P();
-  if(F.f==="project"&&!F.id){return {title:L("Neues Projekt","New project"),save:L("Projekt anlegen","Create project"),
+  if(F.f==="project"&&!F.id){return {title:L("Neues Projekt","New project"),save:L("Speichern","Save"),
     body:fld("fName",L("Projektname","Project name"),"",{wide:true,req:true,ph:L("z. B. MFH Zugerstrasse 5, Zug","e.g. Zugerstrasse 5, Zug")})
       +`<div class="f wide"><label for="fPlace">${L("Ort","Place")} <span class="auto" id="fPlaceAuto" hidden>${L("aus dem Namen erkannt","taken from the name")}</span></label><input id="fPlace" name="fPlace" placeholder="${L("z. B. Thalwil","e.g. Thalwil")}"></div>`
       +more(L("Weitere Angaben: Bauherrschaft, Beschreibung","More: client, description"),fld("fClient",L("Bauherrschaft","Client"),"",{wide:true})+fld("fCStreet",L("Adresse","Address"),"",{wide:true,ph:L("Strasse und Nr.","Street and no.")})+fld("fCZip",L("PLZ","Postcode"),"",{mode:"numeric"})+fld("fCCity",L("Ort","Town"),"")+fld("fCEmail",L("E-Mail Bauherrschaft","Client email"),"",{type:"email",wide:true,hint:L("Für den Offertvergleich und den Kostenstand.","For the offer comparison and the cost status.")})+fld("fDesc",L("Beschreibung","Description"),"",{wide:true,ph:L("z. B. Umbau Einfamilienhaus","e.g. house conversion")}))};}
@@ -723,7 +723,7 @@ const QPREPT={req:["Offertanfrage","Request for offer"],abs:["Absage","Rejection
 function mailDone(q,m){const f=QFIRM(q,m.fid),d=iso(TODAY);
   if(m.kind==="bh"){q.sentBH=d;q.vaneu=1;}
   else if(m.kind==="va"){q.sentBH=d;q.vaSent=d;q.vaneu=1;}
-  else if(m.kind==="wv"){q.wsent=d;q.wneu=1;if(f)f.sent=d;}
+  else if(m.kind==="wv"){q.wsent=d;if(f)f.sent=d;}
   else if(m.kind==="req"&&f){f.reqSent=d;f.due=m.due;}
   else if(m.kind==="abs"&&f){f.sent=d;if(!q.award)f.out="absage";}}
 const qP=q=>D.projects.find(x=>x.id===q.pid)||{};
@@ -806,17 +806,17 @@ async function contractPDF(q,o={}){
   sec("3",L("Vertragsbestandteile","Contract documents"));
   font(9.5);[L("diese Vertragsurkunde","this contract"),L(`die Offerte des Unternehmers${f.date?" vom "+fdate(f.date):""}`,"the contractor's offer"),L("die Pläne und Beschriebe der Bauleitung","the drawings and specifications of the site management"),L("die Norm SIA 118 (2013) inkl. Korrigenda SIA 118-C1:2026, Allgemeine Bedingungen für Bauarbeiten","SIA standard 118 (2013) incl. corrigendum SIA 118-C1:2026, general conditions for construction work"),L("die für die Arbeitsgattung geltenden SIA-Normen","the SIA standards for this trade")].forEach((t,i)=>{need(5);T((i+1)+".",22,y);T(t,28,y);y+=5;});
   gray(1);font(8.5);para(L("Bei Widersprüchen gilt diese Reihenfolge.","In case of contradiction, this order applies."),28,160,4.4);gray(0);
-  const wn=!q.wsent||q.wneu;/* a contract already sent keeps its words */
-  sec("4",L(wn?"Werkvertragssumme":"Werkpreis","Contract price"));
+  /* «Werkpreis» only in this PDF until the lawyer has checked it (Rox 28.12.2026); the app says «Werkvertragssumme» */
+  sec("4",L("Werkpreis","Contract price"));
   const row=(a,b,bold)=>{need(6);font(9.5,bold);T(a,20,y);T(b,190,y,{align:"right"});y+=5;};
   row(L("Offertbetrag ohne MWST","Offer amount excl. VAT"),"CHF "+nf2.format(c.a));
   if(c.rab)row(rabTxt(f),"- "+nf2.format(c.rab));
   if(c.abz)row(+f.abzugPct>0?L(`Allgemeiner Abzug ${pf(f.abzugPct)} % vom Betrag nach Rabatt und Skonto`,`General deduction ${pf(f.abzugPct)} % of the amount after discount and cash discount`):L("Allgemeiner Abzug","General deduction"),"- "+nf2.format(c.abz));
   if(c.sp)row(L("Spesen: Fahrt und Übernachtung, ohne Rabatt","Expenses: travel and lodging, no discount"),"+ "+nf2.format(c.sp));
   row(L("MWST ","VAT ")+nf1(f.mwst==null||f.mwst===""?8.1:+f.mwst)+" %",nf2.format(c.mwWV));
-  doc.setLineWidth(.3);doc.line(20,y-3.4,190,y-3.4);y+=1;row(L(wn?"Werkvertragssumme inkl. MWST":"Werkpreis inkl. MWST","Contract price incl. VAT"),"CHF "+nf2.format(c.totWV),true);
+  doc.setLineWidth(.3);doc.line(20,y-3.4,190,y-3.4);y+=1;row(L("Werkpreis inkl. MWST","Contract price incl. VAT"),"CHF "+nf2.format(c.totWV),true);
   /* the cash discount term exactly as the office wrote it in «Werkvertrag erstellen» (Rox 21.12.2026) */
-  {const st=w.skoText!=null?w.skoText:(c.sko?qSkoTerm(f):"");if(c.sko&&st){font(9.5);para(L(`Zahlungsbedingung: ${st.replace(/\.\s*$/,"")}. Der Skonto ist ${wn?"in der Werkvertragssumme":"im Werkpreis"} nicht abgezogen.`,`Payment term: ${st.replace(/\.\s*$/,"")}. Not deducted from the contract price.`),20,170,4.8);}}
+  {const st=w.skoText!=null?w.skoText:(c.sko?qSkoTerm(f):"");if(c.sko&&st){font(9.5);para(L(`Zahlungsbedingung: ${st.replace(/\.\s*$/,"")}. Der Skonto ist im Werkpreis nicht abgezogen.`,`Payment term: ${st.replace(/\.\s*$/,"")}. Not deducted from the contract price.`),20,170,4.8);}}
   font(8.5);gray(1);para(L("Rabatt und Skonto gelten auf die Arbeit. Abgerechnet wird nach den Preisen der Offerte und dem ausgeführten Ausmass, soweit die Offerte nichts anderes festlegt.","Discount and cash discount apply to the work. Billing per the offer's prices and the work actually done, unless the offer states otherwise.")+(c.sp?L(` Spesen werden nach effektivem Aufwand gegen Beleg abgerechnet, höchstens CHF ${nf2.format(c.sp)} ohne MWST.`,` Expenses are billed as effectively spent against receipts, at most CHF ${nf2.format(c.sp)} excl. VAT.`):""),20,170,4.4);gray(0);
   sec("5",L("Termine","Schedule"));
   [L("Arbeitsbeginn","Start of work"),L("Vollendung","Completion")].forEach(t=>{need(8);gray(1);T(t,20,y);gray(0);doc.setLineWidth(.2);doc.line(70,y+.8,140,y+.8);y+=7;});

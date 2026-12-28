@@ -13,7 +13,7 @@ Einfach vor vollständig. Pro Aufgabe ein klarer Weg, keine doppelten Knöpfe, k
 
 ## Wortliste (seit 28.12.2026, gilt vor älteren Wörtern weiter unten)
 Ein Wort pro Sache, überall gleich: Titel, Knöpfe, Felder, Kacheln, Menüs, Hinweise, Meldungen, Mails.
-- Kostenvoranschlag (nicht Budget). «KV» nur, wo der Platz nicht reicht: Reiter auf dem Handy, schmale Tabellen, Zeilen im Offertvergleich, Auswahl der BKP-Position.
+- Kostenvoranschlag (nicht Budget). «KV» nur, wo der Platz nicht reicht: Reiter auf dem Handy, schmale Tabellen, Zeilen im Offertvergleich, Auswahl der BKP-Position, Kacheln im Reiter Kostenvoranschlag («KV rev.», «Über KV»).
 - Neues Projekt (nicht Projekt erfassen, Projekt anlegen, Erstes Projekt anlegen)
 - Handwerker (nicht Firma, wenn ein Handwerker gemeint ist)
 - Offertanfrage (nicht Anfrage, Offerten einholen)
@@ -22,8 +22,16 @@ Ein Wort pro Sache, überall gleich: Titel, Knöpfe, Felder, Kacheln, Menüs, Hi
 - Rückfrage (nicht Anfragen, Nochmals nachfragen), bei Rechnungen
 - Zahlungsfreigabe (nicht Zahlungsempfehlung)
 - Bezahlt (nicht Ausbezahlt)
-- In den PDFs bleiben «Unternehmung» (Vergabeantrag) und «Unternehmer» (Werkvertrag). Einträge im Verlauf und schon gesendete Dokumente behalten ihre Wörter (`n`, `vaneu`, `wneu` in `js/12-quotes.js`).
+- In den PDFs bleiben «Unternehmung» (Vergabeantrag) und «Unternehmer» (Werkvertrag). Einträge im Verlauf und schon gesendete Dokumente behalten ihre Wörter (`n`, `vaneu` in `js/12-quotes.js`).
 - «Neues Projekt» bleibt in der Navigation. Schon gesendete Vergleiche behalten ihren Namen. «Günstigste komplette» bleibt.
+- Ausnahmen (Rox 28.12.2026):
+  - Der Speichern-Knopf im Fenster «Neues Projekt» heisst «Speichern», wie in den anderen Fenstern.
+  - «Zusage per Mail» beim Entscheid bleibt: gemeint ist das Ja der Bauherrschaft.
+  - Feld «Firma» in den Angaben des Handwerkers und Spalte «Firma» in der Excel-Liste bleiben: gemeint ist der Firmenname.
+  - «Anzahl Mitarbeiter Ihrer Firma» in der Mail zur Offertanfrage bleibt.
+  - Werkvertrag-PDF: «Werkpreis» bis zur juristischen Prüfung. In der App «Werkvertragssumme».
+  - Rechnung mit Status Rückfrage: der Link «Rückfrage» steht nur unten, bei «Für die Zahlung fehlt» nur «Selbst ergänzen».
+  - Landingpage: Wörter nicht ändern, sie kommt mit dem MVP.
 - Passt ein Wort an einer Stelle nicht: nicht ändern, Rox fragen.
 
 ## Schriftgrössen (seit 28.12.2026)

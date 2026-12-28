@@ -46,7 +46,7 @@ async def main():
       if not mobile:
         async with pg.expect_download() as d: await pg.click('#overlay [data-act=mail-att]')
         path=await (await d.value).path();tx=" ".join(pdftext(path).split())
-        ok('Werkvertrag-PDF: Skonto-Bedingung genau wie eingetragen','Zahlungsbedingung: 2 % Skonto auf alle Zahlungen. Der Skonto ist in der Werkvertragssumme nicht abgezogen.' in tx,tx[:0])
+        ok('Werkvertrag-PDF: Skonto-Bedingung genau wie eingetragen','Zahlungsbedingung: 2 % Skonto auf alle Zahlungen. Der Skonto ist im Werkpreis nicht abgezogen.' in tx,tx[:0])
         ok('Werkvertrag-PDF: Offertdatum aus der Offerte, nicht heute','gemäss Offerte vom 01.12.2026' in tx)
         ok('Werkvertrag-PDF: Norm SIA 118 (2013) inkl. Korrigenda SIA 118-C1:2026','Norm SIA 118 (2013) inkl. Korrigenda SIA 118-C1:2026' in tx and 'Rügefrist von zwei Jahren' not in tx)
       # 8: the award proposal names the amount Regie und Rundung refer to

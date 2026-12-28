@@ -12,7 +12,7 @@ W=[('Home',"go('buero')"),('Projekte',"go('projekte')"),('Übersicht',"go('ueber
  *[(f,f"openForm({a})") for f,a in(('Projekt',"'project','p1'"),('Neues Projekt',"'project'"),('Handwerker erfassen',"'contractor','k2'"),('Werkvertrag',"'e-wkv'"),('Honorarrechnung',"'fee'"),('Unterschriften',"'signers'"),('Ausschreibung',"'tender'"),('Kriterien',"'zk','t9','gek'"),('Team',"'crew','t9'"),('Partner',"'tpart','t9'"))],
  ('Rechnung',"go('rechnungen');S.drawer='i5';S.queryOpen=true;renderOverlay()")]
 READ="""R=>Object.fromEntries(Object.entries(R).map(([k,s])=>[k,[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length&&(e.matches('input,select,textarea')||e.textContent.trim())&&!e.closest('#pop')).map(e=>[Math.round(parseFloat(getComputedStyle(e).fontSize)*10)/10,(e.textContent||e.id).trim().slice(0,30)])]))"""
-ALT=[r'Budget\b',r'Projekt erfassen',r'Erstes Projekt',r'Offerten einholen',r'Nochmals nachfragen',r'Zuspruch',r'Als Vertragssumme',r'Ausbezahlt',r'Firmen anfragen',r'eine Firma']
+ALT=[r'Budget\b',r'Projekt erfassen',r'Projekt anlegen\b(?!\.)',r'Erstes Projekt',r'Offerten einholen',r'Nochmals nachfragen',r'Zuspruch',r'Als Vertragssumme',r'Ausbezahlt',r'Firmen anfragen',r'eine Firma']
 bad=[]
 def ok(t,c,x=''):
   print(('OK   ' if c else 'FAIL ')+t+('' if c else f'  {x}'));c or bad.append(t)
@@ -27,11 +27,16 @@ async def main():
         for r,li in (await g.evaluate(READ,ROLES)).items():
           for fs,t in li:
             if abs(fs-soll[r])>.11:off.setdefault(r,[]).append((n,fs,t))
-        cut+=[(n,t) for t in await g.evaluate("[...document.querySelectorAll('.stats .sv')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);return e.getClientRects().length&&r.getBoundingClientRect().width>e.getBoundingClientRect().width+.1}).map(e=>e.textContent)")]
+        cut+=[(n,t) for t in await g.evaluate("[...document.querySelectorAll('.stats .sv,.stats .ss,.nextinv .rt,.nextinv .rm')].filter(e=>{const r=document.createRange();r.selectNodeContents(e);return e.getClientRects().length&&r.getBoundingClientRect().width>e.getBoundingClientRect().width+.1}).map(e=>e.textContent)")]
         tx=await g.evaluate("document.getElementById('main').innerText+' '+document.getElementById('overlay').innerText+' '+[...document.querySelectorAll('[aria-label],[placeholder]')].map(e=>(e.ariaLabel||'')+' '+(e.placeholder||'')).join(' ')")
         alt+=[(n,m.group(0)) for a in ALT for m in re.finditer(a,tx)]
+      await g.evaluate("closeAll();S.tid=null;S.kid=null;D.pid='p1';go('budget')");await g.wait_for_timeout(150)
+      ys=await g.evaluate("[...document.querySelectorAll('.stats .sv')].map(e=>Math.round(e.getBoundingClientRect().top))");per=2 if w<800 else 4
+      ok(f'{w} px: Kostenvoranschlag: Beträge auf gleicher Höhe',all(len(set(ys[i:i+per]))==1 for i in range(0,len(ys),per)),ys)
+      await g.evaluate("go('rechnungen');S.drawer='i8';renderOverlay()")
+      ok(f'{w} px: Status Rückfrage: ein Link «Rückfrage», «Selbst ergänzen» bleibt',await g.evaluate("[document.querySelectorAll('#overlay [data-act=query]').length,document.querySelector('#overlay').innerText.includes('Selbst ergänzen')].join()")=='1,true')
       for r in ROLES:ok(f'{w} px: {r} überall {soll[r]} px',r not in off,off.get(r,[])[:8])
-      ok(f'{w} px: kein Betrag in einer Kachel abgeschnitten',not cut,cut[:8])
+      ok(f'{w} px: Beträge und Zusatz in Kacheln, nächste Rechnung: nichts abgeschnitten',not cut,cut[:8])
       ok(f'{w} px: keine alten Wörter',not alt,alt[:8]);await c.close()
     await b.close()
   sys.exit(1 if bad else 0)

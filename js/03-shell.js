@@ -42,8 +42,9 @@ function renderChrome(){
   document.getElementById("nav").innerHTML="";void tog;void plist;
   /* one level for the whole office: Home, Projekte, Ausschreibungen, Büroprofil; a project's parts are tabs inside the project */
   const TABS=["buero","projekte","ausschreibungen","profil"];
-  const navCur=v=>v==="projekte"?(S.view==="projekte"||PVIEWS.includes(S.view)):v==="profil"?(S.view==="profil"||S.view==="einstellungen"):S.view===v;
-  const tbd=v=>`<button type="button" data-act="nav" data-v="${v}"${navCur(v)?' aria-current="page"':""}>${navIco(v)}<span>${vName(v)}</span></button>`;
+  /* the phone bar has no «Einstellungen», there «Büroprofil» stays marked; the rail marks only «Einstellungen» (Rox 28.12.2026) */
+  const navCur=(v,bar)=>v==="projekte"?(S.view==="projekte"||PVIEWS.includes(S.view)):v==="profil"?(S.view==="profil"||(bar&&S.view==="einstellungen")):S.view===v;
+  const tbd=(v,bar)=>`<button type="button" data-act="nav" data-v="${v}"${navCur(v,bar)?' aria-current="page"':""}>${navIco(v)}<span>${vName(v)}</span></button>`;
   const fnv=document.getElementById("firmNav");if(fnv)fnv.innerHTML=TABS.map(v=>`<div class="nrow">${tbd(v)}</div>`).join("");
   document.getElementById("app").classList.add("navd");document.getElementById("app").classList.toggle("kopf-d",KOPF);
   /* «Projekte» in the rail: no second project list (switching is at the project name on top). Inside a project only its name stands beneath, «Neues Projekt» is reachable from everywhere (Entscheid Rox 08.12.2026) */
@@ -52,7 +53,7 @@ function renderChrome(){
   [["firmNav",L("Bereiche","Areas")],["nav",L("Projekt","Project")],["footNav",L("Einstellungen und Ansicht","Settings and view")],["tabbar",L("Bereiche","Areas")]].forEach(([id,l])=>{const e=document.getElementById(id);if(e)e.setAttribute("aria-label",l);});
   /* raised tiles with shadow, full width and the black rail (fest seit 27.11.2026) */
   document.getElementById("app").classList.add("tiles-up");
-  document.getElementById("tabbar").innerHTML=TABS.map(tbd).join("")+(S.view==="rechnungen"&&S.rtab!=="deb"?`<button type="button" class="tabscan" data-act="scan-menu" aria-label="${L("Scannen: QR-Rechnung oder Dokument","Scan: QR-bill or document")}" title="${L("Scannen","Scan")}">${navIco("scan")}</button>`:"");
+  document.getElementById("tabbar").innerHTML=TABS.map(v=>tbd(v,true)).join("")+(S.view==="rechnungen"&&S.rtab!=="deb"?`<button type="button" class="tabscan" data-act="scan-menu" aria-label="${L("Scannen: QR-Rechnung oder Dokument","Scan: QR-bill or document")}" title="${L("Scannen","Scan")}">${navIco("scan")}</button>`:"");
   document.querySelector(".topbar").classList.toggle("is-home",S.view==="buero");
   const ts=document.getElementById("topSet");if(ts){ts.innerHTML=navIco("einstellungen");ts.setAttribute("aria-label",L("Einstellungen","Settings"));ts.title=L("Einstellungen","Settings");ts.setAttribute("aria-current",S.view==="einstellungen"?"page":"false");}
 }
@@ -151,14 +152,15 @@ const feeVat=f=>f.vat?r2(feeSub(f)*vrate(f)/100):0;
 const feeTotal=f=>r05(feeSub(f)+feeVat(f));
 const feeDue=f=>addDays(f.date,f.term||30);
 const feeAge=f=>-daysTo(f.date);
-/* the next reminder is due once the invoice is old enough for that level and the deadline of the last reminder has passed (B37) */
+/* one interval (Rox 28.12.2026): the 1st reminder comes that many days after the due date, the 2nd and 3rd that many days after the reminder before,
+   and never before the deadline of the last reminder has passed (B37) */
 const REM_DAYS=10;
-const remDue=f=>{if(f.paid)return 0;const rm=SET().rem,rs=f.rem||[],sent=rs.length;if(sent>=3||feeAge(f)<rm[sent])return 0;const last=rs[sent-1];if(last&&daysTo(last.due||addDays(last.d,REM_DAYS))>=0)return 0;return sent+1;};
+const remDue=f=>{const sent=(f.rem||[]).length;return f.paid||sent>=3||daysTo(remFrom(f))>0?0:sent+1;};
 /* B39: an overdue fee can be reminded before the office setting says so («Jetzt schon mahnen»), never while the last reminder's deadline runs */
 const remLastDue=f=>{const rs=f.rem||[],x=rs[rs.length-1];return x?(x.due||addDays(x.d,REM_DAYS)):null;};
 const remEarly=f=>{if(f.paid||remDue(f))return 0;const sent=(f.rem||[]).length,ld=remLastDue(f);if(sent>=3||daysTo(feeDue(f))>=0||(ld&&daysTo(ld)>=0))return 0;return sent+1;};
 const remLevel=f=>remDue(f)||remEarly(f);
-const remFrom=f=>{const sent=(f.rem||[]).length,ld=remLastDue(f),a=addDays(f.date,SET().rem[Math.min(sent,2)]);return ld&&ld>=a?addDays(ld,1):a;};
+const remFrom=f=>{const rs=f.rem||[],x=rs[rs.length-1],ld=remLastDue(f),a=addDays(x?x.d:feeDue(f),SET().remEvery);return ld&&ld>=a?addDays(ld,1):a;};
 function remText(f,n){return n===3?L("Trotz unserer Mahnungen ist die Rechnung Nr. "+f.no+" vom "+fdate(f.date)+" noch offen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Ohne Zahlung leiten wir die Betreibung ein.","Despite our reminders invoice no. "+f.no+" dated "+fdate(f.date)+" is still unpaid. Please pay within "+REM_DAYS+" days, otherwise we will start debt collection.")
   :L("Unsere Rechnung Nr. "+f.no+" vom "+fdate(f.date)+" ist seit "+feeAge(f)+" Tagen offen. Vielleicht ist sie untergegangen. Bitte überweisen Sie den Betrag innert "+REM_DAYS+" Tagen. Falls Sie bereits bezahlt haben, betrachten Sie dieses Schreiben als gegenstandslos.","Our invoice no. "+f.no+" dated "+fdate(f.date)+" has been open for "+feeAge(f)+" days. Please pay within "+REM_DAYS+" days. If you have already paid, please disregard this letter.");}
 function remPrep(f,n){if(!(f.remPrep&&f.remPrep.n===n)){f.remPrep={n,d:iso(TODAY)};logInv(f,remName(n)+L(" vorbereitet"," prepared"));saveData();}const e=document.getElementById("remState");if(e)e.textContent=L("Vorbereitet. Erst bestätigen, wenn die Mahnung wirklich gesendet ist.","Prepared. Confirm only once the reminder is really sent.");const b=document.getElementById("frmSave");if(b)b.hidden=false;}

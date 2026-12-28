@@ -47,7 +47,7 @@ const unpaid=list=>list.filter(i=>live(i)&&i.status!=="bezahlt");
 const toPay=list=>r2(unpaid(list).reduce((a,i)=>a+payout(i),0));
 const sumLines=ls=>r2((ls||[]).reduce((a,l)=>a+l.qty*l.price,0));
 /* office-wide defaults, editable under Einstellungen */
-const SET=()=>{const s=(D&&D.settings)||{};return {ret:typeof s.ret==="number"?s.ret:0,term:s.term||30,feeTerm:s.feeTerm||30,rem:Array.isArray(s.rem)&&s.rem.length===3?s.rem:[60,90,120]};};
+const SET=()=>{const s=(D&&D.settings)||{};return {ret:typeof s.ret==="number"?s.ret:0,term:s.term||30,feeTerm:s.feeTerm||30,remEvery:s.remEvery||30};};
 const retPct=w=>w&&typeof w.ret==="number"?w.ret:SET().ret;
 const net=i=>r2(i.gross-(i.ded&&i.ded.amt?i.ded.amt:0));
 const live=i=>i.status!=="ersetzt";

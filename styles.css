@@ -616,7 +616,6 @@ details.site[open]>summary::after{content:"";transform:rotate(-135deg) translate
 .setnum input:focus{border-color:var(--ink)}
 .setnum input[aria-invalid="true"]{border-color:var(--crit)}
 .setnum{align-items:center}
-.setrem{display:flex;gap:14px;align-items:baseline}
 #setErr:empty{display:none}#setErr{margin-top:10px}
 .setmenu{max-width:none}
 @media (max-width:820px){.setrow{grid-template-columns:1fr;gap:10px}.setrow .sc{justify-content:flex-start}}

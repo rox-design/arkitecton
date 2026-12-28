@@ -12,18 +12,21 @@ function startSteps(){
     {ok:!!(f.name&&f.iban&&f.city),t:L("Büro erfassen","Add your firm"),s:L("Name, Adresse, IBAN. Erscheint auf den Honorarrechnungen.","Name, address, IBAN. Shown on fee invoices."),a:'data-act="form" data-f="firm"'},
     {ok:D.projects.length>0,t:L("Neues Projekt","New project"),s:L("Name, Ort, Bauherrschaft.","Name, place, client."),a:'data-act="form" data-f="project"'},
     {ok:D.projects.some(p=>(p.budget||[]).length),t:L("Kostenvoranschlag erfassen","Enter the cost estimate"),s:L("BKP-Positionen mit Betrag. Daran misst arkitecton die Rechnungen.","BKP items with amounts. Invoices are measured against them."),a:D.projects.length?'data-act="nav" data-v="budget"':'data-act="form" data-f="project"'},
+    /* an offer already in or a contract counts too, so an office that is further along never falls back to this step */
+    {ok:QUOTES().some(q=>q.firms.some(x=>x.reqSent||qGot(x)))||D.contracts.length>0,t:L("Erste Offertanfrage senden","Send your first request for offer"),s:L("An Handwerker, pro BKP-Position. Danach laden Sie dort die Offerten hoch.","To contractors, per BKP item. Then upload their offers there."),a:D.projects.length?'data-act="nav" data-v="budget"':'data-act="form" data-f="project"'},
     {ok:D.invoices.length>0,t:L("Erste Rechnung scannen","Scan your first invoice"),s:L("QR-Rechnung fotografieren oder PDF wählen.","Photograph a QR bill or pick a PDF."),a:'data-act="capture"'}];
   const n=steps.filter(x=>x.ok).length;if(n===steps.length)return "";
   const next=steps.findIndex(x=>!x.ok);
   return `<section class="steps"><div class="sh"><h2>${L("Erste Schritte","Getting started")}</h2><span class="cnt">${n}/${steps.length}</span></div><ol>${steps.map((x,i)=>`<li class="${x.ok?"done":i===next?"next":""}"><button type="button" ${x.a}><span class="sn">${x.ok?"✓":i+1}</span><span class="st">${x.t}<span class="ss">${x.s}</span></span></button></li>`).join("")}</ol></section>`;
 }
 /* the «Nächster Schritt» card: the same on every page. Title and deadline say what is to do; up to three points below,
-   the rest behind «Alle anzeigen»; the main action at the bottom. With nothing to do it stays small: «Alles erledigt». */
+   the rest behind «Alle anzeigen»; the main action at the bottom. With nothing to do it stays small: «Alles erledigt»,
+   and never while «Erste Schritte» is still open (Rox 28.12.2026). */
 const nRow=o=>`<button type="button" class="row" data-act="${o.act}" ${o.ex||""}>${dot(o.c)}<span class="rt">${o.title}</span><span class="rm">${o.meta||""}</span><span class="ra">${o.amt||""}</span><span class="rl l-${o.lc||o.c}">${o.label||""}</span></button>`;
 const URG={crit:0,warn:1,n:2,ok:3};
 function nextCard(o){
   const items=(o.items||[]).slice().sort((a,b)=>o.keep?0:(URG[a.c]-URG[b.c])),key=o.key||S.view,all=S.nextAll&&S.nextAll[key],lim=o.limit===0?1e9:3;
-  if(!items.length&&!o.acts&&!o.title)return `<section class="tnext tdone"><div class="sh"><span class="kick">${L("Nächster Schritt","Next step")}</span></div><div class="tnh">${dot("ok")}<h2>${L("Alles erledigt","All done")}</h2></div></section>`;
+  if(!items.length&&!o.acts&&!o.title)return startSteps()?"":`<section class="tnext tdone"><div class="sh"><span class="kick">${L("Nächster Schritt","Next step")}</span></div><div class="tnh">${dot("ok")}<h2>${L("Alles erledigt","All done")}</h2></div></section>`;
   const shown=all?items:items.slice(0,lim);
   const more=items.length>lim?`<button type="button" class="ghost nmore" data-act="next-all" data-k="${key}">${all?L("Weniger anzeigen","Show less"):L("Alle anzeigen","Show all")+" ("+items.length+")"}</button>`:"";
   const title=o.title||(items.length===1?L("1 Punkt zu erledigen","1 thing to do"):items.length+" "+L("Punkte zu erledigen","things to do"));
@@ -49,7 +52,7 @@ function viewProjekte(){
     return n?`<button type="button" class="stat" data-act="sheet" data-k="pj:${k}" aria-haspopup="dialog">${inner}</button>`:`<div class="stat ftile off">${inner}</div>`;};
   return `<div class="page">${ph("",L("Projekte","Projects"),"",`<span class="phoneonly">${ib("plus",L("Neues Projekt","New project"),'data-act="form-project"')}</span>`)}
     <div class="stats s3">${tile("kv",chf(kv,false),kv?Math.round(bil/kv*100)+" % "+L("Kostenstand","cost status"):"")}${tile("fl",chf(flc,false),act.filter(PJT.fl.f).length+" "+L("Projekte","projects"),"warn")}${tile("over",ov,ov===1?L("Position","item"):L("Positionen","items"),"warn")}</div>
-    <div class="pcards">${act.map(projCard).join("")||`<div class="empty">${L("Noch keine Projekte.","No projects yet.")}</div>`}</div>
+    <div class="pcards">${act.map(projCard).join("")||`<div class="empty">${L("Noch keine Projekte.","No projects yet.")}${ps.length?"":`<button type="button" class="btn primary" data-act="form-project">${L("Neues Projekt","New project")}</button>`}</div>`}</div>
     ${foldRows(L("Abgeschlossene Projekte","Completed projects"),dn.map(x=>row({act:"open-project",id:x.p.id,c:"ok",title:esc(x.p.name),meta:x.p.place?esc(x.p.place):"",amt:"",label:""})).join(""),dn.length)}
   </div>`;
 }
@@ -350,14 +353,11 @@ function viewSettings(){
       ${rowI(L("Erscheinungsbild","Appearance"),L("Automatisch folgt der Einstellung Ihres Geräts.","Automatic follows your device setting."),seg("theme-set",themeMode(),[["auto",L("Automatisch","Automatic")],["light",L("Hell","Light")],["dark",L("Dunkel","Dark")]]))}
       ${row(L("Sprache","Language"),"",seg("lang-set",S.lang,[["de","Deutsch"],["en","English"]]))}
     </section>
-    <section><div class="sh"><h2>${L("Büroprofil","Office profile")}</h2></div>
-      ${row(L("Büro, Team, Referenzen, Unterlagen","Office, team, references, documents"),"",`<button type="button" class="btn" data-act="nav" data-v="profil">${L("Zum Büroprofil","Open office profile")}</button>`)}
-    </section>
     <section><div class="sh"><h2>${L("Standardwerte","Defaults")}</h2></div>
       ${rowI(L("Rückbehalt","Retention"),L("Gilt für neue Werkverträge, meist 0 %. Öffentliche Bauherren behalten oft einen Rückbehalt. Pro Werkvertrag änderbar.","Applies to new contracts, usually 0 %. Public clients often hold back retention. Changeable per contract."),num("ret",st.ret,"%",L("Rückbehalt","Retention")))}
       ${rowI(L("Zahlungsfrist Handwerker","Contractor payment term"),L("Gilt, wenn die Rechnung kein Fälligkeitsdatum enthält.","Applies when the invoice has no due date."),num("term",st.term,L("Tage","days"),L("Zahlungsfrist Handwerker","Contractor payment term")))}
       ${rowI(L("Zahlungsfrist Honorar","Fee payment term"),L("Steht auf Ihren neuen Honorarrechnungen.","Printed on your new fee invoices."),num("feeTerm",st.feeTerm,L("Tage","days"),L("Zahlungsfrist Honorar","Fee payment term")))}
-      ${rowI(L("Mahnungen","Reminders"),L("1., 2. und 3. Mahnung, in Tagen ab Rechnungsdatum.","1st, 2nd and 3rd reminder, in days from the invoice date."),`<div class="setrem">${num("rem0",st.rem[0],"",L("1. Mahnung","1st reminder"))}${num("rem1",st.rem[1],"",L("2. Mahnung","2nd reminder"))}${num("rem2",st.rem[2],L("Tage","days"),L("3. Mahnung","3rd reminder"))}</div>`)}
+      ${rowI(L("Mahnen alle","Remind every"),L("Die 1. Mahnung kommt so viele Tage nach der Fälligkeit, die 2. und 3. jeweils so viele Tage nach der letzten Mahnung.","The 1st reminder comes this many days after the due date, the 2nd and 3rd this many days after the last reminder."),num("remEvery",st.remEvery,L("Tage nach Fälligkeit","days after the due date"),L("Mahnen alle … Tage nach Fälligkeit","Remind every … days after the due date")))}
       <div class="ferr" id="setErr" role="alert"></div>
     </section>
     ${ERF?`<section><div class="sh"><h2>${L("Offerten","Offers")}</h2></div>
@@ -387,10 +387,7 @@ function saveSetting(el){
   if(k==="ret"){if(v<0||v>30)return bad(L("Rückbehalt zwischen 0 und 30 %.","Retention between 0 and 30 %."));D.settings.ret=v;}
   else if(k==="quoteMin"){if(v<0||v>1e6)return bad(L("Bitte einen Betrag zwischen 0 und 1'000'000.","Please an amount between 0 and 1,000,000."));D.settings.quoteMin=Math.round(v);}
   else if(k==="term"||k==="feeTerm"){if(v<1||v>180)return bad(L("Zahlungsfrist zwischen 1 und 180 Tagen.","Payment term between 1 and 180 days."));D.settings[k]=Math.round(v);}
-  else if(/^rem/.test(k)){const r=st.rem.slice();r[+k.slice(3)]=Math.round(v);
-    if(!(r[0]<r[1]&&r[1]<r[2]))return bad(L("Die Mahnstufen müssen aufsteigen, z. B. 60, 90, 120.","Reminder steps must increase, e.g. 60, 90, 120."));
-    if(r[0]<=st.feeTerm)return bad(L("Die 1. Mahnung muss nach der Zahlungsfrist von "+st.feeTerm+" Tagen kommen.","The 1st reminder must come after the "+st.feeTerm+"-day payment term."));
-    D.settings.rem=r;}
+  else if(k==="remEvery"){if(v<REM_DAYS||v>180)return bad(L("Mahnen alle "+REM_DAYS+" bis 180 Tage.","Remind every "+REM_DAYS+" to 180 days."));D.settings.remEvery=Math.round(v);}
   saveData();toast(L("Gespeichert","Saved"));
 }
 function pageActs(){const s=new Set();document.querySelectorAll("#main [data-act]").forEach(e=>{s.add(e.dataset.act+"|"+(e.dataset.f||""));if(e.dataset.act==="sheet"&&e.dataset.k!=="projects"&&e.dataset.k!=="daten"){const d=sheetDef(e.dataset.k);(d&&d.groups||[]).forEach(g=>g[1].forEach(x=>s.add(x.imp?"imp:"+x.imp+"|":x.act+"|"+(x.f||""))));}});return s;}
@@ -470,15 +467,15 @@ function viewProfil(){
   const sRow=p=>row({act:"form",c:"n",title:esc(p.name),meta:[esc(p.place||""),esc(p.client||"")].filter(Boolean).join(" · "),amt:"",label:L("Als Referenz übernehmen","Use as reference"),lc:"acc"}).replace('data-act="form"','data-act="form" data-f="ref" data-w="'+p.id+'"');
   const fl=S.pfilter,list=G[fl],rows=(fl==="sugg"?list.map(sRow):list.map(refRow)).join("");
   const sig=f.sigRule==="kollektiv2"?L("kollektiv zu zweien","jointly by two"):L("Einzelunterschrift","single signature");
-  /* next step: missing team or references, documents running out, and a missing QES when a tender needs one */
+  /* next step: missing office details first, then team or references, documents running out, and a missing QES when a tender needs one */
   const pp=[];
+  if(!f.name||!f.iban)pp.push({act:"form",ex:'data-f="firm"',c:"crit",title:L("Büro erfassen","Add your firm"),meta:L("für die Honorarrechnungen","for fee invoices"),label:""});
   if(!O.team.length)pp.push({act:"form",ex:'data-f="person"',c:"crit",title:L("Team erfassen","Add the team"),meta:L("für Unterschriften und Eignung","for signatures and eligibility"),label:""});
   if(!O.refs.length)pp.push({act:"form",ex:'data-f="ref"',c:"crit",title:L("Referenzen erfassen","Add references"),meta:L("für die Eignung bei Ausschreibungen","for tender eligibility"),label:""});
   docsFor("firm","firm").map(d=>[d,docValid(d)]).filter(([,v])=>v&&v.c!=="ok").forEach(([d,v])=>pp.push({act:"doc-replace",ex:`data-id="${d.id}"`,c:v.c,title:esc(d.name),meta:L("Ersetzen: neue Fassung ablegen","Replace: file the new version"),label:v.t}));
   tenderTasks().filter(x=>/QES/.test(x.title)).forEach(x=>pp.push({act:"jump",ex:'data-k="team"',c:x.c,title:esc(x.title),meta:L("bei der Person «QES» ankreuzen","tick «QES» at the person"),label:x.label}));
   const pcard=nextCard({key:"profil",items:pp,acts:""});
   return `<div class="page">${ph("",L("Büroprofil","Office profile"),"","")}${pcard}
-    ${!O.refs.length||!O.team.length?`<div class="notice"><span class="ic warn" aria-hidden="true">!</span><span>${L("Solange Referenzen und Team fehlen, kann arkitecton die Eignung bei Ausschreibungen nicht prüfen.","As long as references and team are missing, arkitecton cannot check tender eligibility.")}</span></div>`:""}
     <section class="tsec" data-fd="${f.name&&f.iban&&f.city?1:0}"><div class="sh"><h2>${L("Büro","Office")}</h2>${tSum(f.name&&f.iban&&f.city?esc(f.name):L("Angaben fehlen","details missing"),f.name&&f.iban&&f.city?"":"warn")}</div>
       ${srow(esc(f.name||L("Büroname fehlt","Firm name missing")),[adr,f.iban?"IBAN "+fmtIban(f.iban):L("IBAN fehlt","IBAN missing"),f.vatNo||"",L("Zeichnungsberechtigung: ","Signing: ")+sig].filter(Boolean).map(esc).join(" · "),`<button type="button" class="btn" data-act="form" data-f="firm">${L("Bearbeiten","Edit")}</button>`)}
     </section>
@@ -488,7 +485,7 @@ function viewProfil(){
       <div class="rows">${rows||`<div class="empty"><span>${L("Noch keine Referenzen. Mit + erfassen Sie eine, oder übernehmen Sie ein abgeschlossenes Projekt.","No references yet. Use + to add one, or take over a completed project.")}</span></div>`}</div></section>
     ${partnerSection()}
     ${docsFold(docsBlock("firm","firm",L("Unterlagen des Büros","Firm documents"),L("Handelsregister, Versicherung, AHV, Betreibungsregister: einmal ablegen, für jede Bewerbung bereit. Mit Gültigkeit warnt arkitecton vor Ablauf.","Register extract, insurance, social security: store once, ready for every bid.")),docsFor("firm","firm"))}
-    <section><div class="sh"><h2>${L("Einstellungen","Settings")}</h2></div><div class="rows">${row({act:"nav",v:"einstellungen",c:"n",title:L("Darstellung, Standardwerte, Daten","Appearance, defaults, data"),meta:"",amt:"",label:""})}</div></section>
+    <section class="phoneonly"><div class="sh"><h2>${L("Einstellungen","Settings")}</h2></div><div class="rows">${row({act:"nav",v:"einstellungen",c:"n",title:L("Darstellung, Standardwerte, Daten","Appearance, defaults, data"),meta:"",amt:"",label:""})}</div></section>
   </div>`;
 }
 /* partner offices for tenders: engineers and specialists the office works with, with size, people and their references */
@@ -519,7 +516,7 @@ function viewTenders(){
   const tile=k=>{const [l,v,ss,c]=TL[k],n=G[k].length,sel=S.tfilter===k,inner=`<span class="sl">${l}</span><span class="sv${c}">${n?v:"0"}</span><span class="ss">${ss}</span>`;
     return n?`<button type="button" class="stat ftile${sel?" sel":""}" data-act="tfilter" data-f="${k}" aria-pressed="${sel}">${inner}</button>`:`<div class="stat ftile off">${inner}</div>`;};
   /* next step: the tender with the nearest deadline, its open points lead straight into the right section */
-  const card=(()=>{if(!next)return nextCard({});const nd=daysTo(next.due),op=docsOf(next).filter(d=>!d.done),ft=fitOf(next).fit;
+  const card=(()=>{if(!next)return noProf?"":nextCard({});const nd=daysTo(next.due),op=docsOf(next).filter(d=>!d.done),ft=fitOf(next).fit;
     return nextCard({key:"tl",title:bidName(next)+L(" einreichen"," to submit"),when:esc(tx(next.title))+" · "+(nd===0?L("heute","today"):L("in "+nd+" "+dayWord(nd),"in "+nd+" "+(nd===1?"day":"days"))),whenC:nd<=2?"crit":nd<=7?"warn":"",
       items:tenderPoints(next,op,ft).map(x=>({c:x.c,title:x.title,meta:x.meta,label:x.label,act:x.k?"open-tgo":x.act,ex:x.k?`data-id="${next.id}" data-k="${x.k}"`:x.ex})),
       acts:`<button type="button" class="btn primary" data-act="open-t" data-id="${next.id}">${L("Ausschreibung öffnen","Open tender")}</button>`});})();

@@ -1,0 +1,56 @@
+"""Empty office (Rox 28.12.2026): one reminder field, no «Alles erledigt» too early, five first steps, «Neues Projekt» on the empty page,
+one marked item in the navigation, no double ways between Büroprofil and Einstellungen, «Büro erfassen» first."""
+import asyncio,os,sys
+sys.path.insert(0,os.path.dirname(__file__))
+from playwright.async_api import async_playwright
+from common import launch
+URL=os.environ.get('ARK_URL','http://localhost:8766/app/')
+SHOT=os.environ.get('LEER_SHOT','')
+bad=0
+def ok(n,c,x=''):
+  global bad
+  if not c: bad+=1
+  print(('OK   ' if c else 'FAIL ')+n,'' if c else x)
+async def main():
+  async with async_playwright() as p:
+    b=await launch(p)
+    for w,h in ((1440,900),(390,844),(320,640)):
+      desk=w>820;t=str(w)
+      c=await b.new_context(viewport={'width':w,'height':h},locale='de-CH');g=await c.new_page();errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
+      await g.goto(URL+'?raum=leer');await g.click('[data-act=start-empty]');await g.wait_for_timeout(300);await g.evaluate("closeAll();D.noticeOk=1;render()")
+      txt=lambda:g.inner_text('#main')
+      async def go(v,shot=True):
+        await g.evaluate(f"closeAll();go('{v}')");await g.wait_for_timeout(500)
+        if SHOT and shot:await g.screenshot(path=f'{SHOT}/{t}-{v}.png',full_page=True)
+        return await txt()
+      vis=lambda s:g.evaluate("s=>[...document.querySelectorAll(s)].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden').map(e=>e.innerText.trim())",s)
+      over=lambda:g.evaluate("document.documentElement.scrollWidth<=innerWidth")
+      x=await go('buero');steps=await g.evaluate("[...document.querySelectorAll('.steps .st')].map(e=>e.firstChild.textContent)")
+      ok(t+' Home: fünf erste Schritte in der Reihenfolge',steps==['Büro erfassen','Neues Projekt','Kostenvoranschlag erfassen','Erste Offertanfrage senden','Erste Rechnung scannen'],steps)
+      ok(t+' Home: kein «Alles erledigt»','Alles erledigt' not in x);ok(t+' Home passt in die Breite',await over())
+      x=await go('projekte');ok(t+' Projekte leer: Knopf «Neues Projekt»',await vis('#main .empty .btn')==['Neues Projekt'],await vis('#main .empty .btn'));ok(t+' Projekte passt in die Breite',await over())
+      x=await go('ausschreibungen');ok(t+' Ausschreibungen: Warnung, kein «Alles erledigt»','Solange Referenzen und Team fehlen' in x and 'Alles erledigt' not in x)
+      x=await go('profil');r=await vis('#main .tnext .row .rt')
+      ok(t+' Büroprofil: «Büro erfassen» zuoberst',r==['Büro erfassen','Team erfassen','Referenzen erfassen'],r);ok(t+' Büroprofil: kein Warnsatz','Solange Referenzen' not in x)
+      e=await vis('#main [data-act=nav][data-v=einstellungen]');ok(t+' Büroprofil: Einstellungen nur auf dem Handy',bool(e)!=desk,e);ok(t+' Büroprofil passt in die Breite',await over())
+      if desk:await g.click('#footNav [data-v=einstellungen]')
+      else:await g.locator('#main [data-act=nav][data-v=einstellungen]').click()
+      await g.wait_for_timeout(300);ok(t+' Einstellungen erreichbar',await g.evaluate("S.view")=='einstellungen')
+      x=await go('einstellungen');ok(t+' Einstellungen: kein Abschnitt «Büroprofil»','Zum Büroprofil' not in x)
+      m=await vis('.rail [aria-current=page],.tabbar [aria-current=page]');ok(t+' Navigation: genau ein Bereich markiert',m==(['Einstellungen'] if desk else ['Büroprofil']),m)
+      f=await g.evaluate("[...document.querySelectorAll('[data-set^=rem]')].map(e=>[e.closest('.setrow').querySelector('.st').innerText.trim(),e.value,e.nextElementSibling.textContent])")
+      ok(t+' Mahnen: ein Feld, 30',len(f)==1 and f[0][0].startswith('Mahnen alle') and f[0][1:]==['30','Tage nach Fälligkeit'],f);ok(t+' Einstellungen passt in die Breite',await over())
+      await g.fill('[data-set=remEvery]','5');await g.press('[data-set=remEvery]','Tab');ok(t+' Mahnen: 5 Tage abgelehnt','10 bis 180' in await g.inner_text('#setErr') and await g.evaluate('SET().remEvery')==30)
+      await g.fill('[data-set=remEvery]','20');await g.press('[data-set=remEvery]','Tab');ok(t+' Mahnen: 20 gespeichert',await g.evaluate('SET().remEvery')==20)
+      # the steps move on, and the button on «Projekte» goes away with the first project
+      await go('projekte',False);await g.click('#main .empty .btn');await g.fill('#fName','Testprojekt');await g.click('#frmSave');await g.wait_for_timeout(300)
+      await go('projekte',False);ok(t+' Projekte: Knopf weg mit dem ersten Projekt',await vis('#main .empty .btn')==[])
+      done=lambda:g.evaluate("[...document.querySelectorAll('.steps li')].map(e=>e.classList.contains('done')?1:0)")
+      await g.evaluate("P().budget=[{bkp:'281',de:'Bodenbeläge',en:'Floors',kv:50000}];D.contractors.push({id:'kx',name:'Muster Boden AG'});D.quotes=D.quotes||[];D.quotes.push({id:'qx',pid:D.pid,bkp:'281',firms:[{id:'fx',k:'kx',status:'angefragt',asked:iso(TODAY)}]})")
+      await go('buero',False);ok(t+' Offertanfrage nur vorbereitet: Schritt offen',await done()==[0,1,1,0,0],await done())
+      await g.evaluate("D.quotes[0].firms[0].reqSent=iso(TODAY)");await go('buero',False);ok(t+' Offertanfrage gesendet: Schritt erledigt',await done()==[0,1,1,1,0],await done())
+      await g.evaluate("Object.assign(D.firm,{name:'Büro Test',iban:'CH9300762011623852957'})");await go('profil',False);r=await vis('#main .tnext .row .rt');ok(t+' Büroprofil: «Büro erfassen» weg, wenn Name und IBAN da sind',r==['Team erfassen','Referenzen erfassen'],r)
+      ok(t+' keine Fehler im Browser',not errs,errs);await c.close()
+    await b.close()
+  print('FERTIG',bad,'Fehler');sys.exit(1 if bad else 0)
+asyncio.run(main())

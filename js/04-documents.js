@@ -286,7 +286,7 @@ function runMigrations(){
       n=D.invoices.filter(i=>i.w===w.id&&i.type==="akonto").length+1,no="AK-"+String(700+D.invoices.length),r=makeRef(no);
       D.invoices.push({id:newId("i"),no,w:w.id,type:"akonto",n,date:addDays(iso(TODAY),-4),due:addDays(iso(TODAY),26),gross:Math.max(1000,Math.round((w.sum||10000)*0.2/1000)*1000),status:"pruefen",ref:r.ref,log:[{d:addDays(iso(TODAY),-4),t:L("Erfasst","Recorded")}]});}
     const fs=FEES().filter(f=>f.pid===p.id);
-    if(fs.length&&!fs.some(f=>remDue(f))){const no=(()=>{const y=TODAY.getFullYear(),n=FEES().filter(f=>String(f.no).startsWith(y+"-")).reduce((a,f)=>Math.max(a,parseInt(String(f.no).slice(5),10)||0),0)+1;return y+"-"+String(n).padStart(3,"0");})(),r=makeRef(no),day=-(SET().rem[0]+35);
+    if(fs.length&&!fs.some(f=>remDue(f))){const no=(()=>{const y=TODAY.getFullYear(),n=FEES().filter(f=>String(f.no).startsWith(y+"-")).reduce((a,f)=>Math.max(a,parseInt(String(f.no).slice(5),10)||0),0)+1;return y+"-"+String(n).padStart(3,"0");})(),r=makeRef(no),day=-(SET().remEvery+65);
       D.fees.push({id:newId("h"),pid:p.id,no,date:addDays(iso(TODAY),day),title:L("Honorar Akonto, Ausführungsplanung","Fee progress payment, construction drawings"),lines:[{t:L("Akonto, Phase Ausführungsplanung","Progress payment, construction drawings"),q:1,u:L("pauschal","lump sum"),p:6500}],vat:!!(D.firm||{}).vat,vatRate:8.1,refType:r.type,ref:r.ref,rem:[],paid:null,log:[{d:addDays(iso(TODAY),day),t:L("Erstellt","Created")}]});}
   });}
   /* example data: a contract with 10 % retention in every open example project. Retention is frozen per approved invoice,
@@ -327,7 +327,7 @@ function runMigrations(){
     i.qr=q;});}
   /* example data (B38): one fee with a reminder already sent and its deadline running, so «1. gesendet» shows in the column «Mahnstufe» */
   if(!D.mig.remSent1){D.mig.remSent1=1;const p=D.example&&D.projects.find(x=>x.id==="p1");if(p&&!FEES().some(f=>(f.rem||[]).length&&!f.paid)){
-    const y=TODAY.getFullYear(),n=FEES().filter(f=>String(f.no).startsWith(y+"-")).reduce((a,f)=>Math.max(a,parseInt(String(f.no).slice(5),10)||0),0)+1,no=y+"-"+String(n).padStart(3,"0"),r=makeRef(no),d0=addDays(iso(TODAY),-(SET().rem[0]+8)),sent=addDays(iso(TODAY),-5);
+    const y=TODAY.getFullYear(),n=FEES().filter(f=>String(f.no).startsWith(y+"-")).reduce((a,f)=>Math.max(a,parseInt(String(f.no).slice(5),10)||0),0)+1,no=y+"-"+String(n).padStart(3,"0"),r=makeRef(no),d0=addDays(iso(TODAY),-(SET().feeTerm+SET().remEvery+8)),sent=addDays(iso(TODAY),-5);
     D.fees.push({id:newId("h"),pid:p.id,no,date:d0,title:L("Honorar Akonto, Bewilligungsplanung","Fee progress payment, permit drawings"),lines:[{t:L("Akonto, Phase Bewilligung","Progress payment, permit"),q:1,u:L("pauschal","lump sum"),p:4200}],vat:!!(D.firm||{}).vat,vatRate:8.1,term:SET().feeTerm,refType:r.type,ref:r.ref,
       rem:[{n:1,d:sent,due:addDays(sent,REM_DAYS)}],paid:null,log:[{d:d0,t:L("Erstellt","Created")},{d:sent,t:L("1. Mahnung gesendet","1st reminder sent")}]});}}
   /* example data (Ziel 5): the client of the example project has an email address; «.invalid» is reserved and can never be delivered (RFC 2606) */

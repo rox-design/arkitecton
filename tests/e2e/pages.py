@@ -25,7 +25,7 @@ async def main():
       ok(f'{tag}: Einnahmen als Kachel, kein Abschnitt unten',await pg.evaluate("!!document.querySelector('#main .stats [data-k=\"income\"]')&&!document.querySelector('section.income')"))
       ok(f'{tag}: Kachel-Untertitel kurz',await pg.evaluate("Math.max(...[...document.querySelectorAll('#main .stat .ss')].map(e=>e.textContent.split(/\\s+/).length))")<=4)
       # «Nächster Schritt» on every page, first after the header, at most 3 points, the rest behind «Alle anzeigen»
-      for v,js in [('Ausschreibungen',"go('ausschreibungen')"),('Home',"go('buero')"),('Projekt',"go('uebersicht')"),('Handwerker-Detail',"go('handwerker');S.kid=D.contractors[0].id;render()"),('Büroprofil',"go('profil')")]:
+      for v,js in [('Ausschreibungen',"go('ausschreibungen')"),('Home',"go('buero')"),('Projekt',"go('uebersicht')"),('Handwerker-Detail',"go('handwerker');S.kid=D.contractors[0].id;render()")]:
         await pg.evaluate("S.rtab='kred';S.kid=null;S.tid=null;"+js);await pg.wait_for_timeout(250)
         r=await pg.evaluate("(()=>{const c=document.querySelector('#main .tnext');if(!c)return null;const st=document.querySelector('#main .page>.stats');const pos=st?!!(st.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING):true;const before=[...document.querySelectorAll('#main .page section')].filter(x=>x!==c&&(x.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)&&!x.closest('details'));return {after_stats:pos,first:!before.length,rows:c.querySelectorAll('.rows .row').length}})()")
         ok(f'{tag}: {v} zeigt zuerst den Stand, dann «Nächster Schritt»',bool(r) and r['after_stats'] and r['first'],r)

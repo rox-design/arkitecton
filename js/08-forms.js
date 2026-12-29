@@ -346,7 +346,7 @@ function sheetDef(key){
   if(key==="budget") return {title:L("Weitere Aktionen","More actions"),groups:[[L("Hochladen","Upload"),[im(L("Kostenvoranschlag hochladen","Upload cost estimate"),"kv",D.pid),...(D.example?[bt(L("Beispiel: Kostenvoranschlag mit Summenfehler","Example: estimate with sum error"),"kv-demo-err")]:[])]],[L("Bauherrschaft","Client"),[bt(L("Kostenstand an die Bauherrschaft senden","Send cost status to the client"),"cost-send")]],[L("Herunterladen","Download"),[ex(L("Kostenstand als PDF","Cost status as PDF"),"cost-pdf"),ex(L("Bauabrechnung (PDF)","Construction account (PDF)"),"final-pdf"),ex(L("Kostenübersicht für die Bauherrschaft","Cost overview for the client"),"x-report"),ex(L("Kostenvoranschlag nach BKP","Cost estimate by BKP"),"x-budget"),ex(L("Vorlage Kostenvoranschlag","Cost estimate template"),"x-kv-template")]]]};
   /* draft: the «···» next to the project name: what this tab offers besides its main action, then the project itself */
   if(key==="pmenu"){const sub=S.view==="rechnungen"?(S.rtab==="deb"?null:sheetDef("rechnungen")):S.view==="handwerker"?sheetDef("handwerker"):S.view==="budget"?sheetDef("budget"):null;
-    return {title:P()?P().name:"",groups:[...(sub?sub.groups:[]),[L("Projekt","Project"),[...(S.view==="budget"?[]:[im(L("Kostenvoranschlag hochladen","Upload cost estimate"),"kv",D.pid)]),bt(L("Neues Projekt","New project"),"form-project")]]]};}
+    return {title:P()?P().name:"",groups:[...(sub?sub.groups:[]),...(S.view==="budget"?[]:[[L("Projekt","Project"),[im(L("Kostenvoranschlag hochladen","Upload cost estimate"),"kv",D.pid)]]])]};}
   if(key==="tender") return {title:L("Weitere Aktionen","More actions"),groups:[[L("Herunterladen","Download"),[ex(L("Verfahrensliste","Procedure list"),"x-tenders"),ex(L("Referenzliste","Reference list"),"x-refs")]]]};
   if(key.startsWith("t:")) return {title:L("Weitere Aktionen","More actions"),groups:[[L("Herunterladen","Download"),[ex(L("Referenzen für diese Bewerbung","References for this bid"),"x-refs",key.slice(2))]]]};
   /* the «···» of a document on the phone: the same three actions as the menu on the desktop */
@@ -415,7 +415,7 @@ function sheetHTML(){
   /* a Budget tile opens the BKP table with exactly the positions it counts; a position opens its explanation */
   if(/^bud:/.test(S.sheet)){const f=S.sheet.slice(4),all=budgetRows(),li=all.filter(BUD_F[f]||BUD_F.all),t=totals(all);
     const top=f==="all"?`<div class="bsum"><span>${L("Reserve","Reserve")}</span><b class="${t.rest<0?"up":""}">${chf(t.rest,false)}</b></div>`:"";
-    return sheetBox(({all:t.rev?L("Kostenvoranschlag rev.","Revised estimate"):L("Kostenvoranschlag","Cost estimate"),aw:L("Vergeben","Awarded"),no:L("Nicht vergeben","Not awarded"),over:L("Über Kostenvoranschlag","Over estimate")})[f]+" · "+li.length,(f==="all"&&P()?costSendBox(P()):"")+top+budgetTable(li),"wide");}
+    return sheetBox(({all:t.rev?L("Kostenvoranschlag rev.","Revised estimate"):L("Kostenvoranschlag","Cost estimate"),aw:L("Vergeben","Awarded"),no:L("Nicht vergeben","Not awarded"),over:L("Über Kostenvoranschlag","Over estimate")})[f]+" · "+li.length,(f==="all"&&P()?costSendBox(P()):"")+top+budgetTable(li,f==="no"),"wide");}
   /* a Home tile opens exactly the invoices it counts, across all projects */
   /* a Projekte tile opens exactly the projects (or budget positions) it counts */
   if(/^pj:/.test(S.sheet)){const k=S.sheet.slice(3),ps=projStats().filter(x=>!x.p.closed).filter((PJT[k]||PJT.kv).f);

@@ -73,6 +73,9 @@ document.addEventListener("click",e=>{
       document.querySelectorAll(`[data-when^="${inp.id}="]`).forEach(e=>{e.hidden=!whenOn(e.dataset.when,inp.id,inp.value);});
       formNeedUpdate();if(el.dataset.for==="fVAF")vaRegieUpdate();if(el.dataset.for==="fQAc"&&S.qDraft&&S.qDraft.cands){const c=S.qDraft.cands[+el.dataset.v],x=document.getElementById(S.qDraft.candsFor==="netEx"?"fQNx":"fQA");if(c&&x){x.value=nf2.format(c.amount);qChainInput(x.id);}return;}return;}
     case "form-e":openForm(el.dataset.f,id);break;
+    /* the step «Erste Offertanfrage senden»: straight to the positions not awarded, all groups open */
+    case "q-first":{const open=x=>withP(x.id,()=>budgetRows().some(r=>r.none&&qWorkBkp(r.b.bkp))),ps=activeProjects(),p=ps.find(x=>x.id===D.pid&&open(x))||ps.find(open)||ps.find(x=>(x.budget||[]).length)||P();if(!p)break;
+      closeAll();D.pid=p.id;S.bopen=null;startView("budget");go("budget");if(budgetRows().some(BUD_F.no)){if(isDesk())S.tsel="bud:no";else S.sheet="bud:no";}saveData();render();break;}
     case "q-new":{let q=QOF(D.pid,id);if(!q){snap();q={id:newId("q"),pid:D.pid,bkp:id,firms:[],rec:null,sentBH:null,award:null};QUOTES().push(q);saveData();}closeAll();S.quote=q.id;openForm("q-ask",q.id);break;}
     case "q-open":closeAll();S.quote=id;renderOverlay();break;
     case "q-ask":S.quote=id;openForm("q-ask",id);break;
@@ -112,7 +115,8 @@ document.addEventListener("click",e=>{
     case "nav-mode":setNavMode(el.dataset.v||(navMode()==="min"?"open":"min"));render();break;
     case "lang-set":if(el.dataset.v!==S.lang)exampleSwap(el.dataset.v);S.lang=el.dataset.v;try{localStorage.setItem("arkitecton:lang",S.lang);}catch(err){}render();break;
     case "lang":if(el.dataset.l!==S.lang)exampleSwap(el.dataset.l);S.lang=el.dataset.l;try{localStorage.setItem("arkitecton:lang",S.lang);}catch(err){}render();break;
-    case "pfilter":S.pfilter=el.dataset.f;render();break;
+    /* the tiles stand at the top, the list they filter further down: go there */
+    case "pfilter":{S.pfilter=el.dataset.f;render();const t=document.getElementById("refs"),f=t&&t.classList.contains("folded")&&t.querySelector(".fold");if(f)f.click();const u=document.getElementById("refs");if(u)u.scrollIntoView({behavior:"smooth",block:"start"});break;}
     case "open-m":S.mid=id;render();document.getElementById("main").scrollTop=0;break;
     case "back-m":S.mid=null;render();break;
     case "tfilter":S.tfilter=el.dataset.f;render();break;

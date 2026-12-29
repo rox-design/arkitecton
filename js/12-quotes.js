@@ -843,7 +843,7 @@ async function contractPDF(q,o={}){
 function setupSteps(p){return withP(p.id,()=>{const b=(p.budget||[]).length,ws=PC().length;return [
   {ok:true,t:L("Projekt angelegt","Project created")},
   {ok:b>0,t:L("Kostenvoranschlag hochladen","Upload the cost estimate"),s:L("Excel oder CSV","Excel or CSV"),imp:"kv"},
-  {ok:QUOTES().some(q=>q.pid===p.id)||ws>0,t:L("Offertanfrage","Request for offer"),s:L("ab CHF ","from CHF ")+nf0.format(qQMIN()),act:"nav",ex:'data-v="budget"'},
+  {ok:QUOTES().some(q=>q.pid===p.id)||ws>0,t:L("Offertanfrage","Request for offer"),s:L("ab CHF ","from CHF ")+nf0.format(qQMIN()),act:"q-first"},
   {ok:ws>0,t:L("Werkverträge erfassen","Add contracts"),act:"form-e",ex:'data-f="e-wkv"'},
   {ok:PI().length>0,t:L("Erste Rechnung","First invoice"),act:"capture"}];});}
 function setupCard(p){if(!ERF)return "";const st=setupSteps(p),n=st.filter(x=>x.ok).length;if(n===st.length)return "";const nx=st.find(x=>!x.ok);

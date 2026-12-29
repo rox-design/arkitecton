@@ -8,12 +8,12 @@ function dataNotice(){
 }
 function startSteps(){
   if(D.example)return "";
-  const f=D.firm||{},steps=[
+  const f=D.firm||{},hasKv=D.projects.some(p=>(p.budget||[]).length),kvAct=D.projects.length?'data-act="nav" data-v="budget"':'data-act="form" data-f="project"',steps=[
     {ok:!!(f.name&&f.iban&&f.city),t:L("Büro erfassen","Add your firm"),s:L("Name, Adresse, IBAN. Erscheint auf den Honorarrechnungen.","Name, address, IBAN. Shown on fee invoices."),a:'data-act="form" data-f="firm"'},
     {ok:D.projects.length>0,t:L("Neues Projekt","New project"),s:L("Name, Ort, Bauherrschaft.","Name, place, client."),a:'data-act="form" data-f="project"'},
-    {ok:D.projects.some(p=>(p.budget||[]).length),t:L("Kostenvoranschlag erfassen","Enter the cost estimate"),s:L("BKP-Positionen mit Betrag. Daran misst arkitecton die Rechnungen.","BKP items with amounts. Invoices are measured against them."),a:D.projects.length?'data-act="nav" data-v="budget"':'data-act="form" data-f="project"'},
+    {ok:hasKv,t:L("Kostenvoranschlag erfassen","Enter the cost estimate"),s:L("BKP-Positionen mit Betrag. Daran misst arkitecton die Rechnungen.","BKP items with amounts. Invoices are measured against them."),a:kvAct},
     /* an offer already in or a contract counts too, so an office that is further along never falls back to this step */
-    {ok:QUOTES().some(q=>q.firms.some(x=>x.reqSent||qGot(x)))||D.contracts.length>0,t:L("Erste Offertanfrage senden","Send your first request for offer"),s:L("An Handwerker, pro BKP-Position. Danach laden Sie dort die Offerten hoch.","To contractors, per BKP item. Then upload their offers there."),a:D.projects.length?'data-act="nav" data-v="budget"':'data-act="form" data-f="project"'},
+    {ok:QUOTES().some(q=>q.firms.some(x=>x.reqSent||qGot(x)))||D.contracts.length>0,t:L("Erste Offertanfrage senden","Send your first request for offer"),s:(hasKv?"":L("Zuerst Schritt 3. ","Step 3 first. "))+L("An Handwerker, pro BKP-Position. Danach laden Sie die Offerten bei der Position hoch.","To contractors, per BKP item. Then upload the offers at that item."),a:hasKv?'data-act="q-first"':kvAct},
     {ok:D.invoices.length>0,t:L("Erste Rechnung scannen","Scan your first invoice"),s:L("QR-Rechnung fotografieren oder PDF wählen.","Photograph a QR bill or pick a PDF."),a:'data-act="capture"'}];
   const n=steps.filter(x=>x.ok).length;if(n===steps.length)return "";
   const next=steps.findIndex(x=>!x.ok);
@@ -50,8 +50,8 @@ function viewProjekte(){
   const kv=act.reduce((a,x)=>a+x.kv,0),bil=act.reduce((a,x)=>a+x.billed,0),flc=act.reduce((a,x)=>a+x.flc,0),ov=act.reduce((a,x)=>a+x.over.length,0);
   const tile=(k,v,ss,c)=>{const n=act.filter(PJT[k].f).length,inner=`<span class="sl">${PJT[k].l()}</span><span class="sv${c&&n?" "+c:""}">${n?v:"0"}</span><span class="ss">${n?ss:L("keine","none")}</span>`;
     return n?`<button type="button" class="stat" data-act="sheet" data-k="pj:${k}" aria-haspopup="dialog">${inner}</button>`:`<div class="stat ftile off">${inner}</div>`;};
-  return `<div class="page">${ph("",L("Projekte","Projects"),"",`<span class="phoneonly">${ib("plus",L("Neues Projekt","New project"),'data-act="form-project"')}</span>`)}
-    <div class="stats s3">${tile("kv",chf(kv,false),kv?Math.round(bil/kv*100)+" % "+L("Kostenstand","cost status"):"")}${tile("fl",chf(flc,false),act.filter(PJT.fl.f).length+" "+L("Projekte","projects"),"warn")}${tile("over",ov,ov===1?L("Position","item"):L("Positionen","items"),"warn")}</div>
+  return `<div class="page">${ph("",L("Projekte","Projects"),"",ps.length?ib("plus",L("Neues Projekt","New project"),'data-act="form-project"'):"")}
+    ${ps.length?`<div class="stats s3">${tile("kv",chf(kv,false),kv?Math.round(bil/kv*100)+" % "+L("Kostenstand","cost status"):"")}${tile("fl",chf(flc,false),act.filter(PJT.fl.f).length+" "+L("Projekte","projects"),"warn")}${tile("over",ov,ov===1?L("Position","item"):L("Positionen","items"),"warn")}</div>`:""}
     <div class="pcards">${act.map(projCard).join("")||`<div class="empty">${L("Noch keine Projekte.","No projects yet.")}${ps.length?"":`<button type="button" class="btn primary" data-act="form-project">${L("Neues Projekt","New project")}</button>`}</div>`}</div>
     ${foldRows(L("Abgeschlossene Projekte","Completed projects"),dn.map(x=>row({act:"open-project",id:x.p.id,c:"ok",title:esc(x.p.name),meta:x.p.place?esc(x.p.place):"",amt:"",label:""})).join(""),dn.length)}
   </div>`;
@@ -72,7 +72,6 @@ function viewOverview(){
   const info=[[L("Bauherrschaft","Client"),addr||`<span class="l-n">${L("noch nicht erfasst","not recorded yet")}</span>`],[L("Ort","Place"),esc(p.place||"")||`<span class="l-n">${L("noch nicht erfasst","not recorded yet")}</span>`],[L("Beschreibung","Description"),esc(p.desc||"")||`<span class="l-n">${L("noch nicht erfasst","not recorded yet")}</span>`]];
   return `<div class="page">
     ${ph("",L("Übersicht","Overview"),"","")}
-    ${startSteps()}
     <div class="stats s4">
       ${tl("to-pay","",L("Rechnungen","Invoices"),upl.length,upl.length?openTop(upl):L("nichts offen","nothing open"))}
       ${tl("nav",' data-v="handwerker"',L("Handwerker","Contractors"),nW,nW?chf(sumW,false):L("keine Werkverträge","no contracts"))}
@@ -122,9 +121,9 @@ function viewFirm(){
     ${homeTiles()}
     ${nextCard({key:"home",items:pts})}
     <section class="ainv"><div class="sh"><h2>${L("Alle Rechnungen","All invoices")}</h2><span class="cnt">${li.length}</span></div>
-      <div class="chips" role="group" aria-label="${L("Filter","Filter")}">${chip("s","open",L("Offen","Open"),fs)}${Object.keys(AINV).map(k=>{const n=all.filter(x=>byT(x)&&AINV[k].f(x)).length;return n?chip("s",k,AINV[k].l()+" "+n,fs):"";}).join("")}${chip("s","all",L("Alle","All"),fs)}<span class="sep"></span>${chip("t","all",L("Beide","Both"),ft)}${chip("t","inv",L("Handwerker","Contractor"),ft)}${chip("t","fee",L("Honorar","Fee"),ft)}</div>
+      ${all.length?`<div class="chips" role="group" aria-label="${L("Filter","Filter")}">${chip("s","open",L("Offen","Open"),fs)}${Object.keys(AINV).map(k=>{const n=all.filter(x=>byT(x)&&AINV[k].f(x)).length;return n?chip("s",k,AINV[k].l()+" "+n,fs):"";}).join("")}${chip("s","all",L("Alle","All"),fs)}<span class="sep"></span>${chip("t","all",L("Beide","Both"),ft)}${chip("t","inv",L("Handwerker","Contractor"),ft)}${chip("t","fee",L("Honorar","Fee"),ft)}</div>
       <div class="ainv-t">${head}${li.map(trow).join("")||`<div class="empty"><span>${L("Keine Rechnungen für diesen Filter.","No invoices for this filter.")}</span></div>`}</div>
-      <div class="rows ainv-m">${li.map(ainvRow).join("")}</div>
+      <div class="rows ainv-m">${li.map(ainvRow).join("")}</div>`:`<div class="empty"><span>${L("Noch keine Rechnungen.","No invoices yet.")}</span></div>`}
     </section>
   </div>`;
 }
@@ -286,28 +285,30 @@ const ONE_BROW=(r,act,sub,base,pc)=>`<button type="button" class="brow row${S.hl
 /* budget positions and the filters behind the Budget tiles; shared by the page and its tile sheets */
 const BUD_F={all:r=>true,aw:r=>r.awarded>0,no:r=>!r.awarded,over:r=>r.rest<0};
 /* the BKP table (grouped by main group with subtotals, a bar per position, legend) for the given positions */
-function budgetTable(rows){
+function budgetTable(rows,ask){
   const p=P(),fcL=p&&p.closed?L("Endkosten","Final cost"):L("Prognose","Forecast");
   const one=r=>{const base=Math.max(r.kv,r.awarded,r.billed+r.open,r.forecast,1),pc=x=>Math.max(0,x)/base*100;
     const act=`data-act="kv-explain" data-id="${r.b.bkp}"`;
     const sub=(r.kv?`<span class="bmob">KV ${nf0.format(r.kv)} · ${fcL} ${nf0.format(r.forecast)} · </span>`:"")+(r.rev?`<span class="l-n">${L("revidiert, ursprünglich ","revised, originally ")+nf0.format(r.b.kv||0)}</span> · `:"")+(r.none?L("nicht vergeben","not awarded"):[r.awarded?L("vergeben ","awarded ")+nf0.format(r.awarded):L("ohne Werkvertrag","no contract"),r.billed+r.open?L("abgerechnet ","billed ")+nf0.format(r.billed+r.open):""].filter(Boolean).join(" · "));
-    return ONE_BROW(r,act,sub,base,pc);};
+    /* «Nicht vergeben»: the request for offer right at each position that can be tendered (Rox 29.12.2026) */
+    const q=ask&&ERF&&r.none&&qWorkBkp(r.b.bkp)?QOF(D.pid,r.b.bkp):null,qb=ask&&ERF&&r.none&&qWorkBkp(r.b.bkp)?(q?`<button type="button" class="btn sm" data-act="q-open" data-id="${q.id}">${L("Offertvergleich","Offer comparison")}</button>`:`<button type="button" class="btn sm primary" data-act="q-new" data-id="${esc(r.b.bkp)}">${L("Offertanfrage","Request for offer")}</button>`):"";
+    const b=ONE_BROW(r,act,sub,base,pc);return ask?`<div class="browq">${b}<span class="bq">${qb}</span></div>`:b;};
   /* BKP as a tree, like the cost estimate: main group (2), group (21), item (211), sub-item (211.1).
      Every level with finer positions below is a row of its own with its sums and opens or closes. */
-  const root=bkpTree(rows),all=rows.length>=budgetRows().length,gName=bkpGroupName;
+  const root=bkpTree(rows),all=!ask&&rows.length>=budgetRows().length,gName=bkpGroupName;
   /* the full table opens at the main groups; a tile that shows a selection opens everything */
   const isOpen=(c,lv)=>S.bopen&&c in S.bopen?S.bopen[c]:(!all||lv===0);
   const flat=bkpLeaves,sortK=bkpSortK;
   const draw=(n,lv)=>{
     /* items and finer levels in BKP order, e.g. 211 (with 211.1 below) before 214 */
-    const own=n.rows.map(r=>[r.b.bkp,one(r).replace('class="brow row','style="--lv:'+lv+'" class="brow row')]);
+    const own=n.rows.map(r=>[r.b.bkp,one(r).replace('class="browq"','style="--lv:'+lv+'" class="browq"').replace('class="brow row','style="--lv:'+lv+'" class="brow row')]);
     const kids=[...n.kids.values()].map(g=>{
       const rs=flat(g);
       return [g.code,(()=>{const kv=rs.reduce((a,r)=>a+(r.kv||0),0),aw=rs.reduce((a,r)=>a+(r.forecast||0),0),rest=rs.reduce((a,r)=>a+(r.kv?r.rest:0),0),o=isOpen(g.code,lv);
       return `<button type="button" class="bgroup lv${lv}" style="--lv:${lv}" data-act="bgrp" data-id="${g.code}" aria-expanded="${o}"><span class="code">${g.code}</span><span class="gn"><i class="car" aria-hidden="true"></i><span>${esc(gName(g.code))}${kv?`<span class="bmob gsub">KV ${nf0.format(kv)} · ${fcL} ${nf0.format(aw)}</span>`:""}</span></span><span class="kvc">${kv?chf(kv,false):""}</span><span class="nums">${aw?chf(aw,false):""}</span><span class="rest${rest<0?" up":rs.every(r=>r.none)?" mute":""}">${kv&&!rs.every(r=>r.none)?chf(rest,false):""}</span></button>${o?draw(g,lv+1):""}`;})()];});
     return own.concat(kids).sort((a,b)=>sortK(a[0],b[0])).map(x=>x[1]).join("");};
   const br=draw(root,0);
-  return `<div class="btable"><div class="bhead"><span>BKP</span><span>${L("Arbeitsgattung","Trade")}</span><span class="kvc">${L("Kostenvoranschlag","Estimate")}</span><span class="nums">${fcL}</span><span class="rest">${L("Reserve","Reserve")}</span></div>${br}
+  return `<div class="btable${ask?" ask":""}"><div class="bhead"><span>BKP</span><span>${L("Arbeitsgattung","Trade")}</span><span class="kvc">${L("Kostenvoranschlag","Estimate")}</span><span class="nums">${fcL}</span><span class="rest">${L("Reserve","Reserve")}</span></div>${br}
     <div class="legend"><span><i class="c-paid"></i>${L("Bezahlt","Paid")}</span><span><i class="c-appr"></i>${L("Freigegeben","Approved")}</span><span><i class="c-open"></i>${L("Zu prüfen","To check")}</span><span><i style="width:1px;height:12px;background:var(--ink)"></i>${L("Kostenvoranschlag","Estimate")}</span></div></div>`;
 }
 function viewBudget(){
@@ -445,7 +446,7 @@ function teamSection(row){
   const qN=tm.filter(m=>(m.extra||[]).includes("qes")).length,qGap=tenderTasks().some(x=>/QES/.test(x.title));
   return `<section id="team" class="tsec" data-fd="${tm.length&&!qGap?1:0}"><div class="sh"><h2>${L("Team","Team")}</h2><span class="cnt">${tm.length}</span>${tm.length?tSum(qGap?L("QES fehlt","QES missing"):sg.length+" "+L("unterschreiben","sign")+" · "+qN+" QES",qGap?"warn":""):tSum(L("noch niemand","nobody yet"),"crit")}<span class="right">${ib("plus",L("Person erfassen","Add person"),'data-act="form" data-f="person"')}</span></div>
       <div class="rows">${tm.map(mRow).join("")||`<div class="empty"><span>${L("Noch niemand erfasst. Das Team braucht arkitecton für Unterschriften auf Briefen und für die Eignung bei Ausschreibungen.","Nobody yet. arkitecton uses the team for signatures on letters and for tender eligibility.")}</span></div>`}</div>
-      ${row(L("Unterschriften auf Briefen","Signatures on letters"),sgTxt||L("Noch niemand festgelegt. Gilt für Zahlungsfreigabe und Kostenstand.","Nobody set yet. Used for payment release and cost status."),`<button type="button" class="btn" data-act="form" data-f="signers">${L("Festlegen","Set")}</button>`)}
+      ${row(L("Unterschriften auf Briefen","Signatures on letters"),sgTxt||L("Noch niemand festgelegt. Gilt für Zahlungsfreigabe und Kostenstand.","Nobody set yet. Used for payment release and cost status."),tm.length?`<button type="button" class="btn" data-act="form" data-f="signers">${L("Festlegen","Set")}</button>`:"")}
     </section>`;
 }
 /* the office profile: firm data, team, references and the firm documents (bid folder), kept once and used for invoices, letters and every bid */
@@ -461,27 +462,20 @@ function viewProfil(){
   const TL={refs:[L("Referenzen","References"),O.refs.length,O.refs.length?L("bis ","up to ")+mio(maxC):L("noch keine","none yet")],
     pub:[L("Öffentlich","Public"),G.pub.length,L("Bauherrschaft","client")],
     sugg:[L("Vorschläge","Suggestions"),sugg.length,L("aus Projekten","from projects")]};
-  const tile=k=>{const [l,v,ss]=TL[k],n=G[k].length,sel=S.pfilter===k,inner=`<span class="sl">${l}</span><span class="sv">${v||"0"}</span><span class="ss">${ss}</span>`;
-    return n||k==="refs"?`<button type="button" class="stat ftile${sel?" sel":""}" data-act="pfilter" data-f="${k}" aria-pressed="${sel}">${inner}</button>`:`<div class="stat ftile off">${inner}</div>`;};
+  const tile=k=>{const [l,v,ss]=TL[k],n=G[k].length,sel=S.pfilter===k&&k!=="refs",inner=`<span class="sl">${l}</span><span class="sv">${v||"0"}</span><span class="ss">${ss}</span>`;
+    return n?`<button type="button" class="stat ftile${sel?" sel":""}" data-act="pfilter" data-f="${k}" aria-pressed="${sel}">${inner}</button>`:`<div class="stat ftile off">${inner}</div>`;};
   const refRow=r=>row({act:"form",id:r.id,c:r.pub?"acc":"n",title:esc(tx(r)),meta:[esc(r.client||""),r.type&&RTYPE[r.type]?tx(RTYPE[r.type]):"",r.phases?"SIA "+esc(r.phases):""].filter(Boolean).join(" · "),amt:r.cost?mio(r.cost):"",label:r.running?L("laufend","ongoing"):String(r.year||""),lc:"n"}).replace('data-act="form"','data-act="form" data-f="ref"');
   const sRow=p=>row({act:"form",c:"n",title:esc(p.name),meta:[esc(p.place||""),esc(p.client||"")].filter(Boolean).join(" · "),amt:"",label:L("Als Referenz übernehmen","Use as reference"),lc:"acc"}).replace('data-act="form"','data-act="form" data-f="ref" data-w="'+p.id+'"');
   const fl=S.pfilter,list=G[fl],rows=(fl==="sugg"?list.map(sRow):list.map(refRow)).join("");
   const sig=f.sigRule==="kollektiv2"?L("kollektiv zu zweien","jointly by two"):L("Einzelunterschrift","single signature");
-  /* next step: missing office details first, then team or references, documents running out, and a missing QES when a tender needs one */
-  const pp=[];
-  if(!f.name||!f.iban)pp.push({act:"form",ex:'data-f="firm"',c:"crit",title:L("Büro erfassen","Add your firm"),meta:L("für die Honorarrechnungen","for fee invoices"),label:""});
-  if(!O.team.length)pp.push({act:"form",ex:'data-f="person"',c:"crit",title:L("Team erfassen","Add the team"),meta:L("für Unterschriften und Eignung","for signatures and eligibility"),label:""});
-  if(!O.refs.length)pp.push({act:"form",ex:'data-f="ref"',c:"crit",title:L("Referenzen erfassen","Add references"),meta:L("für die Eignung bei Ausschreibungen","for tender eligibility"),label:""});
-  docsFor("firm","firm").map(d=>[d,docValid(d)]).filter(([,v])=>v&&v.c!=="ok").forEach(([d,v])=>pp.push({act:"doc-replace",ex:`data-id="${d.id}"`,c:v.c,title:esc(d.name),meta:L("Ersetzen: neue Fassung ablegen","Replace: file the new version"),label:v.t}));
-  tenderTasks().filter(x=>/QES/.test(x.title)).forEach(x=>pp.push({act:"jump",ex:'data-k="team"',c:x.c,title:esc(x.title),meta:L("bei der Person «QES» ankreuzen","tick «QES» at the person"),label:x.label}));
-  const pcard=nextCard({key:"profil",items:pp,acts:""});
-  return `<div class="page">${ph("",L("Büroprofil","Office profile"),"","")}${pcard}
-    <section class="tsec" data-fd="${f.name&&f.iban&&f.city?1:0}"><div class="sh"><h2>${L("Büro","Office")}</h2>${tSum(f.name&&f.iban&&f.city?esc(f.name):L("Angaben fehlen","details missing"),f.name&&f.iban&&f.city?"":"warn")}</div>
+  /* no «Nächster Schritt» here (Rox 29.12.2026): each section shows in its title line what is missing or runs out; the checklist is on Home */
+  return `<div class="page">${ph("",L("Büroprofil","Office profile"),"","")}
+    <div class="stats">${["refs","pub","sugg"].map(tile).join("")}</div>
+    <section class="tsec" data-fd="${f.name&&f.iban&&f.city?1:0}"><div class="sh"><h2>${L("Büro","Office")}</h2>${tSum(f.name&&f.iban&&f.city?esc(f.name):L("Angaben fehlen","details missing"),f.name&&f.iban&&f.city?"":"crit")}</div>
       ${srow(esc(f.name||L("Büroname fehlt","Firm name missing")),[adr,f.iban?"IBAN "+fmtIban(f.iban):L("IBAN fehlt","IBAN missing"),f.vatNo||"",L("Zeichnungsberechtigung: ","Signing: ")+sig].filter(Boolean).map(esc).join(" · "),`<button type="button" class="btn" data-act="form" data-f="firm">${L("Bearbeiten","Edit")}</button>`)}
     </section>
     ${teamSection(srow)}
     <section id="refs" class="tsec" data-fd="${O.refs.length?1:0}"><div class="sh"><h2>${L("Referenzen","References")}</h2><span class="cnt">${O.refs.length}</span>${O.refs.length?tSum(G.pub.length+" "+L("öffentlich","public")+(sugg.length?" · "+sugg.length+" "+L("Vorschläge","suggestions"):"")):tSum(L("noch keine","none yet"),"crit")}<span class="right">${ib("plus",L("Referenz erfassen","Add reference"),'data-act="form" data-f="ref"')}</span></div>
-      <div class="stats">${["refs","pub","sugg"].map(tile).join("")}</div>
       <div class="rows">${rows||`<div class="empty"><span>${L("Noch keine Referenzen. Mit + erfassen Sie eine, oder übernehmen Sie ein abgeschlossenes Projekt.","No references yet. Use + to add one, or take over a completed project.")}</span></div>`}</div></section>
     ${partnerSection()}
     ${docsFold(docsBlock("firm","firm",L("Unterlagen des Büros","Firm documents"),L("Handelsregister, Versicherung, AHV, Betreibungsregister: einmal ablegen, für jede Bewerbung bereit. Mit Gültigkeit warnt arkitecton vor Ablauf.","Register extract, insurance, social security: store once, ready for every bid.")),docsFor("firm","firm"))}

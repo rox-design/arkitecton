@@ -47,7 +47,9 @@ const unpaid=list=>list.filter(i=>live(i)&&i.status!=="bezahlt");
 const toPay=list=>r2(unpaid(list).reduce((a,i)=>a+payout(i),0));
 const sumLines=ls=>r2((ls||[]).reduce((a,l)=>a+l.qty*l.price,0));
 /* office-wide defaults, editable under Einstellungen */
-const SET=()=>{const s=(D&&D.settings)||{};return {ret:typeof s.ret==="number"?s.ret:0,term:s.term||30,feeTerm:s.feeTerm||30,remEvery:s.remEvery||30};};
+/* the office's own value from the three old reminder fields is kept (Rox 29.12.2026): the first field, within 10 to 180 days; 60 was its default */
+const remOld=s=>{const v=Array.isArray(s.rem)&&s.rem.length===3?Math.round(+s.rem[0]):0;return v&&v!==60?Math.min(180,Math.max(10,v)):0;};
+const SET=()=>{const s=(D&&D.settings)||{};return {ret:typeof s.ret==="number"?s.ret:0,term:s.term||30,feeTerm:s.feeTerm||30,remEvery:s.remEvery||remOld(s)||30};};
 const retPct=w=>w&&typeof w.ret==="number"?w.ret:SET().ret;
 const net=i=>r2(i.gross-(i.ded&&i.ded.amt?i.ded.amt:0));
 const live=i=>i.status!=="ersetzt";

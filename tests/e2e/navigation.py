@@ -1,4 +1,4 @@
-"""Branch navigation: Anmelden (bald verfügbar), Projekte nicht doppelt in der Leiste, Neues Projekt von überall, IBAN neutral."""
+"""Branch navigation: Anmelden (bald verfügbar), Projekte nicht doppelt in der Leiste, Neues Projekt nur neben dem Titel «Projekte», IBAN neutral."""
 import asyncio
 from playwright.async_api import async_playwright
 from common import URL,ok,done,start
@@ -22,16 +22,16 @@ async def main():
     names=await pg.evaluate("activeProjects().map(x=>x.name)")
     sub=lambda:pg.locator('#firmNav .nsub')
     await pg.click('#firmNav [data-v="buero"]');await pg.wait_for_timeout(300)
-    ok('Leiste Home: keine Projektliste, nur «Neues Projekt»',await sub().locator('.nsp').count()==1 and await sub().locator('[data-act="form-project"]').count()==1)
+    ok('Leiste Home: keine Projektliste, kein «Neues Projekt»',await sub().count()==0 and await pg.locator('.rail [data-act="form-project"]').count()==0)
     await pg.click('#firmNav [data-v="projekte"]');await pg.wait_for_timeout(300)
     ok('Leiste Projekte: keine Projektliste',await sub().locator('[data-act="pick-project"]').count()==0)
     await pg.evaluate("D.pid=activeProjects()[1].id;go('rechnungen')");await pg.wait_for_timeout(400)
     cur=sub().locator('.nsp.cur')
-    ok('Leiste im Projekt: nur das offene Projekt',await cur.count()==1 and (await cur.inner_text()).strip()==names[1] and await sub().locator('.nsp').count()==2)
+    ok('Leiste im Projekt: nur das offene Projekt',await cur.count()==1 and (await cur.inner_text()).strip()==names[1] and await sub().locator('.nsp').count()==1)
     await cur.click();await pg.wait_for_timeout(300)
     ok('Offenes Projekt in der Leiste führt zur Übersicht',await pg.evaluate("S.view")=='uebersicht' and await pg.evaluate("D.pid")==await pg.evaluate("activeProjects()[1].id"))
-    await sub().locator('[data-act="form-project"]').click();await pg.wait_for_timeout(300)
-    ok('«Neues Projekt» öffnet das Projektformular',await pg.evaluate("S.form&&S.form.f==='project'"))
+    await pg.click('#firmNav [data-v="projekte"]');await pg.wait_for_timeout(300);await pg.click('#main .ph [data-act="form-project"]');await pg.wait_for_timeout(300)
+    ok('«＋» neben «Projekte» öffnet das Projektformular',await pg.evaluate("S.form&&S.form.f==='project'"))
     await pg.keyboard.press('Escape');await pg.wait_for_timeout(200)
     # IBAN neutral
     await pg.evaluate("D.pid=activeProjects()[0].id;go('handwerker')");await pg.wait_for_timeout(400)

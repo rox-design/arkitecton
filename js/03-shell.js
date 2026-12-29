@@ -26,13 +26,14 @@ function renderChrome(){
   document.documentElement.lang=S.lang;
   const p=P();
   const rs=document.getElementById("railScan");if(rs)rs.innerHTML=`<svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICO.scan}</svg><span>${L("QR scannen","Scan QR")}</span>`;if(rs)rs.setAttribute("aria-label",L("QR scannen","Scan QR"));
-  const firmLvl=S.view==="buero"||S.view==="ausschreibungen"||S.view==="profil"||S.view==="einstellungen",tp=document.getElementById("topProj");tp.innerHTML=esc(firmLvl?(S.view!=="buero"?vName(S.view):((D.firm&&D.firm.name)||L("Büroname ergänzen","Add firm name"))):(p?p.name:L("Kein Projekt","No project")));
+  const firmLvl=S.view==="buero"||S.view==="ausschreibungen"||S.view==="profil"||S.view==="einstellungen",tp=document.getElementById("topProj");tp.innerHTML=esc(firmLvl?(S.view!=="buero"?vName(S.view):((D.firm&&D.firm.name)||"")):(p?p.name:L("Kein Projekt","No project")));
   const sw=!firmLvl&&S.view!=="uebersicht";
   if(sw){tp.innerHTML+='<span class="cv" aria-hidden="true">⌄</span>';tp.dataset.act="sheet";tp.dataset.k="projects";tp.setAttribute("aria-haspopup","dialog");tp.title=L("Projekt wechseln","Switch project");}
   else{tp.dataset.act="home";tp.removeAttribute("aria-haspopup");tp.title="";}
   const stat=!sw; /* the name is only a button where it switches projects; the logo is the way Home */tp.classList.toggle("static",stat);tp.tabIndex=stat?-1:0;
   document.querySelector(".topbar").classList.toggle("home",firmLvl);
-  const fn=(D.firm&&D.firm.name)||L("Büroname ergänzen","Add firm name");["railFirm","topFirm"].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent=fn;e.title=L("Alle Projekte","All projects");e.setAttribute("aria-current",S.view==="buero"?"page":"false");}});
+  /* the office name stands here only once it is recorded; what is missing shows under «Erste Schritte» (Rox 29.12.2026) */
+  const fn=(D.firm&&D.firm.name)||"";["railFirm","topFirm"].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent=fn;e.style.display=fn?"":"none";e.title=L("Alle Projekte","All projects");e.setAttribute("aria-current",S.view==="buero"?"page":"false");}});
   const min=navMode()==="min";document.getElementById("app").classList.toggle("rail-min",min);
   document.getElementById("footNav").innerHTML=`<button type="button" data-act="nav" data-v="einstellungen"${S.view==="einstellungen"?' aria-current="page"':""}>${navIco("einstellungen")}<span>${vName("einstellungen")}</span></button><button type="button" class="pinb" data-act="nav-mode" data-v="${min?"open":"min"}" title="${min?L("Leiste fest offen lassen","Keep the bar open"):L("Leiste einklappen","Collapse the bar")}">${navIco("pin")}<span>${min?L("Leiste fixieren","Keep open"):L("Einklappen","Collapse")}</span></button>`;
   document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===S.lang)));
@@ -47,8 +48,9 @@ function renderChrome(){
   const tbd=(v,bar)=>`<button type="button" data-act="nav" data-v="${v}"${navCur(v,bar)?' aria-current="page"':""}>${navIco(v)}<span>${vName(v)}</span></button>`;
   const fnv=document.getElementById("firmNav");if(fnv)fnv.innerHTML=TABS.map(v=>`<div class="nrow">${tbd(v)}</div>`).join("");
   document.getElementById("app").classList.add("navd");document.getElementById("app").classList.toggle("kopf-d",KOPF);
-  /* «Projekte» in the rail: no second project list (switching is at the project name on top). Inside a project only its name stands beneath, «Neues Projekt» is reachable from everywhere (Entscheid Rox 08.12.2026) */
-  if(LEISTE&&fnv){const row=fnv.querySelector('.nrow:has(>[data-v="projekte"])'),inP=PVIEWS.includes(S.view)&&P();if(row)row.insertAdjacentHTML("afterend",`<div class="nsub" role="list">${inP?`<button type="button" role="listitem" class="nsp cur" data-act="nav" data-v="uebersicht" aria-current="true" data-tip="${L("Übersicht des Projekts","Project overview")}"><span>${esc(P().name)}</span></button>`:""}<button type="button" class="nsp nadd" data-act="form-project"><span aria-hidden="true">＋</span><span>${L("Neues Projekt","New project")}</span></button></div>`);}
+  /* «Projekte» in the rail: no second project list (switching is at the project name on top). Inside a project only its name stands beneath.
+     «Neues Projekt» has one way (Rox 29.12.2026): the button on the empty page, then «＋» beside the title «Projekte» */
+  if(LEISTE&&fnv){const row=fnv.querySelector('.nrow:has(>[data-v="projekte"])'),inP=PVIEWS.includes(S.view)&&P();if(row&&inP)row.insertAdjacentHTML("afterend",`<div class="nsub" role="list"><button type="button" role="listitem" class="nsp cur" data-act="nav" data-v="uebersicht" aria-current="true" data-tip="${L("Übersicht des Projekts","Project overview")}"><span>${esc(P().name)}</span></button></div>`);}
   /* every navigation landmark gets its own name, so screen readers can tell them apart */
   [["firmNav",L("Bereiche","Areas")],["nav",L("Projekt","Project")],["footNav",L("Einstellungen und Ansicht","Settings and view")],["tabbar",L("Bereiche","Areas")]].forEach(([id,l])=>{const e=document.getElementById(id);if(e)e.setAttribute("aria-label",l);});
   /* raised tiles with shadow, full width and the black rail (fest seit 27.11.2026) */

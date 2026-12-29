@@ -38,7 +38,7 @@ async def main():
       z=await g.evaluate("(()=>{const i=PIx().find(i=>i.status==='pruefen'&&!K(W(i.w).k).iban)||INV('i5');K(W(i.w).k).iban='';S.drawer=i.id;renderOverlay();return [document.querySelectorAll('#overlay [data-act=query]').length,!!document.querySelector('#overlay .ofoot [data-act=query]'),document.querySelector('#overlay').innerText.includes('Selbst ergänzen')].join()})()")
       ok(f'{w} px: Status Zu prüfen ohne IBAN: «Rückfrage» nur als Knopf unten',z=='1,true,true',z)
       await g.evaluate("closeAll();go('projekte')");z=await g.evaluate("[[...document.querySelectorAll('#main .stats .sl')].map(e=>e.textContent).join(),[...document.querySelectorAll('#main .ph [data-act=form-project]')].filter(e=>e.getClientRects().length).length].join('|')")
-      ok(f'{w} px: Projekte: drei Kacheln, ＋ nur auf dem Handy',z=='Kostenvoranschlag,Mehrkosten,Über KV|'+('1' if w<800 else '0'),z)
+      ok(f'{w} px: Projekte: drei Kacheln, ein ＋ neben dem Titel',z=='Kostenvoranschlag,Mehrkosten,Über KV|1',z)
       await g.evaluate("go('uebersicht')");await g.click('.pswitch');await g.wait_for_timeout(300)
       z=await g.evaluate("[...document.querySelectorAll('#pop button,#overlay .obody button')].map(e=>e.dataset.act).filter((x,i,a)=>a.indexOf(x)===i).join()")
       ok(f'{w} px: Projekt wechseln wechselt nur das Projekt',z=='pick-project',z)

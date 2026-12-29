@@ -28,9 +28,11 @@ async def main():
       await pg.evaluate("closeAll()")
       # SG7: Unterlage ersetzen statt dazulegen
       await pg.evaluate("go('profil')");await pg.wait_for_timeout(300)
-      row=pg.locator('#main [data-act=doc-replace]').first
-      ok(f'{tag}: Abgelaufene Unterlage: Zeile ersetzt direkt',await row.count()>=1)
-      old=await row.get_attribute('data-id')
+      # since 29.12.2026 no «Nächster Schritt» in Büroprofil: the section says what runs out, the document's «···» replaces it
+      old=await pg.evaluate("(()=>{const d=docsFor('firm','firm').find(d=>{const v=docValid(d);return v&&v.c!=='ok'});return d&&d.id})()")
+      ok(f'{tag}: Ablaufende Unterlage steht in der Titelzeile, Abschnitt offen',bool(old) and await pg.evaluate("(()=>{const s=document.querySelector('#main .docs');return !!s.querySelector('.sh .sum')&&!s.classList.contains('folded')})()"))
+      await pg.click(f'#main [data-act=dmore][data-id="{old}"]');await pg.wait_for_timeout(300)
+      row=pg.locator('#pop [data-act=doc-replace],#overlay [data-act=doc-replace]').first
       async with pg.expect_file_chooser() as fc: await row.click()
       await (await fc.value).set_files(files=[{'name':'Neuer Auszug.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'}])
       await pg.wait_for_timeout(800)

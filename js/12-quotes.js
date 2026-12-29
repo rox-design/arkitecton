@@ -839,20 +839,6 @@ async function contractPDF(q,o={}){
     const d={id,scope:"doc",ref:q.pid,pid:q.pid,kid:f.k,kind:"wv",name,type:"application/pdf",size:out.size,date:iso(TODAY)};if(old)Object.assign(old,d);else DOCS().push(d);w0.wvDoc=id;saveData();}
   if(o.download!==false)saveBlob(name,out);}
 
-/* ---------- project setup: never at zero, always the next step ---------- */
-function setupSteps(p){return withP(p.id,()=>{const b=(p.budget||[]).length,ws=PC().length;return [
-  {ok:true,t:L("Projekt angelegt","Project created")},
-  {ok:b>0,t:L("Kostenvoranschlag hochladen","Upload the cost estimate"),s:L("Excel oder CSV","Excel or CSV"),imp:"kv"},
-  {ok:QUOTES().some(q=>q.pid===p.id)||ws>0,t:L("Offertanfrage","Request for offer"),s:L("ab CHF ","from CHF ")+nf0.format(qQMIN()),act:"q-first"},
-  {ok:ws>0,t:L("Werkverträge erfassen","Add contracts"),act:"form-e",ex:'data-f="e-wkv"'},
-  {ok:PI().length>0,t:L("Erste Rechnung","First invoice"),act:"capture"}];});}
-function setupCard(p){if(!ERF)return "";const st=setupSteps(p),n=st.filter(x=>x.ok).length;if(n===st.length)return "";const nx=st.find(x=>!x.ok);
-  const btn=nx.imp?`<label class="btn primary">${nx.t}<input type="file" accept=".xlsx,.xls,.csv" data-imp="${nx.imp}" data-id="${p.id}"></label>`:`<button type="button" class="btn primary" data-act="${nx.act}" ${nx.ex||""}>${nx.t}</button>`;
-  return `<section class="tnext setup"><div class="sh"><span class="kick">${L("Projekt einrichten","Set up the project")}</span><span class="when">${n} ${L("von","of")} ${st.length}</span></div>
-    <div class="sprog" role="progressbar" aria-valuemin="0" aria-valuemax="${st.length}" aria-valuenow="${n}" aria-label="${L("Einrichtung","Setup")}"><i style="width:${n/st.length*100}%"></i></div>
-    <ol class="ssteps">${st.map((x,i)=>`<li class="${x.ok?"done":x===nx?"now":""}"><span class="c" aria-hidden="true">${x.ok?"✓":i+1}</span><span>${x.t}</span>${x.s&&!x.ok?`<em>${x.s}</em>`:""}</li>`).join("")}</ol>
-    <div class="bar-actions">${btn}</div></section>`;}
-
 /* ---------- example data: two comparisons in the example project ---------- */
 function seedQuotes(){if(!D.example||QUOTES().length)return;const p1=D.projects.find(p=>p.id==="p1");if(!p1)return;
   const firm=(name,o)=>{let k=D.contractors.find(x=>x.name===name);if(!k){k=Object.assign({id:newId("k"),name,street:"",zip:"",city:"",iban:"",email:"",phone:""},o||{});D.contractors.push(k);}else Object.assign(k,o||{});return k;};

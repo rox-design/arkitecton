@@ -258,7 +258,11 @@ test("Mahnung: nächste erst nach Frist der letzten (B37)",()=>{D=base();D.setti
   f.rem[0]={n:1,d:addDays(iso(TODAY),-30)};eq(remDue(f),2,"alter Eintrag ohne Frist: 30 Tage ab Versand");
   f.rem[0]={n:1,d:addDays(iso(TODAY),-3)};eq(remDue(f),0,"alter Eintrag, 10 Tage noch nicht um");
   f.rem=[];f.term=30;f.date=addDays(iso(TODAY),-59);eq(remDue(f),0,"29 Tage nach Fälligkeit: noch keine Mahnung");f.date=addDays(iso(TODAY),-60);eq(remDue(f),1,"30 Tage nach Fälligkeit: 1. Mahnung");
-  f.term=45;eq(remDue(f),0,"längere Zahlungsfrist: ab Fälligkeit gerechnet, nicht ab Rechnungsdatum");D.settings={};eq(SET().remEvery,30,"Voreinstellung 30");D.settings={rem:[45,60,75]};eq(SET().remEvery,45,"altes erstes Feld wird übernommen");D.settings={rem:[60,90,150]};eq(SET().remEvery,30,"altes erstes Feld nie geändert: 30");D.settings={rem:[5,60,75]};eq(SET().remEvery,10,"mindestens 10");D.settings={rem:[200,250,300]};eq(SET().remEvery,180,"höchstens 180");D.settings={rem:[45,60,75],remEvery:20};eq(SET().remEvery,20,"neuer Wert geht vor");});
+  f.term=45;eq(remDue(f),0,"längere Zahlungsfrist: ab Fälligkeit gerechnet, nicht ab Rechnungsdatum");D.settings={};eq(SET().remEvery,30,"Voreinstellung 30");const mg=o=>{D.settings=o;D.mig={};runMigrations();return SET().remEvery;};
+  eq(mg({rem:[45,60,75]}),15,"45 ab Rechnung bei 30 Tagen Zahlungsfrist: 15 ab Fälligkeit");eq(mg({rem:[60,90,120]}),30,"60: 30");eq(mg({rem:[90,120,150]}),60,"90: 60");eq(mg({rem:[45,60,75],feeTerm:10}),35,"Zahlungsfrist 10: 35");
+  eq(mg({rem:[35,60,75]}),10,"mindestens 10");eq(mg({rem:[250,260,300]}),180,"höchstens 180");eq(mg({}),30,"nichts geändert: 30");eq(mg({feeTerm:45}),30,"nur Zahlungsfrist geändert: 30");eq(mg({rem:[45,60,75],remEvery:20}),20,"neuer Wert geht vor");
+  mg({rem:[45,60,75]});D.settings.feeTerm=10;runMigrations();eq(SET().remEvery,15,"spätere Zahlungsfrist verschiebt den Wert nicht");
+  f.term=30;f.date=addDays(iso(TODAY),-10);D.fees=[f];D.settings={rem:[45,60,75]};D.mig={};runMigrations();eq(remFrom(f),addDays(f.date,45),"1. Mahnung am gleichen Tag wie bisher");});
 test("QR-Zahlteil der Zahlungsfreigabe (SIX)",()=>{D=base();D.contracts=[{id:"w1",pid:"p1",k:"k1",bkp:"211",sum:100000,ret:10}];
   const q={iban:"CH4431999123000889012",name:"Meier Malerei GmbH",street:"Zürcherstrasse",bldg:"88",zip:"8820",city:"Wädenswil",ctry:"CH",rt:"QRR",ref:"210000000003139471430009017",cur:"CHF"};
   const a=inv("a1","w1","akonto",10000,"frei",{qr:q});D.invoices=[a];

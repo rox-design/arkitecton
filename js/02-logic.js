@@ -47,9 +47,10 @@ const unpaid=list=>list.filter(i=>live(i)&&i.status!=="bezahlt");
 const toPay=list=>r2(unpaid(list).reduce((a,i)=>a+payout(i),0));
 const sumLines=ls=>r2((ls||[]).reduce((a,l)=>a+l.qty*l.price,0));
 /* office-wide defaults, editable under Einstellungen */
-/* the office's own value from the three old reminder fields is kept (Rox 29.12.2026): the first field, within 10 to 180 days; 60 was its default */
-const remOld=s=>{const v=Array.isArray(s.rem)&&s.rem.length===3?Math.round(+s.rem[0]):0;return v&&v!==60?Math.min(180,Math.max(10,v)):0;};
-const SET=()=>{const s=(D&&D.settings)||{};return {ret:typeof s.ret==="number"?s.ret:0,term:s.term||30,feeTerm:s.feeTerm||30,remEvery:s.remEvery||remOld(s)||30};};
+/* the three old reminder fields counted from the invoice date, the new one counts from the due date: the fee payment term is taken off,
+   so the 1st reminder stays on the same day (Rox 29.12.2026); within 10 to 180 days. Runs once in runMigrations, so a later change of the term does not move it */
+const remOld=s=>{const v=Array.isArray(s.rem)&&s.rem.length===3?Math.round(+s.rem[0]):0;return v>0?Math.min(180,Math.max(10,v-(s.feeTerm||30))):0;};
+const SET=()=>{const s=(D&&D.settings)||{};return {ret:typeof s.ret==="number"?s.ret:0,term:s.term||30,feeTerm:s.feeTerm||30,remEvery:s.remEvery||30};};
 const retPct=w=>w&&typeof w.ret==="number"?w.ret:SET().ret;
 const net=i=>r2(i.gross-(i.ded&&i.ded.amt?i.ded.amt:0));
 const live=i=>i.status!=="ersetzt";

@@ -78,7 +78,7 @@ function viewOverview(){
       ${tl("nav",' data-v="budget"',L("Kostenvoranschlag","Cost estimate"),t.kv?pct+" %":"0 %",t.kv?L("von ","of ")+chf(t.kv,false):L("kein Kostenvoranschlag","no estimate"))}
       ${tl("to-fees","",L("Honorar","Fees"),chf(feeSum,false),rm?rm+" "+(rm===1?L("Mahnung fällig","reminder due"):L("Mahnungen fällig","reminders due")):fo.length+" "+L("offen","open"),rm?"crit":"")}
     </div>
-    ${(ERF&&setupCard(p))||nextCard({key:"proj:"+p.id,items:pts})}
+    ${!pts.length&&!(p.budget||[]).length?"":nextCard({key:"proj:"+p.id,items:pts})}
     <section id="flags" class="tsec"><div class="sh"><h2>${L("Mehrkosten","Extra costs")}</h2><span class="cnt">${fl.length}</span>${fl.length?tSum(L("Total ","Total ")+chf(flSum,false),"warn"):tSum(L("keine","none"),"ok")}</div><div class="rows">${flagRows||`<div class="empty"><span>${L("Keine Mehrkosten. arkitecton vergleicht jede Rechnung mit Werkvertrag, Offerte und Kostenvoranschlag.","No extra costs. arkitecton compares each invoice with contract, offer and estimate.")}</span></div>`}</div>
       ${fl.length>3?`<button type="button" class="more" data-act="all-flags">${S.allFlags?L("Weniger anzeigen","Show less"):L("Alle anzeigen","Show all")}</button>`:""}</section>
     <section class="pinfo"><div class="sh"><h2>${L("Projekt","Project")}</h2><span class="right">${ib("edit",L("Projekt bearbeiten","Edit project"),'data-act="form-project-edit" data-id="'+p.id+'"')}</span></div>

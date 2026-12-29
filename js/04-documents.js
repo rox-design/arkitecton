@@ -210,6 +210,7 @@ async function seedSubmittedTender(){
 }
 function runMigrations(){
   if(!D)return;D.mig=D.mig||{};
+  if(!D.mig.remEvery1){D.mig.remEvery1=1;const s=D.settings,v=s&&!s.remEvery?remOld(s):0;if(v)s.remEvery=v;}
   if(!D.mig.ret0){D.mig.ret0=1;if(D.example){D.contracts.forEach(w=>{if(/^w\d$/.test(w.id)&&w.ret===10)w.ret=0;});if(D.settings&&D.settings.ret===10)delete D.settings.ret;}}
   if(!D.mig.bkpgrp){D.mig.bkpgrp=1;const p1=D.example&&D.projects.find(p=>p.id==="p1");if(p1&&p1.budget){EX_BKP_EXTRA.forEach(([bkp,de,en,kv])=>{if(!p1.budget.some(b=>b.bkp===bkp))p1.budget.push({bkp,de,en,kv});});p1.budget.sort((a,b)=>a.bkp.localeCompare(b.bkp));}}
   if(!D.mig.team2&&D.office){D.mig.team2=1;const Y=YNOW(),names=["Andrea Keller","Marco Brunner","Lea Hofmann","Simon Frei","Nina Graf"];

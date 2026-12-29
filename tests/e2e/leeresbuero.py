@@ -39,6 +39,9 @@ async def main():
       ok(t+' Büroprofil: «Festlegen» erst mit Team',await vis('[data-f=signers]')==[]);ok(t+' Büroprofil: keine Kachel umrandet',await vis('#main .stat.sel')==[])
       ok(t+' Büroprofil: Kacheln oben',await g.evaluate("document.querySelector('#main .stats').getBoundingClientRect().top<document.querySelector('#main .tsec').getBoundingClientRect().top"));ok(t+' Büroprofil: kein Warnsatz','Solange Referenzen' not in x)
       e=await vis('#main [data-act=nav][data-v=einstellungen]');ok(t+' Büroprofil: Einstellungen nur auf dem Handy',bool(e)!=desk,e);ok(t+' Büroprofil passt in die Breite',await over())
+      if not desk:
+        for v in ('buero','profil'):
+          await go(v,False);r=await g.evaluate("(()=>{const s=document.querySelector('#main .stats'),t=[...s.children].map(e=>e.getBoundingClientRect()),b=s.getBoundingClientRect();return [t.length,Math.abs(t[2].width-b.width)<2,t[2].top>t[0].bottom]})()");ok(t+' '+v+': dritte Kachel über die ganze Breite',r==[3,True,True],r)
       if desk:await g.click('#footNav [data-v=einstellungen]')
       else:await g.locator('#main [data-act=nav][data-v=einstellungen]').click()
       await g.wait_for_timeout(300);ok(t+' Einstellungen erreichbar',await g.evaluate("S.view")=='einstellungen')
@@ -51,7 +54,7 @@ async def main():
       # the steps move on, and the button on «Projekte» goes away with the first project
       await go('projekte',False);await g.click('#main .empty .btn');await g.fill('#fName','Testprojekt');await g.click('#frmSave');await g.wait_for_timeout(300)
       await go('projekte',False);ok(t+' Projekte: Knopf weg mit dem ersten Projekt',await vis('#main .empty .btn')==[]);ok(t+' Projekte: dafür ein «＋» neben dem Titel',len(await vis('[data-act=form-project]'))==1 and len(await vis('#main .ph [data-act=form-project]'))==1 and len(await vis('#main .stat'))==3)
-      await go('uebersicht',False);ok(t+' Übersicht: keine zweite Checkliste «Erste Schritte»',await vis('#main .steps')==[])
+      await go('uebersicht',False);x=await txt();ok(t+' Übersicht: keine zweite Checkliste, kein «Alles erledigt»',await vis('#main .steps')==[] and 'einrichten' not in x.lower() and 'Alles erledigt' not in x)
       await g.click('.pbact [data-k=pmenu]');await g.wait_for_timeout(200);ok(t+' ··· ohne «Neues Projekt»','Neues Projekt' not in await g.inner_text('#overlay'))
       done=lambda:g.evaluate("[...document.querySelectorAll('.steps li')].map(e=>e.classList.contains('done')?1:0)")
       await g.evaluate("P().budget=[{bkp:'214',de:'Montagebau in Holz',en:'Timber',kv:90000},{bkp:'281',de:'Bodenbeläge',en:'Floors',kv:50000},{bkp:'511',de:'Bewilligungen',en:'Permits',kv:4000}]")
